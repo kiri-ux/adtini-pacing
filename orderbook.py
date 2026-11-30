@@ -558,6 +558,10 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
         item.status = row.get("item_status") or row.get("status") or item.status
         if row.get("sold_strategies"):
             item.sold_strategies = row.get("sold_strategies")
+        # RZ's Restricted Category answer; the orders export doesn't carry it.
+        flag = str(row.get("restricted") or "").strip().lower()
+        if flag in ("yes", "no"):
+            item.restricted = flag == "yes"
         # A product that paces differently from its order says so on itself.
         # Not on a line edited by hand: the buyer's choice of what it paces
         # on stays, like the rest of its terms.
@@ -927,7 +931,12 @@ def reset_old_split_rates(session) -> int:
         old = OLD_SETUP_CPM.get(
             ratecard.rate_name(item.product, restricted=bool(item.restricted)) or ""
         )
-        if old is not None and abs(term.rate - old) < 1e-9:
+        # A restricted line still on the plain card rate it got before RZ's
+        # Restricted Category came through (Haven 135750 at $1.00, kiri 11/30).
+        plain = ratecard.setup_cpm(item.product) if item.restricted else None
+        if (old is not None and abs(term.rate - old) < 1e-9) or (
+            plain is not None and abs(term.rate - plain) < 1e-9
+        ):
             term.rate = item.goal_cpm
             reset += 1
     session.flush()

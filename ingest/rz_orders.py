@@ -277,6 +277,15 @@ def sold_strategies(item: dict) -> str | None:
     return _clean(item.get("strategies"))
 
 
+def restricted(item: dict) -> str:
+    """RZ's "Restricted Category" answer for the line: a <product>_restricted_question
+    of 0 means no; any other answer, or a restricted CPM, means yes."""
+    for key, value in item.items():
+        if key.endswith("_restricted_question") and str(value or "0").strip() not in ("0", "", "None"):
+            return "yes"
+    return "yes" if (number(item.get("restricted_cpm")) or 0) > 0 else "no"
+
+
 def _product_field(item: dict, marker: str) -> float | None:
     """A product's own copy of a goal (`mc_monthly_impressions`,
     `meta_total_impressions`), for lines that leave the shared one blank."""
@@ -335,6 +344,7 @@ def rows_for(order: dict, order_name: str | None = None) -> list[dict]:
             "client_monthly_budget": number(item.get("monthly_billing_amt")),
             "rate_card": label(item.get("cpm_type")) or label(order.get("cpm_type")),
             "sold_strategies": sold_strategies(item),
+            "restricted": restricted(item),
         }
         for key, value in item.items():
             match = SPEND_KEY.match(key)

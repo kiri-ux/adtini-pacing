@@ -270,3 +270,11 @@ def test_only_active_io_statuses_are_read():
     assert rz_orders.is_active({"status_name": "IO Paused"})
     assert not rz_orders.is_active({"status_name": "IO Complete"})
     assert not rz_orders.is_active({"status_name": "RFP Complete"})
+
+
+def test_restricted_category_from_rz():
+    from ingest import rz_orders as r
+    assert r.restricted({"display_restricted_question": "1", "restricted_cpm": "5"}) == "yes"
+    assert r.restricted({"native_restricted_question": "27428"}) == "yes"
+    assert r.restricted({"display_restricted_question": "0"}) == "no"
+    assert r.restricted({}) == "no"

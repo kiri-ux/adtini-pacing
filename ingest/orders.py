@@ -149,7 +149,7 @@ NUMERIC_FIELDS = (
 TEXT_FIELDS = (
     "client_name", "business_unit", "external_order_id", "external_line_item_id",
     "product", "status", "item_status", "buyer", "order_type", "notes",
-    "rate_card", "sold_strategies",
+    "rate_card", "sold_strategies", "restricted",
 )
 
 # Which spend pair a product paces on, keyed on the canonical product name.
