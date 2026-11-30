@@ -1424,6 +1424,10 @@ def overview(
         # One pill per product, summing the line items that share it.
         chips: dict[str, ProductChip] = {}
         for item, row in zip(line_items, rows):
+            # A cancelled line that never served is no product of the order
+            # (Charlottesville Area Transit 130123, kiri 11/30).
+            if "cancel" in (item.status or "").lower() and not row.to_date:
+                continue
             name = item.product or "Other"
             chip = chips.get(name)
             if chip is None:
