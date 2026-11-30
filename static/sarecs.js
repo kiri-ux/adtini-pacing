@@ -7,14 +7,18 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
   function pct(x, d) { return x == null ? '—' : (x * 100).toFixed(d == null ? 2 : d) + '%'; }
   function num(x) { return x ? Math.round(x).toLocaleString() : '—'; }
   function label(a) { return a === 'Shift budget to' ? 'Bid up 20%' : a; }
+  // Insights restarts on each deploy for about a minute: try again then.
+  var tries = 0;
+  function load() {
   fetch(api + '/api/line_recs/' + encodeURIComponent(line))
-    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (r) { if (!r.ok && r.status >= 500) throw new Error('down'); return r.ok ? r.json() : null; })
     .then(function (j) {
       if (!j) return;
       if (!j.groups || !j.groups.length) {
-        if (j.impressions == null) return;
+        // Past the minimum with no recs (CTV, audio): nothing to show.
+        if (j.impressions == null || j.impressions >= (j.min_impr || 10000)) return;
         sub.textContent = 'StackAdapt, last 30 days';
-        body.innerHTML = '<p class="dsub">' + Math.round(j.impressions).toLocaleString() + ' impressions. Recs start at ' + num(j.min_impr || 10000) + '.</p>';
+        body.innerHTML = '<p class="dsub recempty">' + Math.round(j.impressions).toLocaleString() + ' impressions. Recs start at ' + num(j.min_impr || 10000) + '.</p>';
         card.hidden = false;
         return;
       }
@@ -110,5 +114,7 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
             b.textContent = drop ? 'Drop' : 'Push';
           });
       });
-    }).catch(function () {});
+    }).catch(function () { if (++tries < 6) setTimeout(load, 20000); });
+  }
+  load();
 });
