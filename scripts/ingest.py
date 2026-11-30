@@ -113,7 +113,9 @@ def main() -> int:
     )
 
     only = None
-    max_bytes = None
+    # Bulk history exports run out of memory on the cron plan and stop the
+    # sweep before the daily drops behind them. Load those with --only.
+    max_bytes = 200_000_000
     kind = None
     for i, arg in enumerate(sys.argv):
         if arg == "--only" and i + 1 < len(sys.argv):
