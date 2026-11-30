@@ -567,14 +567,15 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
         # on stays, like the rest of its terms.
         if not item.terms_locked:
             item.pacing_type = pacing_type if pacing_type != order.pacing_type else None
+        # Its own dates only where the file carries them. An export without
+        # the line-level columns would otherwise clear the dates a fuller one
+        # supplied. Dates aren't edited by hand, so a line with hand-edited
+        # terms still follows RZ (Keystone Altoona 100668 extended, kiri 11/30).
+        item.start_date = row.get("start_date") or item.start_date
+        item.end_date = row.get("end_date") or item.end_date
         if item.terms_locked:
             result.locked_skipped += 1
         else:
-            # Its own dates only where the file carries them. An export
-            # without the line-level columns would otherwise clear the
-            # dates a fuller one supplied.
-            item.start_date = row.get("start_date") or item.start_date
-            item.end_date = row.get("end_date") or item.end_date
             _keep(item, "months_running", row.get("months_running"))
             _apply_sold_terms(item, row, pacing_type)
 
