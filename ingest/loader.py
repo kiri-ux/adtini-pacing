@@ -202,13 +202,49 @@ def count_stale(session) -> tuple[int, float]:
     )
     mentions = covers.where(staging.c.strategy_id == stored.c.strategy_id)
 
-    row = session.execute(
-        sa_select(
-            func.count(),
-            func.coalesce(func.sum(stored.c.impressions), 0.0),
-        ).where(covers).where(~mentions)
-    ).one()
+    # Capped: on a bulk history file this query ran for days, and each
+    # stopped run left it going on the server, starving every later load.
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError
+
+    pg = session.get_bind().dialect.name == "postgresql"
+    savepoint = session.begin_nested()
+    try:
+        if pg:
+            session.execute(text("SET LOCAL statement_timeout = '120s'"))
+        row = session.execute(
+            sa_select(
+                func.count(),
+                func.coalesce(func.sum(stored.c.impressions), 0.0),
+            ).where(covers).where(~mentions)
+        ).one()
+        if pg:
+            session.execute(text("SET LOCAL statement_timeout = 0"))
+        savepoint.commit()
+    except OperationalError:
+        savepoint.rollback()
+        log.warning("stale count took over 120s, skipped")
+        return 0, 0.0
     return int(row[0] or 0), float(row[1] or 0.0)
+
+
+def stop_orphaned_queries(session, older_than_minutes: int = 30) -> int:
+    """End stale-count queries left running by a load that was stopped."""
+    from sqlalchemy import text
+
+    if session.get_bind().dialect.name != "postgresql":
+        return 0
+    try:
+        return len(session.execute(text(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+            "WHERE datname = current_database() AND pid <> pg_backend_pid() "
+            "AND state = 'active' AND query LIKE 'SELECT count(*) AS count_1, "
+            "coalesce(sum(daily_delivery.impressions)%' "
+            "AND now() - query_start > make_interval(mins => :mins)"
+        ), {"mins": older_than_minutes}).all())
+    except Exception:  # not Postgres (tests) or no permission
+        log.exception("could not stop orphaned queries")
+        return 0
 
 
 def load_delivery_file(
@@ -392,6 +428,11 @@ def run(
     # page sat empty for its duration - and a restart rolled back every file
     # including the log rows that make the next run skip them, so the sweep
     # was not resumable at all.
+    with session_scope() as session:
+        stopped = stop_orphaned_queries(session)
+        if stopped:
+            log.info("stopped %d orphaned stale-count queries", stopped)
+
     with session_scope() as session:
         seen = {
             row.s3_key: (row.etag, row.status)
