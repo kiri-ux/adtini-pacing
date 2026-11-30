@@ -1993,6 +1993,30 @@ def data_action():
     return redirect(url_for("data_page"))
 
 
+@app.route("/data/db-activity")
+@login_required
+def data_db_activity():
+    """Live database sessions: what each is running, waiting on, and for how long."""
+    from sqlalchemy import text
+
+    with session_scope() as db:
+        rows = db.execute(text(
+            "SELECT pid, state, wait_event_type, wait_event, "
+            "extract(epoch FROM now() - xact_start)::int AS xact_secs, "
+            "extract(epoch FROM now() - query_start)::int AS query_secs, "
+            "left(query, 300) AS query "
+            "FROM pg_stat_activity WHERE datname = current_database() "
+            "AND pid <> pg_backend_pid() ORDER BY xact_start NULLS LAST"
+        )).mappings().all()
+        locks = db.execute(text(
+            "SELECT blocked.pid AS blocked, blocking.pid AS blocking "
+            "FROM pg_stat_activity blocked "
+            "JOIN LATERAL unnest(pg_blocking_pids(blocked.pid)) AS b(pid) ON true "
+            "JOIN pg_stat_activity blocking ON blocking.pid = b.pid"
+        )).mappings().all()
+    return jsonify(sessions=[dict(r) for r in rows], blocks=[dict(r) for r in locks])
+
+
 @app.route("/data")
 @login_required
 def data_page():
