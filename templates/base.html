@@ -16,19 +16,10 @@
 <nav class="rail">
   <a href="{{ url_for('home') }}" title="Home" aria-label="Home"{% if nav == 'home' %} class="here"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg></a>
-  <a href="{{ url_for('my_day') }}" title="My Day" aria-label="My Day" class="mark{% if nav == 'myday' %} on{% endif %}">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7 2h2v2h6V2h2v2h3v18H4V4h3zm-1 8v10h12V10zm2 2h3v3H8z"/></svg></a>
-  <a href="/" title="Pacing" aria-label="Pacing" class="mark{% if nav == 'overview' %} on{% endif %}">
+  {%- set pacing_nav = nav in ('overview', 'myday', 'data', 'pinned') %}
+  <a href="/" title="Pacing" aria-label="Pacing" class="mark{% if pacing_nav %} on{% endif %}">
     <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4 19h16v2H4z"/><path d="M6 15h3v3H6zm5-6h3v9h-3zm5-5h3v14h-3z"/></svg></a>
-  <a href="/data" title="Data" aria-label="Data" class="mark{% if nav == 'data' %} on{% endif %}">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-    <ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="2"/>
-    <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" fill="none" stroke="currentColor" stroke-width="2"/>
-    <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
-  <a href="/pinned" id="pinbtn" title="Pinned orders" aria-label="Pinned orders" class="mark{% if nav == 'pinned' %} on{% endif %}">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg></a>
 </nav>
 
 <div class="pagehead">
@@ -37,6 +28,15 @@
   {% if build %}<span class="build">{{ build }}</span>{% endif %}
   {% block headactions %}{% endblock %}
 </div>
+
+{%- set subpages = [('overview', '/', 'Overview'), ('my_day', url_for('my_day'), 'My Day'), ('pinned', '/pinned', 'Pinned'), ('data_page', '/data', 'Data')] %}
+{%- if request.endpoint in ('overview', 'my_day', 'pinned', 'data_page', 'timings_page') %}
+<nav class="subnav" aria-label="Pacing pages">
+  {%- for ep, href, label in subpages %}
+  <a href="{{ href }}"{% if request.endpoint == ep or (ep == 'data_page' and request.endpoint == 'timings_page') %} class="on" aria-current="page"{% endif %}>{{ label }}{% if ep == 'pinned' %}<span id="pincount"></span>{% endif %}</a>
+  {%- endfor %}
+</nav>
+{%- endif %}
 
 <div class="wrap">
   {% with messages = get_flashed_messages() %}
@@ -51,14 +51,14 @@
 /* Pinned orders, kept on the server. Pins saved in this browser before
    that are sent up once. */
 (function () {
-  var OLD = 'pinnedOrders', btn = document.getElementById('pinbtn');
+  var OLD = 'pinnedOrders', count = document.getElementById('pincount');
   var star = document.getElementById('pinorder'), ids = [];
   function post(id, on) {
     var body = new URLSearchParams(); body.set('on', on ? '1' : '0');
     return fetch('/pins/' + encodeURIComponent(id), { method: 'POST', body: body, credentials: 'same-origin' });
   }
   function draw() {
-    btn.title = ids.length ? 'Pinned orders (' + ids.length + ')' : 'Pinned orders';
+    if (count) count.textContent = ids.length ? ' (' + ids.length + ')' : '';
     if (star) {
       var on = ids.indexOf(String(star.dataset.id)) >= 0;
       star.classList.toggle('on', on);
