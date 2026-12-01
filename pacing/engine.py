@@ -577,6 +577,10 @@ def sold_window_head(row: PacingRow, start, end, first, served=0.0,
                      nxt - dt.timedelta(days=1))
     if finish >= end:
         return None
+    # Still live past those months with RZ's dates running on: the line was
+    # extended, so it paces to its own end (Keystone Altoona 100668, kiri 11/30).
+    if finish < as_of <= end and "live" in (row.status or "").lower():
+        return begin, end
     return begin, finish
 
 
