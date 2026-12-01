@@ -1121,8 +1121,12 @@ table.ordertable .meter{min-width:0}
 table.ordertable .mtrack{flex:0 0 72px}
 table.ordertable th.meterhead{min-width:0}
 /* Pacing's own pages, under the one Pacing item in the rail. */
-.subnav{display:flex;gap:4px;margin:0;padding:0 26px;background:var(--card);border-bottom:1px solid var(--line)}
-.subnav a{padding:9px 14px;font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;
-  border-bottom:3px solid transparent;margin-bottom:-1px}
-.subnav a:hover{color:var(--text)}
-.subnav a.on{color:var(--navy);border-bottom-color:var(--gold)}
+/* rail hover menus: Pacing pages, and Settings at the foot */
+.railgrp{position:relative;display:flex}
+.railgrp .hovermenu{display:none;min-width:170px}
+.railgrp:hover .hovermenu,.railgrp:focus-within .hovermenu{display:block}
+.railgrp .hovermenu::before{content:"";position:absolute;left:-12px;top:0;width:12px;height:100%}
+nav.rail .railfoot{margin-top:auto}
+.railgrp .railmenu-up{top:auto;bottom:0}
+nav.rail a.here{background:rgba(255,255,255,.18);color:#fff}
+@media(max-width:700px){nav.rail{overflow:visible}nav.rail .railfoot{margin-top:0;margin-left:auto}.railgrp .railmenu-up{bottom:auto;top:calc(100% + 6px);left:auto;right:0}}

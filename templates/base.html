@@ -16,10 +16,24 @@
 <nav class="rail">
   <a href="{{ url_for('home') }}" title="Home" aria-label="Home"{% if nav == 'home' %} class="here"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg></a>
-  {%- set pacing_nav = nav in ('overview', 'myday', 'data', 'pinned') %}
-  <a href="/" title="Pacing" aria-label="Pacing" class="mark{% if pacing_nav %} on{% endif %}">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 19h16v2H4z"/><path d="M6 15h3v3H6zm5-6h3v9h-3zm5-5h3v14h-3z"/></svg></a>
+  {%- set pacing_nav = nav in ('overview', 'myday', 'pinned') %}
+  <div class="railgrp">
+    <a href="/" aria-label="Pacing" class="mark{% if pacing_nav %} on{% endif %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 19h16v2H4z"/><path d="M6 15h3v3H6zm5-6h3v9h-3zm5-5h3v14h-3z"/></svg></a>
+    <div class="newmenu railmenu hovermenu" role="menu" aria-label="Pacing">
+      <a href="/" role="menuitem">Overview</a>
+      <a href="{{ url_for('my_day') }}" role="menuitem">My Day</a>
+      <a href="/pinned" role="menuitem">Pinned<span id="pincount"></span></a>
+    </div>
+  </div>
+  <div class="railgrp railfoot">
+    <a href="/data" aria-label="Settings"{% if nav == 'data' or request.endpoint in ('data_page', 'timings_page') %} class="here"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></a>
+    <div class="newmenu railmenu hovermenu railmenu-up" role="menu" aria-label="Settings">
+      <a href="/data" role="menuitem">Data</a>
+    </div>
+  </div>
 </nav>
 
 <div class="pagehead">
@@ -29,14 +43,6 @@
   {% block headactions %}{% endblock %}
 </div>
 
-{%- set subpages = [('overview', '/', 'Overview'), ('my_day', url_for('my_day'), 'My Day'), ('pinned', '/pinned', 'Pinned'), ('data_page', '/data', 'Data')] %}
-{%- if request.endpoint in ('overview', 'my_day', 'pinned', 'data_page', 'timings_page') %}
-<nav class="subnav" aria-label="Pacing pages">
-  {%- for ep, href, label in subpages %}
-  <a href="{{ href }}"{% if request.endpoint == ep or (ep == 'data_page' and request.endpoint == 'timings_page') %} class="on" aria-current="page"{% endif %}>{{ label }}{% if ep == 'pinned' %}<span id="pincount"></span>{% endif %}</a>
-  {%- endfor %}
-</nav>
-{%- endif %}
 
 <div class="wrap">
   {% with messages = get_flashed_messages() %}
