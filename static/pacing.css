@@ -14,8 +14,8 @@
 .pace{display:inline-flex;align-items:center;border-radius:999px;
   font-size:12px;font-weight:600;padding:4px 11px;white-space:nowrap;
   font-variant-numeric:tabular-nums}
-.pace.on-pace{background:#D6F2E0;color:#17603A}
-.pace.under{background:#FBE3E3;color:#B3261E}
+.pace.on-pace{background:#DCE8FB;color:#1D4ED8}
+.pace.under{background:#FBEBC2;color:#7A4C09}
 .pace.over{background:#FBEBC2;color:#7A4C09}
 .pace.unknown{background:var(--fill);color:var(--muted)}
 .qtile .pace{font-size:20px;padding:2px 12px;margin-top:2px}
@@ -228,8 +228,8 @@ table.daily td.muted{color:var(--muted)}
 .mtrack{position:relative;flex:1;height:8px;border-radius:999px;background:#E6E9ED;
   overflow:visible}
 .mfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--blue)}
-.mfill.on-pace{background:#2E9E62}
-.mfill.under{background:#C6362E}
+.mfill.on-pace{background:#3B6FD8}
+.mfill.under{background:#D9922B}
 .mfill.over{background:#D9922B}
 .mfill.unknown{background:#BFC6CF}
 /* The target. Dark and full height so it reads against any fill colour. */
@@ -237,8 +237,8 @@ table.daily td.muted{color:var(--muted)}
   border-radius:1px;transform:translateX(-1px)}
 .mval{flex:0 0 auto;min-width:62px;justify-content:flex-end;background:none;padding:0;
   font-size:12px;font-variant-numeric:tabular-nums}
-.mval.on-pace{color:#17603A;background:none}
-.mval.under{color:#B3261E;background:none}
+.mval.on-pace{color:#1D4ED8;background:none}
+.mval.under{color:#7A4C09;background:none}
 .mval.over{color:#7A4C09;background:none}
 .mval.unknown{color:var(--muted);background:none}
 table.overview th.meterhead{min-width:200px}
@@ -272,8 +272,8 @@ table.overview th.meterhead{min-width:200px}
   box-shadow:inset 0 0 0 1px rgba(16,40,70,.14)}
 .pdot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;
   box-shadow:0 0 0 1px rgba(255,255,255,.55)}
-.pdot.on-pace{background:#1E7D46}
-.pdot.under{background:#B3261E}
+.pdot.on-pace{background:#3B6FD8}
+.pdot.under{background:#B77400}
 .pdot.over{background:#B77400}
 .pdot.unknown{background:#7A8593}
 .pill-more{font-size:10.5px;font-weight:700;color:var(--muted)}
@@ -473,8 +473,8 @@ tr.mixednote td{font-size:11.5px;color:var(--muted);padding:8px 12px;
 
 /* An off-pace number has to be findable scanning forty rows. */
 .mval.pill{border-radius:999px;padding:3px 9px;font-weight:700;font-size:11.5px}
-.mval.pill.on-pace{background:#E4F3EA;color:#1E7D46}
-.mval.pill.under{background:#FBE7E6;color:#B3261E}
+.mval.pill.on-pace{background:#E6EEFC;color:#1D4ED8}
+.mval.pill.under{background:#FDF3E7;color:#8A4B06}
 .mval.pill.over{background:#FDF3E7;color:#8A4B06}
 .mval.pill.unknown{background:var(--fill);color:var(--muted)}
 
@@ -580,9 +580,9 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   padding:1px 5px;letter-spacing:0;cursor:help}
 .mtile b{display:block;font-size:19px;margin:3px 0 2px;color:var(--navy)}
 .mtile u{display:block;text-decoration:none;font-size:11.5px;color:var(--muted)}
-.mtile.under{border-color:#F0C9C6}
+.mtile.under{border-color:#F3DDBB}
 .mtile.over{border-color:#F3DDBB}
-.mtile.on-pace{border-color:#BFE3CD}
+.mtile.on-pace{border-color:#C7D7F5}
 
 /* The performance chart's metric picker. */
 .metricpick{margin-left:auto;display:inline-flex;gap:4px}
@@ -603,7 +603,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
 
 /* A day that missed its own target, in the grid. */
 .daypill{display:inline-block;border-radius:999px;padding:2px 7px;font-weight:700}
-.daypill.under{background:#FBE7E6;color:#B3261E}
+.daypill.under{background:#FDF3E7;color:#8A4B06}
 .daypill.over{background:#FDF3E7;color:#8A4B06}
 .runcpm.over{color:#B3261E;font-weight:600}
 .runcpm.under{color:#9A6408;font-weight:600}
@@ -1130,3 +1130,7 @@ nav.rail .railfoot{margin-top:auto}
 .railgrp .railmenu-up{top:auto;bottom:0}
 nav.rail a.here{background:rgba(255,255,255,.18);color:#fff}
 @media(max-width:700px){nav.rail{overflow:visible}nav.rail .railfoot{margin-top:0;margin-left:auto}.railgrp .railmenu-up{bottom:auto;top:calc(100% + 6px);left:auto;right:0}}
+
+/* Total pacing more than 49.99% behind shows red (adtini story 2046). */
+.totalpace .mfill.under{background:#C6362E}
+.totalpace .mval.pill.under,.totalpace .pace.under{background:#FBE7E6;color:#B3261E}

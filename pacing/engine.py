@@ -740,16 +740,24 @@ def total_row(rows: Sequence[PacingRow], pacing_type: str) -> PacingRow:
     return total
 
 
-def health(pacing_pct: float | None, tolerance: float = 0.10) -> str:
-    """Bucket a pacing percent for display.
+OVER_LIMIT = 0.0999   # served more than 9.99% above expected: overpacing
+UNDER_LIMIT = 0.4999  # served more than 49.99% below expected: underpacing
 
-    Inside +/- tolerance is on pace. Beyond it, under or over.
+
+def health(pacing_pct: float | None) -> str:
+    """Bucket a pacing percent for display, on adtini's thresholds.
+
+    pacing_pct is (expected - served) / expected, so negative is ahead.
+    More than 9.99% ahead is over; more than 49.99% behind is under;
+    anything between is on pace (adtini user stories 2046 and 2422).
     """
     # NaN is not a pacing percent. Left alone it bucketed as "over", because
     # every comparison against a NaN is false and the last branch won - so a
     # row with no usable number was coloured as if it were a real problem.
     if pacing_pct is None or math.isnan(pacing_pct):
         return "unknown"
-    if abs(pacing_pct) <= tolerance:
-        return "on-pace"
-    return "under" if pacing_pct > 0 else "over"
+    if pacing_pct < -OVER_LIMIT:
+        return "over"
+    if pacing_pct > UNDER_LIMIT:
+        return "under"
+    return "on-pace"

@@ -38,7 +38,7 @@
   <div><small>End Date</small><b>{{ o.end_date.strftime('%-m/%-d/%Y') if o.end_date else '—' }}</b></div>
   <div><small>Order Name</small><b>{{ o.name }}</b></div>
   <div><small>Monthly Pacing</small><b><span class="pace {{ h.month_pacing_pct|paceclass }}">{{ h.month_delivery_ratio|pct }}</span></b></div>
-  <div><small>Total Pacing</small><b><span class="pace {{ h.pacing_pct|paceclass }}">{{ h.delivery_ratio|pct }}</span></b></div>
+  <div class="totalpace"><small>Total Pacing</small><b><span class="pace {{ h.pacing_pct|paceclass }}">{{ h.delivery_ratio|pct }}</span></b></div>
   <div><small>Served</small><b>{{ h.to_date|metric(h) }}</b></div>
   <div><small>Left</small><b>{{ h.remaining|metric(h) if h.total_target else '—' }}</b></div>
   <div><small>CTR</small><b>{{ h.ctr|pct }}</b></div>
@@ -80,7 +80,7 @@
           <td>{{ meter(r.month_to_date, r.month_on_pace, r.month_goal,
                        r.month_delivery_ratio, r.month_pacing_pct|paceclass, r.is_money) }}</td>
           <td class="num pair">{{ r.to_date|metric(r) }} <i>/ {{ r.total_target|metric(r) }}</i></td>
-          <td>{{ meter(r.to_date, r.on_pace, r.total_target,
+          <td class="totalpace">{{ meter(r.to_date, r.on_pace, r.total_target,
                        r.delivery_ratio, r.pacing_pct|paceclass, r.is_money) }}</td>
           <td class="num">{{ r.ctr|pct }}</td>
           <td class="nowrap">{{ r.start_date.strftime('%-m/%-d/%y') if r.start_date else '—' }}</td>
