@@ -228,10 +228,10 @@ def test_total_of_nothing_is_empty_not_an_error():
 def test_health_tolerance():
     assert health(0.05) == "on-pace"
     assert health(-0.05) == "on-pace"
-    assert health(0.4) == "on-pace"
-    assert health(0.5) == "under"
-    assert health(-0.09) == "on-pace"
-    assert health(-0.11) == "over"
+    assert health(0.09) == "on-pace"
+    assert health(0.11) == "under"
+    assert health(-0.4) == "on-pace"
+    assert health(-0.5) == "over"
     assert health(None) == "unknown"
 
 

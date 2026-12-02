@@ -1131,6 +1131,6 @@ nav.rail .railfoot{margin-top:auto}
 nav.rail a.here{background:rgba(255,255,255,.18);color:#fff}
 @media(max-width:700px){nav.rail{overflow:visible}nav.rail .railfoot{margin-top:0;margin-left:auto}.railgrp .railmenu-up{bottom:auto;top:calc(100% + 6px);left:auto;right:0}}
 
-/* Total pacing more than 49.99% behind shows red (adtini story 2046). */
-.totalpace .mfill.under{background:#C6362E}
-.totalpace .mval.pill.under,.totalpace .pace.under{background:#FBE7E6;color:#B3261E}
+/* Total pacing outside the thresholds shows red (adtini story 2046). */
+.totalpace .mfill.under,.totalpace .mfill.over{background:#C6362E}
+.totalpace .mval.pill.under,.totalpace .pace.under,.totalpace .mval.pill.over,.totalpace .pace.over{background:#FBE7E6;color:#B3261E}
