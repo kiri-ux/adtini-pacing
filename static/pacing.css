@@ -279,7 +279,7 @@ table.overview th.meterhead{min-width:200px}
 .pill-more{font-size:10.5px;font-weight:700;color:var(--muted)}
 
 /* ---- row actions -------------------------------------------------------- */
-td.rowacts,th.rowacts{width:58px;white-space:nowrap;padding-left:14px}
+td.rowacts,th.rowacts{width:36px;white-space:nowrap;padding-left:14px}
 td.rowacts a{display:inline-block;color:var(--blue);margin-right:6px}
 td.rowacts a.secondary{color:var(--muted)}
 td.rowacts a:hover{color:var(--navy)}
