@@ -23,10 +23,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"
               fill="none" stroke="currentColor" stroke-width="2"/>
               <path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
-          <a href="{{ url_for('export_order', order_id=r.order.id) }}" title="Export"
-            aria-label="Export {{ r.client.name }}" class="secondary">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5z"/>
-              <path d="M11 4h2v8h3l-4 5-4-5h3z"/></svg></a>
         </td>
         {% set tm = r.team %}
         {%- set tip = [] %}

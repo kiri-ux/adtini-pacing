@@ -2,9 +2,6 @@
 {% from "_meter.html" import meter %}
 {% set nav = 'overview' %}
 {% block heading %}Pacing{% endblock %}
-{% block headactions %}
-  <a class="btn-create" href="{{ url_for('export_overview', **args) }}">&#8595; Export</a>
-{% endblock %}
 
 {% block body %}
 <p class="crumbs">Paced through <span class="crumbc">{{ as_of.strftime('%-d %b %Y') }}</span>
