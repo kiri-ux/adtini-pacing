@@ -65,7 +65,7 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
         return '<tr><td class="nowrap"><span class="recflag ' + esc(r.tone) + '">' + esc(label(r.action)) + '</span></td>' +
           '<td>' + esc(r.scope || 'All in group') + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.target) + brk(r) + '</td>' +
           '<td class="num">' + num(r.impressions) + '</td><td class="num">' + (r.share ? pct(r.share, 0) : '—') + '</td>' +
-          '<td class="num">' + (r.impressions ? pct(r.ctr) : '—') + '</td><td class="nowrap pushcell">' + cell + '</td></tr>';
+          '<td class="num">' + (r.impressions ? pct(r.ctr) : '—') + '</td><td class="' + (r.pushed ? 'pushcell donecell' : 'nowrap pushcell') + '">' + cell + '</td></tr>';
       }
       function render() {
         var done = tab === 'done', nOpen = 0, nDone = 0;
