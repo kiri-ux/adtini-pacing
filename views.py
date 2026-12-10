@@ -1147,6 +1147,9 @@ def no_ctr(product: str | None, feed: bool = False) -> bool:
     return channel_of(t) == "ctv" or bool(re.search(r"\baudio\b", t))
 
 
+CTR_PLATFORM_DAYS = 120
+
+
 @timing.timed("ctr")
 def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrStats]:
     """CtrStats per order id, summed in the database in one pass. CTV and audio
@@ -1180,7 +1183,10 @@ def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrS
             within(in_prior, DailyDelivery.impressions),
             within(in_prior, DailyDelivery.clicks),
         )
-        .where(join.where(), DailyDelivery.date <= as_of)
+        # Platform CTRs (AdLib vs StackAdapt) over the last CTR_PLATFORM_DAYS:
+        # summing all history scanned every backfilled year on each overview load.
+        .where(join.where(), DailyDelivery.date <= as_of,
+               DailyDelivery.date > as_of - dt.timedelta(days=CTR_PLATFORM_DAYS))
         .group_by(
             DailyDelivery.external_order_id,
             DailyDelivery.external_line_item_id,
