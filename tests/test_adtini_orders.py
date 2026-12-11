@@ -33,3 +33,15 @@ def test_upsert_and_read(site, monkeypatch):  # noqa: F811
     o = d["orders"][0]
     assert o["order_status"] == "Paused" and o["products"][0]["product_id"] == "P9"
     assert "token" not in o
+
+
+def test_launcher_activity(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    h = {"X-Export-Token": "t"}
+    assert c.post("/api/launcher/activity", json={"action": "push"}).status_code == 403
+    c.post("/api/launcher/activity", json={"user": "Laura", "action": "push", "lines": ["141098"], "status": 200,
+                                           "detail": "3 campaigns"}, headers=h)
+    d = c.get("/api/launcher/activity", headers=h).get_json()
+    assert d["count"] == 1 and d["events"][0]["user"] == "Laura" and d["events"][0]["lines"] == "141098"

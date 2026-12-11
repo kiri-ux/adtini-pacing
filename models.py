@@ -602,6 +602,23 @@ class AdtiniOrder(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow, index=True)
 
 
+class LauncherActivity(Base):
+    """One thing someone did in the StackAdapt launcher (opened it, pushed drafts, ran a check...).
+
+    Posted by the launcher (POST /api/launcher/activity); read back for its Activity page.
+    """
+
+    __tablename__ = "launcher_activity"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow, index=True)
+    user: Mapped[str | None] = mapped_column(String(120), index=True)
+    action: Mapped[str] = mapped_column(String(120))
+    lines: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[int | None] = mapped_column(Integer)
+    detail: Mapped[str | None] = mapped_column(Text)
+
+
 class ScheduleEntry(Base):
     """One partner on one buyer's update day, from the Weekly Campaign Update
     Schedule sheet (tab "Update Schedule").
