@@ -2234,6 +2234,7 @@ def _lines_payload(active: bool):
     with session_scope() as db:
         rz = (db.query(func.max(IngestedFile.s3_key))
               .filter(IngestedFile.s3_key.like("rz://orders/%")).scalar())
+        rz_at = (db.query(IngestedFile.ingested_at).filter(IngestedFile.s3_key == rz).scalar()) if rz else None
         rows = (db.query(LineItem, Order, Client)
                 .join(Order, LineItem.order_id == Order.id)
                 .join(Client, Order.client_id == Client.id)
@@ -2275,7 +2276,9 @@ def _lines_payload(active: bool):
             "delivered_to_date": int(served.get(li.external_id, (0, None))[0] or 0),
             "delivered_through": iso(served.get(li.external_id, (0, None))[1]),
         } for li, o, c in rows]
-    return {"rz_synced": rz.split("/")[-1] if rz else None, "count": len(lines), "lines": lines}
+    # rz_synced_at: when that RZ sync landed (UTC), so the launcher can show a time, not just the day
+    return {"rz_synced": rz.split("/")[-1] if rz else None,
+            "rz_synced_at": rz_at.isoformat() + "Z" if rz_at else None, "count": len(lines), "lines": lines}
 
 
 def _adtini_token_ok(body: dict | None = None) -> bool:
