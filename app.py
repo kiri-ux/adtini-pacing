@@ -2181,8 +2181,42 @@ def sa_alerts_post():
     return {"ok": True, "run_date": run_date.isoformat(), "alerts": len(rows)}
 
 
+_LINES_CACHE: dict = {}
+_LINES_LOCK = threading.Lock()
+LINES_TTL = 1800
+
+
+def _lines_warm(active: bool) -> None:
+    try:
+        with app.test_request_context(f"/api/lines?active={'1' if active else '0'}"):
+            _LINES_CACHE[active] = (time.time(), _lines_payload(active))
+    except Exception:
+        logging.getLogger(__name__).exception("lines cache warm failed")
+    finally:
+        _LINES_CACHE.pop(("busy", active), None)
+
+
 @app.route("/api/lines")
 def api_lines():
+    """Cached 30 minutes (the build takes about a minute, longer than Render's request limit). A stale copy is
+    served while a fresh one builds in the background; with no copy yet the answer is 202 {"warming": true},
+    so the caller retries shortly. ?fresh=1 builds it inline (tests, scripts)."""
+    if not _adtini_token_ok():
+        abort(403)
+    active = request.args.get("active") == "1"
+    if request.args.get("fresh") == "1" or app.config.get("TESTING"):
+        return _lines_payload(active)
+    hit = _LINES_CACHE.get(active)
+    with _LINES_LOCK:
+        if (not hit or time.time() - hit[0] > LINES_TTL) and not _LINES_CACHE.get(("busy", active)):
+            _LINES_CACHE[("busy", active)] = True
+            threading.Thread(target=_lines_warm, args=(active,), daemon=True).start()
+    if not hit:
+        return {"warming": True}, 202
+    return hit[1]
+
+
+def _lines_payload(active: bool):
     """Every Insertion Order line in the book, for tools that build from RZ data.
 
     The orders here come from the daily RZ sync, so dates, statuses and new IOs
@@ -2191,9 +2225,6 @@ def api_lines():
     delivered_through. Token auth
     (X-Export-Token = EXPORT_TOKEN), not the login: scripts call it.
     """
-    if not _adtini_token_ok():
-        abort(403)
-    active = request.args.get("active") == "1"
     today = dt.date.today()
 
     def iso(d):

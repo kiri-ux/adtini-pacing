@@ -44,3 +44,21 @@ def test_active_filter_and_alerts_token(site, monkeypatch):  # noqa: F811
     act = client.get("/api/lines?active=1", headers={"X-Export-Token": "a"}).get_json()
     assert act["count"] <= full["count"]
     assert all(ln["order_type"] == "Insertion Order" for ln in act["lines"])
+
+
+def test_lines_cache_warms_in_background(site, monkeypatch):  # noqa: F811
+    import time as _t
+    app_module, _ = site
+    client = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    app_module._LINES_CACHE.clear()
+    monkeypatch.setitem(app_module.app.config, "TESTING", False)
+    h = {"X-Export-Token": "t"}
+    r = client.get("/api/lines?active=1", headers=h)
+    assert r.status_code == 202 and r.get_json()["warming"]
+    for _ in range(50):
+        if True in app_module._LINES_CACHE:
+            break
+        _t.sleep(0.1)
+    r = client.get("/api/lines?active=1", headers=h)
+    assert r.status_code == 200 and "lines" in r.get_json()
