@@ -1,0 +1,35 @@
+"""The adtini poller posts orders; the launcher reads them back."""
+from __future__ import annotations
+
+import json
+
+from tests.test_details import site  # noqa: F401  (fixture)
+
+ORDER = {"event": "new", "partner": "LMSD", "adtini_order": "A123", "legacy_id": "56406", "client": "Acme",
+         "order_status": "Live", "start_date": "2027-01-01", "end_date": "2027-12-31",
+         "products_json": json.dumps([{"product_id": "P9", "product": "Display Ads", "impressions": 100000}])}
+
+
+def test_needs_token(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    assert c.post("/api/adtini/orders", data=json.dumps(ORDER)).status_code == 403
+    assert c.get("/api/adtini/orders").status_code == 403
+
+
+def test_upsert_and_read(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    # text/plain with the token in the body, like the poller sends
+    r = c.post("/api/adtini/orders", data=json.dumps({**ORDER, "token": "t"}), content_type="text/plain")
+    assert r.status_code == 200 and r.get_json()["saved"] == 1
+    assert r.headers["Access-Control-Allow-Origin"] == "*"
+    c.post("/api/adtini/orders", data=json.dumps([{**ORDER, "order_status": "Paused", "event": "changed"}]),
+           headers={"X-Export-Token": "t"})
+    d = c.get("/api/adtini/orders", headers={"X-Export-Token": "t"}).get_json()
+    assert d["count"] == 1
+    o = d["orders"][0]
+    assert o["order_status"] == "Paused" and o["products"][0]["product_id"] == "P9"
+    assert "token" not in o

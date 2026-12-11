@@ -580,6 +580,28 @@ class SaAlert(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class AdtiniOrder(Base):
+    """One adtini v2 order, as the adtini poller last saw it.
+
+    Posted by the poller (POST /api/adtini/orders) every time an order is new,
+    changed or drops off the active list. The launcher reads them back
+    (GET /api/adtini/orders) so buyers can build from adtini orders. The full
+    record the poller sent is kept in `payload` (JSON), products included.
+    """
+
+    __tablename__ = "adtini_orders"
+
+    adtini_order: Mapped[str] = mapped_column(String(64), primary_key=True)
+    partner: Mapped[str | None] = mapped_column(String(200), index=True)
+    legacy_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    client: Mapped[str | None] = mapped_column(String(300))
+    order_status: Mapped[str | None] = mapped_column(String(120))
+    event: Mapped[str | None] = mapped_column(String(40))
+    payload: Mapped[str] = mapped_column(Text)
+    first_seen: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow, index=True)
+
+
 class ScheduleEntry(Base):
     """One partner on one buyer's update day, from the Weekly Campaign Update
     Schedule sheet (tab "Update Schedule").
