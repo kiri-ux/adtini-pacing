@@ -88,7 +88,7 @@ def test_a_strategy_with_no_id_still_lands_on_its_own_row():
 def test_an_order_with_no_id_falls_back_to_its_name():
     out = normalize(frame(row(order_id="", order_level_name="Grand Home - CTV BETA")))
     assert out.iloc[0]["campaign_id"] == "120251183697710548"
-    assert out.iloc[0]["external_order_id"] == ""
+    assert out.iloc[0]["external_order_id"] is None
 
 
 def test_unparseable_dates_are_dropped_rather_than_stored_as_null():
@@ -295,3 +295,17 @@ def test_delivery_carries_the_join_key_all_the_way_into_the_table(tmp_path):
 
     assert stored == "126397"
     assert nulls == 0
+
+
+def test_a_blank_order_id_zero_row_does_not_hide_the_real_order():
+    """Since 10/1 the feed puts a zero row with a blank order id before the
+    real one on the same strategy-day. The day must keep its order id."""
+    out = normalize(frame(
+        row(order_id="", impressions="0", internal_cost="0", product_level_name=""),
+        row(),
+    ))
+    assert len(out) == 1
+    assert out.iloc[0]["external_order_id"] == "52753"
+    assert out.iloc[0]["impressions"] == 523
+    raw = normalize(frame(row(order_id="", impressions="0"), row()), aggregate=False)
+    assert raw["external_order_id"].isna().sum() == 1

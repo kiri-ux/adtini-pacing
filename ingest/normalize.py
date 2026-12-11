@@ -208,6 +208,14 @@ def normalize(raw: pd.DataFrame, aggregate: bool = True) -> pd.DataFrame:
                 "external_line_item_id"):
         df[col] = df[col].map(bound_id)
 
+    # Since 10/1 the feed repeats each strategy-day as a zero row with a blank
+    # order id beside the real one. Taking the grain's "first" (or the merge's
+    # MIN) order id picked the blank, so the day never reached its order: half
+    # of November read as unserved. Blank becomes null, which both skip.
+    df["external_order_id"] = df["external_order_id"].where(
+        df["external_order_id"] != "", None
+    )
+
     if not aggregate:
         out = df[GRAIN + [c for c in NUMERIC if c != "goal_cpm"] + ATTRS].copy()
         # Straight to the database, so pandas' own missing values have to go:

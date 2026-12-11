@@ -29,7 +29,8 @@ from openpyxl.utils import get_column_letter
 TRAINERS = Path(__file__).parent / "data" / "partner_trainers.csv"
 
 HEADERS = [
-    "Partner", "Client", "Account Director", "Buyer", "AE", "Start Date",
+    "Partner", "Client", "Account Director", "Buyer", "AE", "RZ Order ID",
+    "adtini Order ID", "Start Date",
     "End Date", "Total Goal", "Monthly Goal", "Monthly Serve", "Pacing", "Notes",
 ]
 NAVY = "FF123A63"
@@ -78,6 +79,8 @@ class ReportRow:
     is_money: bool
     trainer: str | None = None
     aes: set[str] = field(default_factory=set)
+    # Filled only for orders migrated to adtini: (RZ order id, adtini order).
+    migrated: set[tuple[str, str]] = field(default_factory=set)
     start: dt.date | None = None
     end: dt.date | None = None
     total_goal: float = 0.0
@@ -88,6 +91,14 @@ class ReportRow:
     @property
     def ae(self) -> str | None:
         return ", ".join(sorted(self.aes)) or None
+
+    @property
+    def rz_ids(self) -> str | None:
+        return ", ".join(sorted({rz for rz, _ in self.migrated})) or None
+
+    @property
+    def adtini_ids(self) -> str | None:
+        return ", ".join(sorted({a for _, a in self.migrated})) or None
 
     @property
     def pacing(self) -> float | None:
@@ -132,6 +143,7 @@ def report(session, month: dt.date) -> list[ReportRow]:
     totals, spilled = views._totals_by_line_item(session, items, as_of)
     daily = views._daily_by_line_item(session, spilled) if spilled else {}
     known = tuple(sorted(b for b in {o.buyer for o in orders} if b))
+    migrated = adtini_ids_by_rz(session)
 
     found = []
     for order in orders:
@@ -141,10 +153,28 @@ def report(session, month: dt.date) -> list[ReportRow]:
                 continue
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
             found.append((order, team, row))
-    return build(found, month)
+    return build(found, month, migrated)
 
 
-def build(found, month: dt.date) -> list[ReportRow]:
+def adtini_ids_by_rz(session) -> dict[str, str]:
+    """RZ order id -> adtini order, for orders migrated to adtini (the
+    adtini poller's orders that carry a legacy RZ id)."""
+    from sqlalchemy import select
+
+    from models import AdtiniOrder
+
+    out: dict[str, str] = {}
+    for adtini, legacy in session.execute(
+        select(AdtiniOrder.adtini_order, AdtiniOrder.legacy_id)
+        .where(AdtiniOrder.legacy_id.isnot(None))
+    ):
+        legacy = (legacy or "").strip()
+        if legacy:
+            out[legacy] = adtini
+    return out
+
+
+def build(found, month: dt.date, migrated: dict[str, str] | None = None) -> list[ReportRow]:
     """Group (order, team, line pacing row) into the report's rows."""
     first, last = month_bounds(month)
     grouped: dict[tuple, ReportRow] = {}
@@ -165,6 +195,9 @@ def build(found, month: dt.date) -> list[ReportRow]:
                 partner=partner, client=order.client.name, buyer=buyer,
                 is_money=line.is_money, trainer=trainer_for(partner),
             )
+        rz_id = order.external_order_id or ""
+        if migrated and rz_id in migrated:
+            row.migrated.add((rz_id, migrated[rz_id]))
         if getattr(order, "ae", None):
             row.aes.update(a.strip() for a in order.ae.split(",") if a.strip())
         if line.start_date and (row.start is None or line.start_date < row.start):
@@ -194,20 +227,21 @@ def _sheet(ws, rows: list[ReportRow]) -> None:
         cell.font, cell.fill = HEAD, HEAD_FILL
     for row in rows:
         ws.append([
-            row.partner, row.client, row.trainer, row.buyer, row.ae, row.start,
+            row.partner, row.client, row.trainer, row.buyer, row.ae,
+            row.rz_ids, row.adtini_ids, row.start,
             row.end, row.total_goal, row.monthly_goal, row.monthly_serve,
             row.pacing, row.note,
         ])
         n = ws.max_row
         fmt = MONEY if row.is_money else COUNT
-        for col in (8, 9, 10):
+        for col in (10, 11, 12):
             ws.cell(n, col).number_format = fmt
-        for col in (6, 7):
+        for col in (8, 9):
             ws.cell(n, col).number_format = DATE
-        ws.cell(n, 11).number_format = PCT
+        ws.cell(n, 13).number_format = PCT
         if row.note:
-            ws.cell(n, 11).fill = PURPLE
-    widths = [28, 34, 16, 12, 22, 11, 11, 13, 13, 13, 9, 40]
+            ws.cell(n, 13).fill = PURPLE
+    widths = [28, 34, 16, 12, 22, 12, 14, 11, 11, 13, 13, 13, 9, 40]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = "A2"
