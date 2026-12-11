@@ -144,3 +144,61 @@ def test_zero_serve_debug(session):
            monthly_impr=30_000, total_impr=360_000, served_per_day=1, days=[dt.date(2026, 10, 1)])
     d = monthly.zero_serve_debug(session, NOV)
     assert d["count"] == 1 and d["lines"][0]["order_rows_ever"] == 1
+
+
+def test_backfill_gives_blank_delivery_its_order(session):
+    import importlib.util
+    from pathlib import Path
+    from sqlalchemy import text
+
+    client = Client(name="Win-River", market="Adapt Media")
+    session.add(client)
+    session.flush()
+    _order(session, client, "22778", start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
+           monthly_impr=30_000, total_impr=360_000, served_per_day=0, days=[])
+    session.add(DailyDelivery(date=dt.date(2026, 11, 3), data_source="Adlib Database", campaign_id="3271",
+                              strategy_id="73780", client_name="Win-River", external_order_id=None,
+                              external_line_item_id="L22778", product="Display Ads",
+                              impressions=998.0, clicks=0.0, cost=0.0, conversions=0.0))
+    session.flush()
+    path = Path(__file__).parent.parent / "migrations" / "versions" / "0040_backfill_delivery_order_ids.py"
+    spec = importlib.util.spec_from_file_location("m0040", path)
+    mod = importlib.util.module_from_spec(spec)
+
+    class Op:
+        @staticmethod
+        def execute(sql):
+            session.execute(text(sql))
+
+    import alembic  # the module does `from alembic import op`
+    real = getattr(alembic, "op", None)
+    alembic.op = Op
+    try:
+        spec.loader.exec_module(mod)
+        mod.upgrade()
+    finally:
+        if real is not None:
+            alembic.op = real
+    got = session.execute(text("select external_order_id from daily_delivery")).scalar()
+    assert got == "22778"
+    rows = monthly.report(session, NOV)
+    assert rows[0].monthly_serve == pytest.approx(998)
+
+
+def test_ids_only_for_migrated_orders(session):
+    from models import AdtiniOrder
+
+    for name, oid in (("Moved Co", "500"), ("Stayed Co", "600")):
+        c = Client(name=name, market="LMSD")
+        session.add(c)
+        session.flush()
+        _order(session, c, oid, start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
+               monthly_impr=30_000, total_impr=360_000, served_per_day=1000, days=nov_days())
+    session.add(AdtiniOrder(adtini_order="A777", legacy_id="500", partner="LMSD", payload="{}"))
+    session.flush()
+    rows = {r.client: r for r in monthly.report(session, NOV)}
+    assert rows["Moved Co"].rz_ids == "500" and rows["Moved Co"].adtini_ids == "A777"
+    assert rows["Stayed Co"].rz_ids is None and rows["Stayed Co"].adtini_ids is None
+    book = monthly.workbook(list(rows.values()))
+    head = [c.value for c in book["MASTER"][1]]
+    assert head[5:7] == ["RZ Order ID", "adtini Order ID"]
