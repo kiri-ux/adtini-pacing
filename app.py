@@ -2084,11 +2084,14 @@ def export_overview():
 
 
 @app.route("/export/monthly-impressions.xlsx")
-@login_required
 def export_monthly_impressions():
     """Laura's monthly impressions report (MASTER + a tab per account
-    director). ?month=YYYY-MM, default last month."""
+    director). ?month=YYYY-MM, default last month. Signed in, or with the
+    export token, so a scheduled job can pull it on the 1st."""
     import monthly
+
+    if settings.app_password and not flask_session.get("ok") and not _adtini_token_ok():
+        return redirect(url_for("login", next=request.full_path))
 
     month = monthly.last_month()
     raw = (request.args.get("month") or "").strip()

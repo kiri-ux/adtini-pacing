@@ -123,3 +123,13 @@ def test_rz_order_carries_ae():
     assert rz_orders.rows_for(order)[0]["ae"] == "Pat Jones"
     order["salesperson_id"] = [None]
     assert rz_orders.rows_for(order)[0]["ae"] is None
+
+
+def test_route_takes_export_token(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    monkeypatch.setattr(app_module.settings, "app_password", "pw", raising=False)
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    c = app_module.app.test_client()
+    assert c.get("/export/monthly-impressions.xlsx?month=2026-11").status_code == 302
+    r = c.get("/export/monthly-impressions.xlsx?month=2026-11", headers={"X-Export-Token": "t"})
+    assert r.status_code == 200
