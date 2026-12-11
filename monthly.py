@@ -226,3 +226,54 @@ def workbook(rows: list[ReportRow]) -> Workbook:
     if missing:
         _sheet(book.create_sheet("No Account Director"), missing)
     return book
+
+
+def zero_serve_debug(session, month: dt.date, limit: int = 60) -> dict:
+    """Paced lines with a monthly goal but no serve that month, and what the
+    delivery table holds for their order: to find why serve is missing."""
+    from sqlalchemy import func, select
+
+    import products
+    from models import DailyDelivery, LineItem, Order
+
+    first, last = month_bounds(month)
+    items = session.execute(
+        select(LineItem, Order).join(Order, Order.id == LineItem.order_id)
+        .where(Order.active.is_(True))
+        .where((LineItem.end_date.is_(None)) | (LineItem.end_date >= first))
+        .where((LineItem.start_date.is_(None)) | (LineItem.start_date <= last))
+    ).all()
+    out = []
+    for li, order in items:
+        if not products.is_paced(li.product) or not (li.monthly_impressions or 0):
+            continue
+        in_month = session.execute(
+            select(func.count(), func.sum(DailyDelivery.impressions))
+            .where(DailyDelivery.external_order_id == order.external_order_id)
+            .where(DailyDelivery.date >= first, DailyDelivery.date <= last)
+        ).one()
+        if in_month[0]:
+            continue
+        ever = session.execute(
+            select(func.count(), func.min(DailyDelivery.date), func.max(DailyDelivery.date))
+            .where(DailyDelivery.external_order_id == order.external_order_id)
+        ).one()
+        by_client = session.execute(
+            select(func.count(), func.max(DailyDelivery.date),
+                   func.min(DailyDelivery.external_order_id))
+            .where(DailyDelivery.client_name == order.client.name)
+            .where(DailyDelivery.date >= first, DailyDelivery.date <= last)
+        ).one()
+        out.append({
+            "client": order.client.name, "partner": order.client.market,
+            "order": order.external_order_id, "line": li.external_id,
+            "product": li.product, "status": order.status, "item_status": li.status,
+            "start": str(li.start_date), "end": str(li.end_date),
+            "order_rows_ever": ever[0], "order_first": str(ever[1]), "order_last": str(ever[2]),
+            "client_rows_in_month": by_client[0], "client_last": str(by_client[1]),
+            "client_other_order": by_client[2],
+        })
+        if len(out) >= limit:
+            break
+    latest = session.execute(select(func.max(DailyDelivery.date), func.min(DailyDelivery.date))).one()
+    return {"latest": str(latest[0]), "earliest": str(latest[1]), "count": len(out), "lines": out}

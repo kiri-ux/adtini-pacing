@@ -2100,6 +2100,9 @@ def export_monthly_impressions():
             month = dt.datetime.strptime(raw, "%Y-%m").date()
         except ValueError:
             abort(400)
+    if request.args.get("debug") == "zero" and _adtini_token_ok():
+        with session_scope() as db:
+            return jsonify(monthly.zero_serve_debug(db, month))
     with session_scope() as db:
         book = monthly.workbook(monthly.report(db, month))
     return _xlsx(book, f"{month:%m}_{month:%B_%Y} Monthly Impressions")
