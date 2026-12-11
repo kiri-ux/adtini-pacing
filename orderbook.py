@@ -506,6 +506,10 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
             order.buyer = row.get("buyer")
         elif not order.buyer and row.get("order_buyer"):
             order.buyer = row.get("order_buyer")
+        # The AE (RZ salesperson) moves with the account too; a blank never
+        # replaces a name.
+        if row.get("ae"):
+            order.ae = row.get("ae")
 
         if not order.terms_locked:
             # The order's own columns, and the line's only where an export

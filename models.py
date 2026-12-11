@@ -72,6 +72,9 @@ class Order(Base):
     start_date: Mapped[dt.date | None] = mapped_column(Date)
     end_date: Mapped[dt.date | None] = mapped_column(Date)
     buyer: Mapped[str | None] = mapped_column(String(120))
+    # The RZ salesperson (AE) on the order, for the monthly impressions
+    # report. Blank on orders that have none (agencies mostly).
+    ae: Mapped[str | None] = mapped_column(String(200))
     # Straight from the orders file. Only Insertion Orders get a pacing page;
     # a Cancelled order may still have run before it was cancelled, so it is
     # kept and shown when it has delivery rather than dropped on sight.
