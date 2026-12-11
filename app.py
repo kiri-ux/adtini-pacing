@@ -2206,6 +2206,7 @@ def api_lines():
                 .join(Order, LineItem.order_id == Order.id)
                 .join(Client, Order.client_id == Client.id)
                 .filter(LineItem.external_id.isnot(None))
+                .filter(Order.order_type == "Insertion Order" if active else True)
                 .all())
         if active:
             # ?active=1: Insertion Orders still to run (live, pending or paused), for the launcher's order list
@@ -2217,10 +2218,20 @@ def api_lines():
             rows = [r for r in rows if _open(r[0], r[1])]
         # Delivered to date per line, every data source, plus the last day with data, so a tool can work out
         # what's left without an RZ login (Paul's worker, 11/25)
-        served = {lid: (imps, last) for lid, imps, last in db.query(
-            DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions), func.max(DailyDelivery.date))
-            .filter(DailyDelivery.external_line_item_id.isnot(None))
-            .group_by(DailyDelivery.external_line_item_id).all()}
+        sq = (db.query(DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions),
+                       func.max(DailyDelivery.date))
+              .filter(DailyDelivery.external_line_item_id.isnot(None)))
+        if active:
+            # only the ~1k open lines: summing every line in the delivery table took 25-90s (launcher timed out)
+            ids = [r[0].external_id for r in rows]
+            served = {}
+            for i in range(0, len(ids), 500):
+                served.update({lid: (imps, last) for lid, imps, last in sq.filter(
+                    DailyDelivery.external_line_item_id.in_(ids[i:i + 500]))
+                    .group_by(DailyDelivery.external_line_item_id).all()})
+        else:
+            served = {lid: (imps, last) for lid, imps, last in
+                      sq.group_by(DailyDelivery.external_line_item_id).all()}
         lines = [{
             "line_item_id": li.external_id,
             "line_item_name": li.name,
