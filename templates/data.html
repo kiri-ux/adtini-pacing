@@ -21,17 +21,6 @@
 
 <div class="tablecard datacard">
   <div class="datarow">
-    <form method="get" action="{{ url_for('export_monthly_impressions') }}">
-      <div>
-        <h4>Monthly impressions report</h4>
-        <p class="hint">Laura's monthly pull: a MASTER tab plus one tab per account
-          director, with AE. Defaults to last month.</p>
-      </div>
-      <label class="forcebox">Month <input type="month" name="month"></label>
-      <button class="btn preview" type="submit">Download</button>
-    </form>
-  </div>
-  <div class="datarow">
     <form method="post" action="{{ url_for('data_action') }}">
       <input type="hidden" name="action" value="ingest">
       <div>
