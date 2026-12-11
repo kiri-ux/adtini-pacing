@@ -43,8 +43,8 @@
   <div><small>Start Date</small><b>{{ r.start_date.strftime('%-m/%-d/%Y') if r.start_date else '—' }}</b></div>
   <div><small>End Date</small><b>{{ r.end_date.strftime('%-m/%-d/%Y') if r.end_date else '—' }}</b></div>
   <div><small>Months / Days</small><b>{{ d.months or '—' }} / {{ r.flight_days or d.dates|length or '—' }}</b></div>
-  <div><small>Monthly Pacing</small><b><span class="pace {{ r.month_pacing_pct|paceclass }}">{{ r.month_delivery_ratio|pct }}</span></b></div>
-  <div><small>Total Pacing</small><b><span class="pace {{ r.pacing_pct|paceclass }}">{{ r.delivery_ratio|pct }}</span></b></div>
+  <div><small>Monthly Pacing</small><b><span class="pace {{ r.month_pacing_pct|paceclass }}">{{ r.month_pacing_pct|pct }}</span></b></div>
+  <div><small>Total Pacing</small><b><span class="pace {{ r.pacing_pct|paceclass }}">{{ r.pacing_pct|pct }}</span></b></div>
   <div><small>Strategies Sold</small><b>{{ d.sold_names|join(', ') if d.sold_names else '—' }}</b></div>
 </div>
 

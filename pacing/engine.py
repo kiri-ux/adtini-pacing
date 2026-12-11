@@ -25,6 +25,7 @@ from models import (
     Order,
 )
 from pacing.calendar import (
+    month_through,
     elapsed_days,
     inclusive_days,
     month_bounds,
@@ -407,8 +408,9 @@ def compute_row(
     paceable = bool(start and end and row.total_target)
     flight = (start, end) if paceable else None
     window = month_window(as_of, start, end) if paceable else None
+    through = month_through(as_of)
     if window:
-        month_bounds_used = (window[0], min(as_of, window[1]))
+        month_bounds_used = (window[0], min(through, window[1]))
     else:
         month_bounds_used = month_bounds(as_of)
 
@@ -476,7 +478,7 @@ def compute_row(
             row.month_goal / row.month_days if row.month_days else 0.0
         )
         row.month_to_date = in_month.of(attr) * gross
-        row.month_on_pace = row.month_daily_target * elapsed_days(as_of, w_start, w_end)
+        row.month_on_pace = row.month_daily_target * elapsed_days(through, w_start, w_end)
         row.month_pacing_delta = row.month_to_date - row.month_on_pace
         row.month_pacing_pct = _pct(row.month_on_pace, row.month_to_date)
 

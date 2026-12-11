@@ -31,7 +31,7 @@ import timing
 import sheets
 import team as team_sheet
 from orderbook import PACEABLE_ORDER_TYPE, line_item_label
-from pacing.calendar import inclusive_days, month_bounds, month_window
+from pacing.calendar import inclusive_days, month_bounds, month_through, month_window
 from pacing.engine import (
     DailyPoint,
     DeliveryTotals,
@@ -2209,7 +2209,7 @@ def _totals_by_line_item(
         return {}, []
 
     month_start, _ = month_bounds(as_of)
-    in_month = (DailyDelivery.date >= month_start) & (DailyDelivery.date <= as_of)
+    in_month = (DailyDelivery.date >= month_start) & (DailyDelivery.date <= month_through(as_of))
 
     def month_of(column):
         return func.sum(case((in_month, column), else_=0.0))
