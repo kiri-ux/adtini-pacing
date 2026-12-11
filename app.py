@@ -286,7 +286,7 @@ def _sweep_running() -> bool:
 
 
 def _start_sweep(force: bool = False, only: str | None = None,
-                 max_mb: float | None = None, kind: str | None = None) -> str:
+                 max_mb: float | None = None, kind: str | None = None, rz_only: bool = False) -> str:
     """Kick off an S3 sweep outside this process, and return immediately.
 
     A sweep is minutes of work and hundreds of megabytes. Run inside the web
@@ -305,6 +305,8 @@ def _start_sweep(force: bool = False, only: str | None = None,
         return "A sweep is already running. Refresh to see files arrive below."
 
     command = [sys.executable, str(Path(__file__).parent / "scripts" / "ingest.py")]
+    if rz_only:
+        command.append("--rz-only")
     if force:
         command.append("--force")
     if only:
@@ -325,6 +327,8 @@ def _start_sweep(force: bool = False, only: str | None = None,
     except Exception as exc:
         app.logger.exception("could not start the sweep")
         return f"Could not start the sweep: {exc}"
+    if rz_only:
+        return "RZ sync started."
     if only:
         return f"Loading {only.rsplit('/', 1)[-1]}. Refresh to see it arrive below."
     return (
@@ -2233,13 +2237,36 @@ def api_lines():
     if request.args.get("fresh") == "1" or app.config.get("TESTING"):
         return _lines_payload(active)
     hit = _LINES_CACHE.get(active)
+    # a newer RZ sync (e.g. the launcher's Sync button) makes the cached copy stale
+    newer = bool(hit) and hit[1].get("rz_synced_at") != _rz_synced_at()
     with _LINES_LOCK:
-        if (not hit or time.time() - hit[0] > LINES_TTL) and not _LINES_CACHE.get(("busy", active)):
+        if (not hit or newer or time.time() - hit[0] > LINES_TTL) and not _LINES_CACHE.get(("busy", active)):
             _LINES_CACHE[("busy", active)] = True
             threading.Thread(target=_lines_warm, args=(active,), daemon=True).start()
     if not hit:
         return {"warming": True}, 202
     return hit[1]
+
+
+def _rz_synced_at() -> str | None:
+    with session_scope() as db:
+        at = (db.query(IngestedFile.ingested_at).filter(IngestedFile.s3_key.like("rz://orders/%"))
+              .order_by(IngestedFile.s3_key.desc()).limit(1).scalar())
+    return at.isoformat() + "Z" if at else None
+
+
+@app.route("/api/rz/sync", methods=["GET", "POST"])
+def api_rz_sync():
+    """Run the RZ orders sync now (the launcher's Sync button). GET says whether one is running and when the
+    last one landed. Token auth like /api/lines. Needs RZ_USER / RZ_PASS on this service."""
+    if not _adtini_token_ok(request.get_json(silent=True) or {}):
+        abort(403)
+    if request.method == "POST":
+        if not os.environ.get("RZ_USER") or not os.environ.get("RZ_PASS"):
+            return {"error": "RZ_USER / RZ_PASS are not set on the pacing web service"}, 409
+        msg = _start_sweep(rz_only=True)
+        return {"message": msg, "running": _sweep_running(), "rz_synced_at": _rz_synced_at()}, 202
+    return {"running": _sweep_running(), "rz_synced_at": _rz_synced_at()}
 
 
 def _lines_payload(active: bool):
