@@ -17,22 +17,22 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # One pass with a join on a precomputed line -> order map. The first
+    # version ran a correlated lookup per row, which on years of delivery
+    # held the deploy.
     op.execute("""
         UPDATE daily_delivery
-        SET external_order_id = (
-            SELECT MIN(o.external_order_id)
+        SET external_order_id = m.order_id
+        FROM (
+            SELECT li.external_id AS line_id, MIN(o.external_order_id) AS order_id
             FROM line_items li JOIN orders o ON o.id = li.order_id
-            WHERE li.external_id = daily_delivery.external_line_item_id
-              AND o.external_order_id IS NOT NULL
-        )
-        WHERE (external_order_id IS NULL OR external_order_id = '')
-          AND external_line_item_id IN (
-            SELECT li.external_id
-            FROM line_items li JOIN orders o ON o.id = li.order_id
-            WHERE o.external_order_id IS NOT NULL
+            WHERE o.external_order_id IS NOT NULL AND li.external_id IS NOT NULL
             GROUP BY li.external_id
             HAVING COUNT(DISTINCT o.external_order_id) = 1
-          )
+        ) AS m
+        WHERE daily_delivery.external_line_item_id = m.line_id
+          AND (daily_delivery.external_order_id IS NULL
+               OR daily_delivery.external_order_id = '')
     """)
 
 
