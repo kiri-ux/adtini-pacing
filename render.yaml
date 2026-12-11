@@ -49,6 +49,11 @@ services:
       # adtini-launcher's nightly run posts StackAdapt alerts with this (its PACING_TOKEN)
       - key: SA_ALERTS_TOKEN
         sync: false
+      # RZ bot login (same as the cron), for the launcher's "Sync RZ" button (/api/rz/sync)
+      - key: RZ_USER
+        sync: false
+      - key: RZ_PASS
+        sync: false
       - key: SESSION_SECRET
         generateValue: true
 

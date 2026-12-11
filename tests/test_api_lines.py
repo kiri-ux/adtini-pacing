@@ -62,3 +62,16 @@ def test_lines_cache_warms_in_background(site, monkeypatch):  # noqa: F811
         _t.sleep(0.1)
     r = client.get("/api/lines?active=1", headers=h)
     assert r.status_code == 200 and "lines" in r.get_json()
+
+
+
+def test_rz_sync_needs_login(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    client = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    monkeypatch.delenv("RZ_USER", raising=False)
+    monkeypatch.delenv("RZ_PASS", raising=False)
+    r = client.get("/api/rz/sync", headers={"X-Export-Token": "t"})
+    assert r.status_code == 200 and "running" in r.get_json()
+    assert client.post("/api/rz/sync", headers={"X-Export-Token": "t"}).status_code == 409
+    assert client.post("/api/rz/sync", headers={"X-Export-Token": "nope"}).status_code == 403
