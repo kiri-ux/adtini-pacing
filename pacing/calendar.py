@@ -56,3 +56,17 @@ def months_between(start: dt.date, end: dt.date) -> int:
     if end < start:
         return 0
     return (end.year - start.year) * 12 + (end.month - start.month) + 1
+
+
+def month_through(as_of: dt.date, today: dt.date | None = None) -> dt.date:
+    """Last day the monthly pace counts: yesterday (kiri 12/11, "1st of the
+    month to yesterday"), even when the newest delivery day is still partial.
+    Falls back to `as_of` for a date in another month (old reports, tests)."""
+    if today is None:
+        from zoneinfo import ZoneInfo
+        import datetime as _datetime
+        today = _datetime.datetime.now(ZoneInfo("America/New_York")).date()
+    yesterday = today - dt.timedelta(days=1)
+    if yesterday > as_of and (yesterday.year, yesterday.month) == (as_of.year, as_of.month):
+        return yesterday
+    return as_of

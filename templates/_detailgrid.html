@@ -232,7 +232,7 @@
           <td class="num">{{ e.media_budget|money if e.media_budget else '—' }}</td>
           <td class="num">{{ val(d, e.to_date) }}{% if money %}<div class="clicksub">{{ e.clicks|num }} clicks</div>{% elif e.to_date %}<div class="clicksub" data-tip="{{ (e.clicks or 0)|num }} clicks">{{ '%.2f%%'|format((e.clicks or 0) / e.to_date * 100) }} CTR</div>{% endif %}</td>
           <td class="num">{{ val(d, e.remaining) }}</td>
-          <td class="num sep"><span class="pace {{ e.pacing_pct|paceclass }}" title="{{ val(d, e.to_date) }} of {{ val(d, e.on_pace) }}">{{ (e.to_date / e.on_pace)|pct if e.on_pace else '—' }}</span></td>
+          <td class="num sep"><span class="pace {{ e.pacing_pct|paceclass }}" title="{{ val(d, e.to_date) }} of {{ val(d, e.on_pace) }}">{{ e.pacing_pct|pct if e.on_pace else '—' }}</span></td>
           {% for day in dates %}
             {% set x = e.by_date.get(day) %}
             <td class="num{% if day.day == 1 %} mstart{% endif %}{% if d.is_future(day) %} future{% elif not x %} zero{% endif %}{% if d.is_partial(day) %} partial{% endif %}">
@@ -277,7 +277,7 @@
             {%- if money %}<div class="clicksub">{{ tc|num }} clicks</div>
             {%- elif ti and not d.by_events %}<div class="clicksub" data-tip="{{ tc|num }} clicks">{{ '%.2f%%'|format(tc / ti * 100) }} CTR</div>{% endif %}</td>
           <td class="num">{{ val(d, r.remaining if r.total_target else none) }}</td>
-          <td class="num sep"><span class="pace {{ r.pacing_pct|paceclass }}" title="{{ val(d, r.to_date) }} of {{ val(d, r.on_pace if r.total_target else none) }}">{{ r.delivery_ratio|pct }}</span></td>
+          <td class="num sep"><span class="pace {{ r.pacing_pct|paceclass }}" title="{{ val(d, r.to_date) }} of {{ val(d, r.on_pace if r.total_target else none) }}">{{ r.pacing_pct|pct }}</span></td>
           {% for day in dates %}
             {% set x = d.total_by_date.get(day) %}
             {% set st = d.day_state.get(day) %}
