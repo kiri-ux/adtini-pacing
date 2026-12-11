@@ -125,6 +125,13 @@ def main() -> int:
         if arg == "--kind" and i + 1 < len(sys.argv):
             kind = sys.argv[i + 1]
 
+    if "--backfill-order-ids" in sys.argv:
+        from ingest.backfill import fill_blank_order_ids
+        log.info("order ids: %d rows filled", fill_blank_order_ids(log))
+        with session_scope() as session:
+            log.info("order book: %s", adopt_unmatched_delivery(session).summary())
+        return 0
+
     if "--rz-only" in sys.argv:
         if sync_rz_orders(log):
             draft_splits(log)
@@ -155,6 +162,16 @@ def main() -> int:
     # After the files, so a monthly export never overwrites a fresher read,
     # and before adopting, so new delivery joins its real order.
     rz_changed = False if only or kind == "delivery" else sync_rz_orders(log)
+
+    # Rows stored with a blank order id (feed zero rows since 10/1) get their
+    # line item's order, a month at a time. Kept out of the deploy's migration.
+    filled = 0
+    try:
+        from ingest.backfill import fill_blank_order_ids
+        filled = fill_blank_order_ids(log)
+    except Exception:  # must not turn the sweep red
+        log.exception("order id backfill failed")
+    rz_changed = rz_changed or bool(filled)
 
     if result.rows_written or rz_changed:
         with session_scope() as session:
