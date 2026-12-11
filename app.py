@@ -52,6 +52,7 @@ from db import engine, session_scope
 from ingest import loader
 from models import (
     AdtiniOrder,
+    LauncherActivity,
     PACING_TYPES,
     Base,
     CampaignLink,
@@ -2359,6 +2360,34 @@ def adtini_orders_get():
             out.append(rec)
     last = out[0]["updated_at"] if out else None
     return {"count": len(out), "last_update": last, "orders": out}
+
+
+@app.route("/api/launcher/activity", methods=["GET", "POST"])
+def launcher_activity():
+    """The launcher's usage log. POST one event or {"events": [...]}; GET ?days=30 newest first.
+    Token auth like /api/lines."""
+    if not _adtini_token_ok():
+        abort(403)
+    if request.method == "POST":
+        body = request.get_json(silent=True) or {}
+        events = body.get("events") or [body]
+        with session_scope() as db:
+            for e in events:
+                if not e.get("action"):
+                    continue
+                db.add(LauncherActivity(
+                    user=(e.get("user") or "")[:120] or None, action=str(e["action"])[:120],
+                    lines=(", ".join(map(str, e["lines"])) if isinstance(e.get("lines"), list) else e.get("lines")) or None,
+                    status=e.get("status"), detail=(e.get("detail") or None)))
+        return {"ok": True}
+    days = int(request.args.get("days") or 30)
+    since = dt.datetime.utcnow() - dt.timedelta(days=days)
+    with session_scope() as db:
+        rows = (db.query(LauncherActivity).filter(LauncherActivity.at >= since)
+                .order_by(LauncherActivity.at.desc()).limit(5000).all())
+        out = [{"at": r.at.isoformat() + "Z", "user": r.user, "action": r.action, "lines": r.lines,
+                "status": r.status, "detail": r.detail} for r in rows]
+    return {"count": len(out), "events": out}
 
 
 @app.route("/healthz")
