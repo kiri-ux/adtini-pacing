@@ -2191,10 +2191,10 @@ def api_lines():
     delivered_through. Token auth
     (X-Export-Token = EXPORT_TOKEN), not the login: scripts call it.
     """
-    token = os.getenv("EXPORT_TOKEN", "")
-    sent = request.headers.get("X-Export-Token", "")
-    if not token or not hmac.compare_digest(token, sent):
+    if not _adtini_token_ok():
         abort(403)
+    active = request.args.get("active") == "1"
+    today = dt.date.today()
 
     def iso(d):
         return d.isoformat() if d else None
@@ -2207,6 +2207,14 @@ def api_lines():
                 .join(Client, Order.client_id == Client.id)
                 .filter(LineItem.external_id.isnot(None))
                 .all())
+        if active:
+            # ?active=1: Insertion Orders still to run (live, pending or paused), for the launcher's order list
+            def _open(li, o):
+                end = li.end_date or o.end_date
+                st = li.status or o.status or ""
+                return (o.order_type == "Insertion Order" and (end is None or end >= today)
+                        and st.startswith(("IO Live", "IO Pending", "IO Paused")))
+            rows = [r for r in rows if _open(r[0], r[1])]
         # Delivered to date per line, every data source, plus the last day with data, so a tool can work out
         # what's left without an RZ login (Paul's worker, 11/25)
         served = {lid: (imps, last) for lid, imps, last in db.query(
@@ -2239,9 +2247,10 @@ def api_lines():
 
 
 def _adtini_token_ok(body: dict | None = None) -> bool:
-    token = os.getenv("EXPORT_TOKEN", "")
+    """EXPORT_TOKEN, or the launcher's SA_ALERTS_TOKEN (it already holds that one as PACING_TOKEN)."""
     sent = request.headers.get("X-Export-Token", "") or str((body or {}).get("token") or "")
-    return bool(token) and hmac.compare_digest(token, sent)
+    tokens = [t for t in (os.getenv("EXPORT_TOKEN", ""), os.getenv("SA_ALERTS_TOKEN", "")) if t]
+    return bool(sent) and any(hmac.compare_digest(t, sent) for t in tokens)
 
 
 def _cors(resp):
