@@ -133,3 +133,13 @@ def test_route_takes_export_token(site, monkeypatch):  # noqa: F811
     assert c.get("/export/monthly-impressions.xlsx?month=2026-11").status_code == 302
     r = c.get("/export/monthly-impressions.xlsx?month=2026-11", headers={"X-Export-Token": "t"})
     assert r.status_code == 200
+
+
+def test_zero_serve_debug(session):
+    client = Client(name="Quiet Co", market="P")
+    session.add(client)
+    session.flush()
+    _order(session, client, "400", start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
+           monthly_impr=30_000, total_impr=360_000, served_per_day=1, days=[dt.date(2026, 10, 1)])
+    d = monthly.zero_serve_debug(session, NOV)
+    assert d["count"] == 1 and d["lines"][0]["order_rows_ever"] == 1
