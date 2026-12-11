@@ -33,3 +33,14 @@ def test_lines_carry_delivery(site, monkeypatch):  # noqa: F811
     lines = client.get("/api/lines", headers={"X-Export-Token": "t"}).get_json()["lines"]
     assert all("delivered_to_date" in ln and "delivered_through" in ln for ln in lines)
     assert any(ln["delivered_to_date"] > 0 and ln["delivered_through"] for ln in lines)
+
+
+def test_active_filter_and_alerts_token(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    client = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    monkeypatch.setenv("SA_ALERTS_TOKEN", "a")
+    full = client.get("/api/lines", headers={"X-Export-Token": "a"}).get_json()
+    act = client.get("/api/lines?active=1", headers={"X-Export-Token": "a"}).get_json()
+    assert act["count"] <= full["count"]
+    assert all(ln["order_type"] == "Insertion Order" for ln in act["lines"])

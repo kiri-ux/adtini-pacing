@@ -9,6 +9,7 @@ import datetime as dt
 from collections import defaultdict
 import functools
 import hmac
+import json
 import io
 import logging
 import math
@@ -50,6 +51,7 @@ from config import get_settings
 from db import engine, session_scope
 from ingest import loader
 from models import (
+    AdtiniOrder,
     PACING_TYPES,
     Base,
     CampaignLink,
@@ -2189,10 +2191,10 @@ def api_lines():
     delivered_through. Token auth
     (X-Export-Token = EXPORT_TOKEN), not the login: scripts call it.
     """
-    token = os.getenv("EXPORT_TOKEN", "")
-    sent = request.headers.get("X-Export-Token", "")
-    if not token or not hmac.compare_digest(token, sent):
+    if not _adtini_token_ok():
         abort(403)
+    active = request.args.get("active") == "1"
+    today = dt.date.today()
 
     def iso(d):
         return d.isoformat() if d else None
@@ -2205,6 +2207,14 @@ def api_lines():
                 .join(Client, Order.client_id == Client.id)
                 .filter(LineItem.external_id.isnot(None))
                 .all())
+        if active:
+            # ?active=1: Insertion Orders still to run (live, pending or paused), for the launcher's order list
+            def _open(li, o):
+                end = li.end_date or o.end_date
+                st = li.status or o.status or ""
+                return (o.order_type == "Insertion Order" and (end is None or end >= today)
+                        and st.startswith(("IO Live", "IO Pending", "IO Paused")))
+            rows = [r for r in rows if _open(r[0], r[1])]
         # Delivered to date per line, every data source, plus the last day with data, so a tool can work out
         # what's left without an RZ login (Paul's worker, 11/25)
         served = {lid: (imps, last) for lid, imps, last in db.query(
@@ -2234,6 +2244,90 @@ def api_lines():
             "delivered_through": iso(served.get(li.external_id, (0, None))[1]),
         } for li, o, c in rows]
     return {"rz_synced": rz.split("/")[-1] if rz else None, "count": len(lines), "lines": lines}
+
+
+def _adtini_token_ok(body: dict | None = None) -> bool:
+    """EXPORT_TOKEN, or the launcher's SA_ALERTS_TOKEN (it already holds that one as PACING_TOKEN)."""
+    sent = request.headers.get("X-Export-Token", "") or str((body or {}).get("token") or "")
+    tokens = [t for t in (os.getenv("EXPORT_TOKEN", ""), os.getenv("SA_ALERTS_TOKEN", "")) if t]
+    return bool(sent) and any(hmac.compare_digest(t, sent) for t in tokens)
+
+
+def _cors(resp):
+    # The poller posts from the adtini tab, a different site, so the browser needs this.
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Export-Token"
+    resp.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+    return resp
+
+
+@app.route("/api/adtini/orders", methods=["POST", "OPTIONS"])
+def adtini_orders_post():
+    """The adtini poller's orders: one record, a list, or {"orders": [...]}.
+
+    Upserts on adtini_order. Token in X-Export-Token or the body's "token"
+    (EXPORT_TOKEN). Any content type: the poller sends text/plain so the
+    browser skips the preflight.
+    """
+    if request.method == "OPTIONS":
+        return _cors(app.make_response(("", 204)))
+    try:
+        body = json.loads(request.get_data(as_text=True) or "{}")
+    except ValueError:
+        return _cors(app.make_response(({"error": "bad json"}, 400)))
+    if isinstance(body, list):
+        body = {"orders": body}
+    if not _adtini_token_ok(body):
+        return _cors(app.make_response(({"error": "forbidden"}, 403)))
+    rows = body.get("orders")
+    if rows is None:
+        rows = [{k: v for k, v in body.items() if k != "token"}]
+    now = dt.datetime.utcnow()
+    saved = 0
+    with session_scope() as db:
+        for r in rows:
+            oid = str(r.get("adtini_order") or "").strip()[:64]
+            if not oid:
+                continue
+            row = db.get(AdtiniOrder, oid) or AdtiniOrder(adtini_order=oid, first_seen=now)
+            row.partner = (r.get("partner") or "")[:200] or None
+            row.legacy_id = str(r.get("legacy_id") or "").strip()[:64] or None
+            row.client = (r.get("client") or "")[:300] or None
+            row.order_status = (r.get("order_status") or "")[:120] or None
+            row.event = (r.get("event") or "")[:40] or None
+            row.payload = json.dumps(r)
+            row.updated_at = now
+            db.add(row)
+            saved += 1
+    return _cors(app.make_response(({"ok": True, "saved": saved}, 200)))
+
+
+@app.route("/api/adtini/orders")
+def adtini_orders_get():
+    """Every adtini order the poller has sent, newest first, for the launcher.
+
+    Token auth (X-Export-Token = EXPORT_TOKEN). products_json comes back parsed
+    as "products".
+    """
+    if not _adtini_token_ok():
+        abort(403)
+    with session_scope() as db:
+        rows = db.query(AdtiniOrder).order_by(AdtiniOrder.updated_at.desc()).all()
+        out = []
+        for row in rows:
+            rec = json.loads(row.payload or "{}")
+            prods = rec.get("products_json")
+            if isinstance(prods, str):
+                try:
+                    prods = json.loads(prods)
+                except ValueError:
+                    prods = []
+            rec["products"] = prods or []
+            rec["updated_at"] = row.updated_at.isoformat() if row.updated_at else None
+            rec["first_seen"] = row.first_seen.isoformat() if row.first_seen else None
+            out.append(rec)
+    last = out[0]["updated_at"] if out else None
+    return {"count": len(out), "last_update": last, "orders": out}
 
 
 @app.route("/healthz")
