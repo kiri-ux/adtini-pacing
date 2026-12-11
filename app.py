@@ -2083,6 +2083,25 @@ def export_overview():
     return _xlsx(book, "adtini-pacing-overview")
 
 
+@app.route("/export/monthly-impressions.xlsx")
+@login_required
+def export_monthly_impressions():
+    """Laura's monthly impressions report (MASTER + a tab per account
+    director). ?month=YYYY-MM, default last month."""
+    import monthly
+
+    month = monthly.last_month()
+    raw = (request.args.get("month") or "").strip()
+    if raw:
+        try:
+            month = dt.datetime.strptime(raw, "%Y-%m").date()
+        except ValueError:
+            abort(400)
+    with session_scope() as db:
+        book = monthly.workbook(monthly.report(db, month))
+    return _xlsx(book, f"{month:%m}_{month:%B_%Y} Monthly Impressions")
+
+
 @app.route("/export/orders/<int:order_id>.xlsx")
 @login_required
 def export_order(order_id: int):

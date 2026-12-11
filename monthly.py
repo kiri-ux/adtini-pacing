@@ -1,0 +1,228 @@
+"""Laura's monthly impressions report ("HAZ" pull), built from the app's data.
+
+Today it is an RZ dashboard download and an hour of Excel steps (Confluence
+"How to Pull Monthly Impressions from Orders Data"). The same answer is
+already here: every order's monthly goal and what it served that month.
+
+One row per partner + client + buyer + kind (impressions or spend), the
+grain of Laura's MASTER tab, then one tab per account director (trainer).
+
+- Pacing = 100% - monthly serve / monthly goal, like her sheet: positive is
+  under, negative is over.
+- "Launched mid-month" / "Ended mid-month" notes go on rows 10%+ off whose
+  flight started after the 5th or ended before the last 5 days.
+- AE is the RZ salesperson on the order. Blank where the order has none.
+"""
+from __future__ import annotations
+
+import calendar
+import csv
+import datetime as dt
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
+from openpyxl.utils import get_column_letter
+
+TRAINERS = Path(__file__).parent / "data" / "partner_trainers.csv"
+
+HEADERS = [
+    "Partner", "Client", "Account Director", "Buyer", "AE", "Start Date",
+    "End Date", "Total Goal", "Monthly Goal", "Monthly Serve", "Pacing", "Notes",
+]
+NAVY = "FF123A63"
+PURPLE = PatternFill("solid", fgColor="FFD9D2E9")
+HEAD = Font(bold=True, color="FFFFFFFF", size=10)
+HEAD_FILL = PatternFill("solid", fgColor=NAVY)
+COUNT = "#,##0"
+MONEY = "$#,##0.00"
+PCT = "0.00%"
+DATE = "m/d/yyyy"
+
+
+def _key(name: str | None) -> str:
+    return " ".join((name or "").lower().split())
+
+
+@lru_cache(maxsize=1)
+def _trainers() -> dict[str, str]:
+    if not TRAINERS.exists():
+        return {}
+    with TRAINERS.open(newline="") as fh:
+        return {_key(r["partner"]): r["trainer"].strip() for r in csv.DictReader(fh)
+                if r.get("partner") and r.get("trainer")}
+
+
+def trainer_for(partner: str | None) -> str | None:
+    found = _trainers().get(_key(partner))
+    return None if not found or found.upper() == "N/A" else found
+
+
+def month_bounds(month: dt.date) -> tuple[dt.date, dt.date]:
+    first = month.replace(day=1)
+    return first, first.replace(day=calendar.monthrange(first.year, first.month)[1])
+
+
+def last_month(today: dt.date | None = None) -> dt.date:
+    today = today or dt.date.today()
+    return (today.replace(day=1) - dt.timedelta(days=1)).replace(day=1)
+
+
+@dataclass
+class ReportRow:
+    partner: str
+    client: str
+    buyer: str
+    is_money: bool
+    trainer: str | None = None
+    aes: set[str] = field(default_factory=set)
+    start: dt.date | None = None
+    end: dt.date | None = None
+    total_goal: float = 0.0
+    monthly_goal: float = 0.0
+    monthly_serve: float = 0.0
+    note: str | None = None
+
+    @property
+    def ae(self) -> str | None:
+        return ", ".join(sorted(self.aes)) or None
+
+    @property
+    def pacing(self) -> float | None:
+        if not self.monthly_goal:
+            return None
+        return 1 - self.monthly_serve / self.monthly_goal
+
+
+def _first_name(name: str | None) -> str:
+    return (name or "").split(" ")[0] if name else ""
+
+
+def report(session, month: dt.date) -> list[ReportRow]:
+    """The month's rows, worked out line by line as of the month's last day
+    (or the latest served day, mid-month). Line by line, not from the
+    overview's order totals, because an order with impression and spend
+    lines totals only one kind and the report needs both."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    import products
+    import team as team_sheet
+    import views
+    from models import Client, Order
+    from orderbook import PACEABLE_ORDER_TYPE
+    from pacing.engine import compute_row
+
+    first, last = month_bounds(month)
+    latest = views.latest_delivery_date(session)
+    as_of = min(last, latest) if latest else last
+
+    orders = list(session.execute(
+        select(Order).join(Client, Client.id == Order.client_id)
+        .where(Order.active.is_(True))
+        .where((Order.end_date.is_(None)) | (Order.end_date >= first))
+        .where((Order.start_date.is_(None)) | (Order.start_date <= last))
+        .options(selectinload(Order.line_items), selectinload(Order.client))
+    ).scalars())
+    orders = [o for o in orders
+              if (o.order_type or "").strip().lower() == PACEABLE_ORDER_TYPE]
+    items = [li for o in orders for li in o.line_items if products.is_paced(li.product)]
+    totals, spilled = views._totals_by_line_item(session, items, as_of)
+    daily = views._daily_by_line_item(session, spilled) if spilled else {}
+    known = tuple(sorted(b for b in {o.buyer for o in orders} if b))
+
+    found = []
+    for order in orders:
+        team = team_sheet.team_for(order.client.market, order.buyer, known)
+        for li in order.line_items:
+            if not products.is_paced(li.product):
+                continue
+            row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
+            found.append((order, team, row))
+    return build(found, month)
+
+
+def build(found, month: dt.date) -> list[ReportRow]:
+    """Group (order, team, line pacing row) into the report's rows."""
+    first, last = month_bounds(month)
+    grouped: dict[tuple, ReportRow] = {}
+    for order, team, line in found:
+        if line.start_date and line.start_date > last:
+            continue
+        if line.end_date and line.end_date < first:
+            continue
+        if not line.month_goal:
+            continue
+        partner = order.client.market or ""
+        buyer = (team.buyer.short if team and team.buyer and team.buyer.short
+                 else _first_name(order.buyer))
+        key = (_key(partner), _key(order.client.name), _key(buyer), line.is_money)
+        row = grouped.get(key)
+        if row is None:
+            row = grouped[key] = ReportRow(
+                partner=partner, client=order.client.name, buyer=buyer,
+                is_money=line.is_money, trainer=trainer_for(partner),
+            )
+        if getattr(order, "ae", None):
+            row.aes.update(a.strip() for a in order.ae.split(",") if a.strip())
+        if line.start_date and (row.start is None or line.start_date < row.start):
+            row.start = line.start_date
+        if line.end_date and (row.end is None or line.end_date > row.end):
+            row.end = line.end_date
+        row.total_goal += line.total_target or 0
+        row.monthly_goal += line.month_goal or 0
+        row.monthly_serve += line.month_to_date or 0
+
+    out = list(grouped.values())
+    for row in out:
+        if row.pacing is None or row.pacing < 0.10:
+            continue
+        if row.start and row.start > first.replace(day=5):
+            row.note = "Launched mid-month"
+        elif row.end and row.end < last - dt.timedelta(days=5):
+            row.note = "Ended mid-month"
+    # Laura's order: worst under-pacing first.
+    out.sort(key=lambda r: (r.pacing is None, -(r.pacing or 0), r.partner, r.client))
+    return out
+
+
+def _sheet(ws, rows: list[ReportRow]) -> None:
+    ws.append(HEADERS)
+    for cell in ws[1]:
+        cell.font, cell.fill = HEAD, HEAD_FILL
+    for row in rows:
+        ws.append([
+            row.partner, row.client, row.trainer, row.buyer, row.ae, row.start,
+            row.end, row.total_goal, row.monthly_goal, row.monthly_serve,
+            row.pacing, row.note,
+        ])
+        n = ws.max_row
+        fmt = MONEY if row.is_money else COUNT
+        for col in (8, 9, 10):
+            ws.cell(n, col).number_format = fmt
+        for col in (6, 7):
+            ws.cell(n, col).number_format = DATE
+        ws.cell(n, 11).number_format = PCT
+        if row.note:
+            ws.cell(n, 11).fill = PURPLE
+    widths = [28, 34, 16, 12, 22, 11, 11, 13, 13, 13, 9, 40]
+    for i, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+
+
+def workbook(rows: list[ReportRow]) -> Workbook:
+    book = Workbook()
+    master = book.active
+    master.title = "MASTER"
+    _sheet(master, rows)
+    trainers = sorted({r.trainer for r in rows if r.trainer})
+    for trainer in trainers:
+        _sheet(book.create_sheet(trainer[:31]), [r for r in rows if r.trainer == trainer])
+    missing = [r for r in rows if not r.trainer]
+    if missing:
+        _sheet(book.create_sheet("No Account Director"), missing)
+    return book

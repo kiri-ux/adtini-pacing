@@ -16,3 +16,4 @@ data/*
 !data/strategy_seed.csv
 !data/update_schedule.csv
 !data/partner_buyers.csv
+!data/partner_trainers.csv

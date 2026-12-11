@@ -329,6 +329,7 @@ def rows_for(order: dict, order_name: str | None = None) -> list[dict]:
             # SEO line, and stood in for every line that left its own blank.
             "buyer": buyer(item.get("campaign_manager_name")),
             "order_buyer": buyer(order.get("campaign_manager_name")),
+            "ae": label(order.get("salesperson_id")),
             "order_start_date": date(order.get("start_date")),
             "order_end_date": date(order.get("end_date")),
             "start_date": date(item.get("start_date")),
