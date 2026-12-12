@@ -149,11 +149,21 @@ def report(session, month: dt.date) -> list[ReportRow]:
     for order in orders:
         team = team_sheet.team_for(order.client.market, order.buyer, known)
         for li in order.line_items:
-            if not products.is_paced(li.product):
+            if not products.is_paced(li.product) or not counts_for_month(li.status):
                 continue
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
             found.append((order, team, row))
     return build(found, month, migrated)
+
+
+def counts_for_month(item_status: str | None) -> bool:
+    """Laura's steps blank the monthly goal of cancelled lines and lines that
+    never launched (pending approval / launch); RFP lines were never sold."""
+    status = (item_status or "").strip().lower()
+    return not (
+        "cancel" in status or status.startswith("rfp")
+        or "pending approval" in status or "pending launch" in status
+    )
 
 
 def adtini_ids_by_rz(session) -> dict[str, str]:
