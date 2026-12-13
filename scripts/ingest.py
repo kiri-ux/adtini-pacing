@@ -163,6 +163,16 @@ def main() -> int:
     # and before adopting, so new delivery joins its real order.
     rz_changed = False if only or kind == "delivery" else sync_rz_orders(log)
 
+    # Orders made in adtini (no RZ id) from the adtini poller's copies, so
+    # their delivery has an order to land on.
+    if not only:
+        try:
+            from ingest import adtini_native
+            with session_scope() as session:
+                rz_changed = bool(adtini_native.sync(session)) or rz_changed
+        except Exception:  # must not turn the sweep red
+            log.exception("adtini orders import failed")
+
     # Rows stored with a blank order id (feed zero rows since 10/1) get their
     # line item's order, a month at a time. Kept out of the deploy's migration.
     filled = 0
