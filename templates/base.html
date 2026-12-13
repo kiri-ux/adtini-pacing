@@ -25,9 +25,10 @@
       <a href="/" role="menuitem">Overview</a>
       <a href="{{ url_for('my_day') }}" role="menuitem">My Day</a>
       <a href="/pinned" role="menuitem">Pinned<span id="pincount"></span></a>
-      <a href="{{ url_for('export_monthly_impressions') }}" role="menuitem" title="Last month's monthly impressions report (MASTER + account director tabs)">Monthly Impressions</a>
     </div>
   </div>
+  <a href="{{ url_for('export_monthly_impressions') }}" title="Monthly Impressions report (last month)" aria-label="Monthly Impressions"><svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v7m-3-3 3 3 3-3M9 19h6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
   <div class="railgrp railfoot">
     <a href="/data" aria-label="Settings"{% if nav == 'data' or request.endpoint in ('data_page', 'timings_page') %} class="here"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></a>
