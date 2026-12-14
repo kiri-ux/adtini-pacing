@@ -27,7 +27,7 @@
       <a href="/pinned" role="menuitem">Pinned<span id="pincount"></span></a>
     </div>
   </div>
-  <a href="{{ url_for('export_monthly_impressions') }}" title="Monthly Impressions report (last month)" aria-label="Monthly Impressions"><svg viewBox="0 0 24 24" aria-hidden="true">
+  <a href="{{ url_for('export_monthly_impressions') }}" id="monthlylink" title="Monthly Impressions report (last month)" aria-label="Monthly Impressions"><svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v7m-3-3 3 3 3-3M9 19h6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
   <div class="railgrp railfoot">
     <a href="/data" aria-label="Settings"{% if nav == 'data' or request.endpoint in ('data_page', 'timings_page') %} class="here"{% endif %}>
@@ -166,5 +166,19 @@
 })();
 </script>
 {% block scripts %}{% endblock %}
+<script>
+(function(){
+  var a=document.getElementById('monthlylink'); if(!a) return;
+  a.addEventListener('click',function(){
+    var t=document.getElementById('monthlytoast');
+    if(!t){t=document.createElement('div');t.id='monthlytoast';
+      t.style.cssText='position:fixed;left:72px;bottom:20px;z-index:9999;background:#0b1f3a;color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+      document.body.appendChild(t);}
+    t.textContent='Building Monthly Impressions. It downloads when ready (up to 2 min).';
+    t.style.display='block';
+    setTimeout(function(){t.style.display='none';},120000);
+  });
+})();
+</script>
 </body>
 </html>
