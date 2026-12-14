@@ -601,6 +601,10 @@ def goal_in_window(row: PacingRow, first: dt.date, last: dt.date) -> float:
     the same month inside its flight."""
     if row.single_month:
         return row.total_target
+    # The whole flight sits inside this month: it owes its whole total.
+    if (row.start_date and row.end_date and row.total_target
+            and first <= row.start_date and row.end_date <= last):
+        return row.total_target
     if row.prorated:
         return row.daily_target * inclusive_days(first, last)
     # A line launching on the 5th or later owes only its share of the launch

@@ -170,3 +170,11 @@ def test_dead_lines_left_out():
     assert monthly.counts_for_month(None)
     for s in ("Cancelled", "RFP Complete", "IO Pending Launch", "IO Pending Approval"):
         assert not monthly.counts_for_month(s)
+
+
+def test_flight_inside_one_month_owes_its_total():
+    import datetime as dt
+    from pacing.engine import PacingRow, goal_in_window
+    row = PacingRow(1, "x", "impressions", dt.date(2026, 12, 7), dt.date(2026, 12, 13))
+    row.total_target = row.monthly_target = 75000
+    assert goal_in_window(row, row.start_date, row.end_date) == 75000
