@@ -189,6 +189,12 @@ def adtini_ids_by_rz(session) -> dict[str, str]:
     return out
 
 
+def _calendar(line, attr: str) -> float:
+    if getattr(line, "single_month", False):
+        return getattr(line, "calendar_" + attr, 0) or 0
+    return getattr(line, attr, 0) or 0
+
+
 def build(found, month: dt.date, migrated: dict[str, str] | None = None,
           mtd: bool = False) -> list[ReportRow]:
     """Group (order, team, line pacing row) into the report's rows."""
@@ -222,8 +228,10 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
             row.end = line.end_date
         row.total_goal += line.total_target or 0
         row.monthly_goal += line.month_goal or 0
-        row.monthly_serve += line.month_to_date or 0
-        row.on_pace += getattr(line, "month_on_pace", 0) or 0
+        # The calendar month only: a one-month flight that runs Oct 6 - Nov 3
+        # serves its October days in October's report, not November's.
+        row.monthly_serve += _calendar(line, "month_to_date")
+        row.on_pace += _calendar(line, "month_on_pace")
 
     out = list(grouped.values())
     for row in out:
