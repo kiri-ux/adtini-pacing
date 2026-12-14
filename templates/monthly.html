@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %} · Monthly Impressions{% endblock %}
+{% block heading %}Monthly Impressions{% endblock %}
+{% block headactions %}
+<a class="btn" href="{{ url_for('export_monthly_impressions', month=month.strftime('%Y-%m')) }}">Download .xlsx</a>
+{% endblock %}
+
+{% block body %}
+<style>
+.mi-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.mi-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.mi-tabs a{padding:5px 11px;border-radius:999px;background:#eef1f6;color:#123a63;font-size:12.5px;font-weight:600;text-decoration:none}
+.mi-tabs a.on{background:#123a63;color:#fff}
+.mi-wrap{overflow:auto;max-height:calc(100vh - 210px);border:1px solid #dde3ec;border-radius:8px}
+table.mi{border-collapse:collapse;width:100%;font-size:12.5px}
+table.mi th{position:sticky;top:0;background:#123a63;color:#fff;text-align:left;padding:7px 8px;cursor:pointer;white-space:nowrap}
+table.mi td{padding:6px 8px;border-top:1px solid #eef1f6;white-space:nowrap}
+table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
+table.mi tr.noted td.p{background:#d9d2e9}
+.p.under{color:#b42318;font-weight:700}.p.over{color:#067647;font-weight:700}
+</style>
+
+<div class="mi-bar">
+  <div class="mi-tabs">
+    <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), ad=tab) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
+    <a href="{{ url_for('monthly_page', month=this.strftime('%Y-%m'), ad=tab) }}" class="{{ 'on' if month == this }}">This month to date ({{ this.strftime('%b') }})</a>
+  </div>
+  <form method="get">
+    <input type="hidden" name="ad" value="{{ tab }}">
+    <select name="month" onchange="if(this.value)this.form.submit()">
+      <option value="">Previous months</option>
+      {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
+    </select>
+  </form>
+  {% if not building %}
+  <input id="mi-q" type="search" placeholder="Filter client, partner, buyer" style="min-width:240px">
+  <span id="mi-count" class="crumbs">{{ rows|length }} rows</span>
+  {% endif %}
+</div>
+
+{% set mtd = rows and rows[0].mtd %}
+{% if building %}
+<p>Building {{ month.strftime('%B %Y') }}…</p>
+<meta http-equiv="refresh" content="10">
+{% else %}
+<div class="mi-tabs">
+  {% for t in tabs %}<a href="{{ url_for('monthly_page', month=month.strftime('%Y-%m'), ad=t) }}" class="{{ 'on' if t == tab }}">{{ t }}</a>{% endfor %}
+</div>
+<div class="mi-wrap" style="margin-top:10px">
+<table class="mi" id="mi">
+  <thead><tr>
+    <th>Partner</th><th>Client</th><th>Account Director</th><th>Buyer</th><th>AE</th>
+    <th>RZ Order ID</th><th>adtini Order ID</th><th>Start</th><th>End</th>
+    <th>Total Goal</th><th>Monthly Goal</th>{% if mtd %}<th>On Pace</th>{% endif %}<th>Monthly Serve</th><th>Pacing</th><th>Notes</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% set money = r.is_money %}
+    <tr class="{{ 'noted' if r.note }}">
+      <td>{{ r.partner }}</td><td>{{ r.client }}</td><td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}</td><td>{{ r.ae or '' }}</td>
+      <td>{{ r.rz_ids or '' }}</td><td>{{ r.adtini_ids or '' }}</td>
+      <td data-v="{{ r.start.isoformat() if r.start else '' }}">{{ r.start.strftime('%-m/%-d/%y') if r.start else '' }}</td>
+      <td data-v="{{ r.end.isoformat() if r.end else '' }}">{{ r.end.strftime('%-m/%-d/%y') if r.end else '' }}</td>
+      {% for v in ((r.total_goal, r.monthly_goal, r.on_pace, r.monthly_serve) if mtd else (r.total_goal, r.monthly_goal, r.monthly_serve)) %}
+      <td class="n" data-v="{{ v }}">{{ ('${:,.2f}' if money else '{:,.0f}').format(v or 0) }}</td>
+      {% endfor %}
+      {% set p = r.pacing %}
+      <td class="n p {{ 'under' if p is not none and p > 0.1 else ('over' if p is not none and p < -0.1 else '') }}" data-v="{{ p if p is not none else '' }}">{{ '{:.2%}'.format(p) if p is not none else '' }}</td>
+      <td>{{ r.note or '' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<script>
+(function(){
+  var t=document.getElementById('mi'), q=document.getElementById('mi-q'), c=document.getElementById('mi-count');
+  var body=t.tBodies[0];
+  q.addEventListener('input',function(){
+    var s=q.value.toLowerCase(), n=0;
+    for(var r of body.rows){var ok=!s||r.textContent.toLowerCase().indexOf(s)>-1; r.style.display=ok?'':'none'; if(ok)n++;}
+    c.textContent=n+' rows';
+  });
+  t.tHead.rows[0].querySelectorAll('th').forEach(function(th,i){
+    var asc=true;
+    th.addEventListener('click',function(){
+      var rows=[].slice.call(body.rows);
+      rows.sort(function(a,b){
+        var x=a.cells[i], y=b.cells[i];
+        var xv=x.dataset.v!==undefined?x.dataset.v:x.textContent, yv=y.dataset.v!==undefined?y.dataset.v:y.textContent;
+        var xn=parseFloat(xv), yn=parseFloat(yv);
+        var r=(!isNaN(xn)&&!isNaN(yn))?xn-yn:String(xv).localeCompare(String(yv));
+        return asc?r:-r;
+      });
+      asc=!asc; rows.forEach(function(r){body.appendChild(r);});
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

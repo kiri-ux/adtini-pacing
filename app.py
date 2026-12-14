@@ -2108,21 +2108,87 @@ def export_monthly_impressions():
         with session_scope() as db:
             return jsonify(monthly.zero_serve_debug(db, month))
     stem = f"{month:%m}_{month:%B_%Y} Monthly Impressions"
-    with session_scope() as db:
-        newest = db.query(func.max(IngestedFile.ingested_at)).scalar()
-        key = (month, newest)
-        hit = _MONTHLY_CACHE.get("book")
-        if hit and hit[0] == key:
-            return _xlsx_bytes(hit[1], stem)
-        book = monthly.workbook(monthly.report(db, month))
+    rows = _monthly_rows(month, wait=True)
     buffer = io.BytesIO()
-    book.save(buffer)
-    # Building it takes ~100s; the same month stays the same until new data loads.
-    _MONTHLY_CACHE["book"] = (key, buffer.getvalue())
+    monthly.workbook(rows).save(buffer)
     return _xlsx_bytes(buffer.getvalue(), stem)
 
 
+# Building a month takes ~100s; it stays the same until new data loads.
 _MONTHLY_CACHE: dict = {}
+_MONTHLY_BUILDING: set = set()
+_MONTHLY_LOCK = threading.Lock()
+
+
+def _monthly_key(month):
+    with session_scope() as db:
+        return (month, db.query(func.max(IngestedFile.ingested_at)).scalar())
+
+
+def _build_monthly(key):
+    import monthly
+    try:
+        with session_scope() as db:
+            rows = monthly.report(db, key[0])
+        _MONTHLY_CACHE[key[0]] = (key, rows)
+    finally:
+        with _MONTHLY_LOCK:
+            _MONTHLY_BUILDING.discard(key)
+
+
+def _monthly_rows(month, wait=False):
+    """The month's report rows, from cache when the data hasn't changed.
+    wait=False starts a background build and returns None while it runs."""
+    key = _monthly_key(month)
+    hit = _MONTHLY_CACHE.get(month)
+    if hit and hit[0] == key:
+        return hit[1]
+    if wait:
+        _build_monthly(key)
+        return _MONTHLY_CACHE[month][1]
+    with _MONTHLY_LOCK:
+        if key not in _MONTHLY_BUILDING:
+            _MONTHLY_BUILDING.add(key)
+            threading.Thread(target=_build_monthly, args=(key,), daemon=True).start()
+    return None
+
+
+@app.route("/monthly")
+@login_required
+def monthly_page():
+    import monthly
+    last = monthly.last_month()
+    this = dt.date.today().replace(day=1)
+    months = []  # previous months, before last month
+    y, m = last.year, last.month
+    for _ in range(12):
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+        months.append(dt.date(y, m, 1))
+    month = last
+    raw = (request.args.get("month") or "").strip()
+    if raw:
+        try:
+            month = dt.datetime.strptime(raw, "%Y-%m").date()
+        except ValueError:
+            abort(400)
+    rows = _monthly_rows(month)
+    tab = request.args.get("ad") or "MASTER"
+    tabs = []
+    shown = []
+    if rows is not None:
+        tabs = ["MASTER"] + sorted({r.trainer for r in rows if r.trainer})
+        if any(not r.trainer for r in rows):
+            tabs.append("No Account Director")
+        if tab == "MASTER":
+            shown = rows
+        elif tab == "No Account Director":
+            shown = [r for r in rows if not r.trainer]
+        else:
+            shown = [r for r in rows if r.trainer == tab]
+    return render_template(
+        "monthly.html", nav="monthly", month=month, months=months, last=last, this=this,
+        rows=shown, tabs=tabs, tab=tab, building=rows is None,
+    )
 
 @app.route("/export/orders/<int:order_id>.xlsx")
 @login_required

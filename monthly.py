@@ -86,6 +86,10 @@ class ReportRow:
     total_goal: float = 0.0
     monthly_goal: float = 0.0
     monthly_serve: float = 0.0
+    # Month to date: what should have served by now (1st through the latest
+    # full day), and pacing reads against that instead of the whole month.
+    on_pace: float = 0.0
+    mtd: bool = False
     note: str | None = None
 
     @property
@@ -102,9 +106,10 @@ class ReportRow:
 
     @property
     def pacing(self) -> float | None:
-        if not self.monthly_goal:
+        goal = self.on_pace if self.mtd else self.monthly_goal
+        if not goal:
             return None
-        return 1 - self.monthly_serve / self.monthly_goal
+        return 1 - self.monthly_serve / goal
 
 
 def _first_name(name: str | None) -> str:
@@ -153,7 +158,7 @@ def report(session, month: dt.date) -> list[ReportRow]:
                 continue
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
             found.append((order, team, row))
-    return build(found, month, migrated)
+    return build(found, month, migrated, mtd=as_of < last)
 
 
 def counts_for_month(item_status: str | None) -> bool:
@@ -184,7 +189,8 @@ def adtini_ids_by_rz(session) -> dict[str, str]:
     return out
 
 
-def build(found, month: dt.date, migrated: dict[str, str] | None = None) -> list[ReportRow]:
+def build(found, month: dt.date, migrated: dict[str, str] | None = None,
+          mtd: bool = False) -> list[ReportRow]:
     """Group (order, team, line pacing row) into the report's rows."""
     first, last = month_bounds(month)
     grouped: dict[tuple, ReportRow] = {}
@@ -203,7 +209,7 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None) -> list
         if row is None:
             row = grouped[key] = ReportRow(
                 partner=partner, client=order.client.name, buyer=buyer,
-                is_money=line.is_money, trainer=trainer_for(partner),
+                is_money=line.is_money, trainer=trainer_for(partner), mtd=mtd,
             )
         rz_id = order.external_order_id or ""
         if migrated and rz_id in migrated:
@@ -217,6 +223,7 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None) -> list
         row.total_goal += line.total_target or 0
         row.monthly_goal += line.month_goal or 0
         row.monthly_serve += line.month_to_date or 0
+        row.on_pace += getattr(line, "month_on_pace", 0) or 0
 
     out = list(grouped.values())
     for row in out:
