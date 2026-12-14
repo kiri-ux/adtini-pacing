@@ -2107,10 +2107,22 @@ def export_monthly_impressions():
     if request.args.get("debug") == "zero" and _adtini_token_ok():
         with session_scope() as db:
             return jsonify(monthly.zero_serve_debug(db, month))
+    stem = f"{month:%m}_{month:%B_%Y} Monthly Impressions"
     with session_scope() as db:
+        newest = db.query(func.max(IngestedFile.ingested_at)).scalar()
+        key = (month, newest)
+        hit = _MONTHLY_CACHE.get("book")
+        if hit and hit[0] == key:
+            return _xlsx_bytes(hit[1], stem)
         book = monthly.workbook(monthly.report(db, month))
-    return _xlsx(book, f"{month:%m}_{month:%B_%Y} Monthly Impressions")
+    buffer = io.BytesIO()
+    book.save(buffer)
+    # Building it takes ~100s; the same month stays the same until new data loads.
+    _MONTHLY_CACHE["book"] = (key, buffer.getvalue())
+    return _xlsx_bytes(buffer.getvalue(), stem)
 
+
+_MONTHLY_CACHE: dict = {}
 
 @app.route("/export/orders/<int:order_id>.xlsx")
 @login_required
@@ -2127,6 +2139,15 @@ def export_order(order_id: int):
         book = exports.order_workbook(view)
         name = f"{view.client.name}-{view.order.name}"
     return _xlsx(book, name)
+
+
+def _xlsx_bytes(data: bytes, stem: str) -> Response:
+    safe = "".join(c if c.isalnum() or c in "-_ " else "-" for c in stem)[:80].strip()
+    return Response(
+        data,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{safe}.xlsx"'},
+    )
 
 
 def _xlsx(book, stem: str) -> Response:
