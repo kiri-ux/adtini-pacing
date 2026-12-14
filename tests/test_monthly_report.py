@@ -178,3 +178,18 @@ def test_flight_inside_one_month_owes_its_total():
     row = PacingRow(1, "x", "impressions", dt.date(2026, 12, 7), dt.date(2026, 12, 13))
     row.total_target = row.monthly_target = 75000
     assert goal_in_window(row, row.start_date, row.end_date) == 75000
+
+
+def test_one_month_flight_over_two_months_counts_only_this_month(session):
+    """kiri 12/14 vs Laura's Nov file: a one-month flight Oct 6 - Nov 3 put
+    its whole October serve in November (RLCC 206,757 vs 14,479)."""
+    client = Client(name="RLCC", market="WVUA")
+    session.add(client)
+    session.flush()
+    days = [dt.date(2026, 10, d) for d in range(6, 32)] + nov_days(1, 3)
+    _order(session, client, "900", start=dt.date(2026, 10, 6), end=dt.date(2026, 11, 3),
+           monthly_impr=200000, total_impr=200000, served_per_day=1000.0, days=days)
+    rows = monthly.report(session, NOV)
+    assert len(rows) == 1
+    assert rows[0].monthly_goal == 200000
+    assert rows[0].monthly_serve == 3000

@@ -91,6 +91,10 @@ class PacingRow:
     single_month: bool = False
     month_to_date: float = 0.0
     month_on_pace: float = 0.0
+    # The calendar month's own serve and pace, kept when a single-month line
+    # reads its whole flight as its month (the monthly report needs these).
+    calendar_month_to_date: float = 0.0
+    calendar_month_on_pace: float = 0.0
     month_pacing_delta: float = 0.0
     month_pacing_pct: float | None = None
 
@@ -481,6 +485,8 @@ def compute_row(
         row.month_on_pace = row.month_daily_target * elapsed_days(through, w_start, w_end)
         row.month_pacing_delta = row.month_to_date - row.month_on_pace
         row.month_pacing_pct = _pct(row.month_on_pace, row.month_to_date)
+        row.calendar_month_to_date = row.month_to_date
+        row.calendar_month_on_pace = row.month_on_pace
 
     if row.single_month:
         row.month_goal = row.total_target
