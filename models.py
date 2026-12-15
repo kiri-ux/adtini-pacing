@@ -640,3 +640,17 @@ class ScheduleEntry(Base):
     weekday: Mapped[int] = mapped_column(Integer, index=True)
     buyer: Mapped[str] = mapped_column(String(120), index=True)
     email: Mapped[str | None] = mapped_column(String(200))
+
+
+class MonthlyReport(Base):
+    """The Monthly Impressions report as last built, so the page opens at
+    once: the nightly sweep builds it, a deploy doesn't lose it."""
+
+    __tablename__ = "monthly_reports"
+
+    month: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    # max(ingested_files.ingested_at) and the code build it was made from.
+    data_stamp: Mapped[str] = mapped_column(String(40))
+    build: Mapped[str] = mapped_column(String(64))
+    built_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow)
+    rows: Mapped[str] = mapped_column(Text)
