@@ -51,7 +51,7 @@ table.mi tr.noted td.p{background:#d9d2e9}
   <thead><tr>
     <th>Partner</th><th>Client</th><th>Trainer</th><th>Buyer</th><th>AE</th>
     <th>RZ Order ID</th><th>adtini Order ID</th><th>Start</th><th>End</th>
-    <th>Total Goal</th><th>Monthly Goal</th>{% if mtd %}<th>On Pace</th>{% endif %}<th>Monthly Serve</th><th>Pacing</th><th>Notes</th>
+    <th>Total Goal</th><th>Monthly Goal</th><th class="muted">Prorated Goal</th>{% if mtd %}<th>On Pace</th>{% endif %}<th>Monthly Serve</th><th>Pacing</th><th>Notes</th>
   </tr></thead>
   <tbody>
   {% for r in rows %}
@@ -61,7 +61,7 @@ table.mi tr.noted td.p{background:#d9d2e9}
       <td>{{ r.rz_ids or '' }}</td><td>{{ r.adtini_ids or '' }}</td>
       <td data-v="{{ r.start.isoformat() if r.start else '' }}">{{ r.start.strftime('%-m/%-d/%y') if r.start else '' }}</td>
       <td data-v="{{ r.end.isoformat() if r.end else '' }}">{{ r.end.strftime('%-m/%-d/%y') if r.end else '' }}</td>
-      {% for v in ((r.total_goal, r.monthly_goal, r.on_pace, r.monthly_serve) if mtd else (r.total_goal, r.monthly_goal, r.monthly_serve)) %}
+      {% for v in ((r.total_goal, r.monthly_goal, r.prorated_goal, r.on_pace, r.monthly_serve) if mtd else (r.total_goal, r.monthly_goal, r.prorated_goal, r.monthly_serve)) %}
       <td class="n" data-v="{{ v }}">{{ ('${:,.2f}' if money else '{:,.0f}').format(v or 0) }}</td>
       {% endfor %}
       {% set p = r.pacing %}
