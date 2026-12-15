@@ -291,11 +291,13 @@ def test_second_source_for_a_shown_line_is_not_more_serve(session):
     session.add(client)
     session.flush()
     _order(session, client, "55732", start=NOV, end=dt.date(2026, 11, 30),
-           monthly_impr=1000, total_impr=1000, served_per_day=10.0, days=nov_days())
+           monthly_impr=1000, total_impr=1000, served_per_day=10.0, days=nov_days(),
+           product="Social Mirror Ads")
     # An RFP copy of the order carries the same line id, so the join can't
     # tie the id-only rows to one line (as live).
     rfp = _order(session, client, "53246", start=NOV, end=dt.date(2026, 11, 30),
-                 monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+                 monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[],
+                 product="Social Mirror Ads")
     rfp.line_items[0].external_id = "L55732"
     session.flush()
     for day in nov_days(1, 10):
@@ -304,3 +306,22 @@ def test_second_source_for_a_shown_line_is_not_more_serve(session):
     session.flush()
     rows = monthly.report(session, NOV)
     assert sum(r.monthly_serve for r in rows) == 300
+
+
+def test_display_line_on_two_buys_keeps_both(session):
+    """San Bernardino Teachers 12/15: a Display line serving on AdLib and SA
+    during migration is two buys; the SA rows (no order id) still count."""
+    client = Client(name="SBTA", market="X")
+    session.add(client)
+    session.flush()
+    _order(session, client, "1", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=10.0, days=nov_days())
+    rfp = _order(session, client, "2", start=NOV, end=dt.date(2026, 11, 30),
+                 monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    rfp.line_items[0].external_id = "L1"
+    session.flush()
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id=None, line_id="L1", client="SBTA", imps=5.0,
+               source="StackAdapt")
+    session.flush()
+    assert sum(r.monthly_serve for r in monthly.report(session, NOV)) == 350
