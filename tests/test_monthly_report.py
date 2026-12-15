@@ -282,3 +282,25 @@ def test_one_order_two_clients_credit_by_client_name(session):
     session.flush()
     rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
     assert rows == {"Colonial Cup Inside": 100, "Colonial Cup Outside": 200}
+
+
+def test_second_source_for_a_shown_line_is_not_more_serve(session):
+    """Visit Virginia's Blue Ridge 12/15: Nova counted 647,056 on line
+    135308, StackAdapt reported the same tags again with no order id."""
+    client = Client(name="VVBR", market="Wheeler")
+    session.add(client)
+    session.flush()
+    _order(session, client, "55732", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=10.0, days=nov_days())
+    # An RFP copy of the order carries the same line id, so the join can't
+    # tie the id-only rows to one line (as live).
+    rfp = _order(session, client, "53246", start=NOV, end=dt.date(2026, 11, 30),
+                 monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    rfp.line_items[0].external_id = "L55732"
+    session.flush()
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id=None, line_id="L55732", client="VVBR", imps=5.0,
+               source="StackAdapt")
+    session.flush()
+    rows = monthly.report(session, NOV)
+    assert sum(r.monthly_serve for r in rows) == 300

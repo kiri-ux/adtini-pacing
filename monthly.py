@@ -185,6 +185,12 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
     if not rows or not orders:
         return
     join = views._delivery_join(session, items)
+    # A line the report shows already took its serve from its own source.
+    # The same line id again under another source is a second report of
+    # the same ads (Social Mirror on SA: Nova and StackAdapt both count the
+    # tag; Visit Virginia's Blue Ridge 647,056 + 284,709), not more serve.
+    shown_ids = {li.external_id for li in items
+                 if li.external_id and (counted is None or li.id in counted)}
     by_order = {o.external_order_id: o for o in orders if o.external_order_id}
     by_name = {_key(o.client.name): o for o in orders}
     names = sorted({o.client.name for o in orders if o.client.name})
@@ -213,6 +219,8 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         # Claimed by a line the report shows: already in its serve. A line the
         # report drops (ended before the month, no monthly goal) claims
         # nothing: Lowden's Nov serve sat on its old line 124772.
+        if line_id and line_id in shown_ids:
+            continue
         target = join.resolve(order_id, line_id, source, campaign) if join else None
         if target is not None and (counted is None or target in counted):
             continue
