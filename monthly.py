@@ -477,3 +477,82 @@ def zero_serve_debug(session, month: dt.date, limit: int = 60) -> dict:
             break
     latest = session.execute(select(func.max(DailyDelivery.date), func.min(DailyDelivery.date))).one()
     return {"latest": str(latest[0]), "earliest": str(latest[1]), "count": len(out), "lines": out}
+
+
+# --------------------------------------------------------------------------
+# Stored copies: built by the nightly sweep, read by the page at once.
+# --------------------------------------------------------------------------
+def rows_to_json(rows: list[ReportRow]) -> str:
+    import json
+    from dataclasses import asdict
+
+    out = []
+    for row in rows:
+        d = asdict(row)
+        d["aes"] = sorted(row.aes)
+        d["migrated"] = sorted(list(p) for p in row.migrated)
+        d["start"] = row.start.isoformat() if row.start else None
+        d["end"] = row.end.isoformat() if row.end else None
+        out.append(d)
+    return json.dumps(out)
+
+
+def rows_from_json(text: str) -> list[ReportRow]:
+    import json
+    from dataclasses import fields
+
+    names = {f.name for f in fields(ReportRow)}
+    out = []
+    for d in json.loads(text):
+        d = {k: v for k, v in d.items() if k in names}
+        d["aes"] = set(d.get("aes") or [])
+        d["migrated"] = {tuple(p) for p in d.get("migrated") or []}
+        for k in ("start", "end"):
+            d[k] = dt.date.fromisoformat(d[k]) if d.get(k) else None
+        out.append(ReportRow(**d))
+    return out
+
+
+def data_stamp(session) -> str:
+    from sqlalchemy import func
+
+    from models import IngestedFile
+    return str(session.query(func.max(IngestedFile.ingested_at)).scalar() or "")
+
+
+def load_stored(session, month: dt.date):
+    """(data_stamp, build, rows) as last stored for the month, else None."""
+    from models import MonthlyReport
+
+    hit = session.get(MonthlyReport, month)
+    if hit is None:
+        return None
+    try:
+        return hit.data_stamp, hit.build, rows_from_json(hit.rows)
+    except Exception:  # an older shape: rebuild instead of breaking the page
+        return None
+
+
+def store(session, month: dt.date, rows: list[ReportRow], stamp: str, build: str) -> None:
+    from models import MonthlyReport
+
+    hit = session.get(MonthlyReport, month) or MonthlyReport(month=month)
+    hit.data_stamp, hit.build = stamp, build or ""
+    hit.built_at = dt.datetime.utcnow()
+    hit.rows = rows_to_json(rows)
+    session.add(hit)
+
+
+def prebuild(session_scope, build: str, log=None, today: dt.date | None = None) -> list[dt.date]:
+    """Build and store last month and this month to date (the nightly sweep)."""
+    today = today or dt.date.today()
+    done = []
+    for month in (last_month(today), today.replace(day=1)):
+        with session_scope() as session:
+            stamp = data_stamp(session)
+            rows = report(session, month)
+            store(session, month, rows, stamp, build)
+        done.append(month)
+        if log:
+            log.info("monthly report: %s stored (%d rows)", month, len(rows))
+    return done

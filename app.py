@@ -2121,8 +2121,9 @@ _MONTHLY_LOCK = threading.Lock()
 
 
 def _monthly_key(month):
+    import monthly
     with session_scope() as db:
-        return (month, db.query(func.max(IngestedFile.ingested_at)).scalar())
+        return (month, monthly.data_stamp(db), settings.build)
 
 
 def _build_monthly(key):
@@ -2130,26 +2131,42 @@ def _build_monthly(key):
     try:
         with session_scope() as db:
             rows = monthly.report(db, key[0])
+            monthly.store(db, key[0], rows, key[1], key[2])
         _MONTHLY_CACHE[key[0]] = (key, rows)
     finally:
         with _MONTHLY_LOCK:
             _MONTHLY_BUILDING.discard(key)
 
 
-def _monthly_rows(month, wait=False):
-    """The month's report rows, from cache when the data hasn't changed.
-    wait=False starts a background build and returns None while it runs."""
-    key = _monthly_key(month)
-    hit = _MONTHLY_CACHE.get(month)
-    if hit and hit[0] == key:
-        return hit[1]
-    if wait:
-        _build_monthly(key)
-        return _MONTHLY_CACHE[month][1]
+def _start_monthly_build(key):
     with _MONTHLY_LOCK:
         if key not in _MONTHLY_BUILDING:
             _MONTHLY_BUILDING.add(key)
             threading.Thread(target=_build_monthly, args=(key,), daemon=True).start()
+
+
+def _monthly_rows(month, wait=False):
+    """The month's report rows: memory, then the stored copy (built by the
+    nightly sweep), then a fresh build. A stale stored copy is served at once
+    while a rebuild runs. wait=False returns None while a first build runs."""
+    import monthly
+    key = _monthly_key(month)
+    hit = _MONTHLY_CACHE.get(month)
+    if hit and hit[0] == key:
+        return hit[1]
+    with session_scope() as db:
+        stored = monthly.load_stored(db, month)
+    if stored is not None:
+        stamp, build, rows = stored
+        if (month, stamp, build) == key:
+            _MONTHLY_CACHE[month] = (key, rows)
+        else:
+            _start_monthly_build(key)
+        return rows
+    if wait:
+        _build_monthly(key)
+        return _MONTHLY_CACHE[month][1]
+    _start_monthly_build(key)
     return None
 
 

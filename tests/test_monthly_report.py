@@ -351,3 +351,38 @@ def test_shown_line_serve_filed_under_another_client_moves(session):
     session.flush()
     rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
     assert rows == {"Colonial Cup Inside": 0, "Colonial Cup Outside": 200}
+
+
+def test_stored_copy_round_trips(session, monkeypatch):
+    monkeypatch.setattr(monthly, "_trainers", lambda: {})
+    client = Client(name="Lowden Jewelers", market="Woof Boom Muncie, IN")
+    session.add(client)
+    session.flush()
+    _order(session, client, "100", start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
+           monthly_impr=30_000, total_impr=360_000, served_per_day=500, days=nov_days(),
+           ae="Pat Jones")
+    rows = monthly.report(session, NOV)
+    assert monthly.load_stored(session, NOV) is None
+    monthly.store(session, NOV, rows, "stamp1", "abc1234")
+    session.flush()
+    stamp, build, back = monthly.load_stored(session, NOV)
+    assert (stamp, build) == ("stamp1", "abc1234")
+    assert back == rows
+    monthly.store(session, NOV, rows, "stamp2", "abc1234")  # overwrite, no dup row
+    session.flush()
+    assert monthly.load_stored(session, NOV)[0] == "stamp2"
+
+
+def test_prebuild_stores_last_and_this_month(session, monkeypatch):
+    from contextlib import contextmanager
+    monkeypatch.setattr(monthly, "_trainers", lambda: {})
+
+    @contextmanager
+    def scope():
+        yield session
+        session.flush()
+
+    done = monthly.prebuild(scope, "abc1234", today=dt.date(2026, 12, 15))
+    assert done == [NOV, dt.date(2026, 12, 1)]
+    assert monthly.load_stored(session, NOV)[1] == "abc1234"
+    assert monthly.load_stored(session, dt.date(2026, 12, 1)) is not None

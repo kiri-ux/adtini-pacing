@@ -210,6 +210,15 @@ def main() -> int:
     if result.files_loaded or rz_changed:
         draft_splits(log)
 
+    # The Monthly Impressions page reads a stored copy, built here so nobody
+    # waits on it (last month + this month to date).
+    if not only:
+        try:
+            import monthly
+            monthly.prebuild(session_scope, settings.build, log)
+        except Exception:  # must not turn the sweep red
+            log.exception("monthly report build failed")
+
     # Loading nothing is fine; failing to read the bucket is not, and the
     # cron run should go red so it is noticed.
     return 1 if result.errors and not result.files_loaded else 0
