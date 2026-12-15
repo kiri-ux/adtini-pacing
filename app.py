@@ -2178,10 +2178,10 @@ def monthly_page():
     if rows is not None:
         tabs = ["MASTER"] + sorted({r.trainer for r in rows if r.trainer})
         if any(not r.trainer for r in rows):
-            tabs.append("No Account Director")
+            tabs.append("No Trainer")
         if tab == "MASTER":
             shown = rows
-        elif tab == "No Account Director":
+        elif tab == "No Trainer":
             shown = [r for r in rows if not r.trainer]
         else:
             shown = [r for r in rows if r.trainer == tab]

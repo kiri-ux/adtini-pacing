@@ -29,7 +29,7 @@ from openpyxl.utils import get_column_letter
 TRAINERS = Path(__file__).parent / "data" / "partner_trainers.csv"
 
 HEADERS = [
-    "Partner", "Client", "Account Director", "Buyer", "AE", "RZ Order ID",
+    "Partner", "Client", "Trainer", "Buyer", "AE", "RZ Order ID",
     "adtini Order ID", "Start Date",
     "End Date", "Total Goal", "Monthly Goal", "Monthly Serve", "Pacing", "Notes",
 ]
@@ -152,6 +152,8 @@ def report(session, month: dt.date) -> list[ReportRow]:
 
     found = []
     for order in orders:
+        if is_test_client(order.client.name, order.client.market):
+            continue
         team = team_sheet.team_for(order.client.market, order.buyer, known)
         for li in order.line_items:
             if not products.is_paced(li.product) or not counts_for_month(li.status):
@@ -228,6 +230,18 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         row = best.get(key)
         if row is not None:
             row.monthly_serve += imps
+
+
+_TEST = ("test_", "dummy")
+
+
+def is_test_client(name: str | None, partner: str | None = None) -> bool:
+    """Beta/test and dummy clients (test_Forrest Design Group_beta-2026...)."""
+    for text in (name, partner):
+        low = (text or "").strip().lower()
+        if low.startswith(_TEST) or "dummy" in low or low.startswith("f1_child"):
+            return True
+    return False
 
 
 def counts_for_month(item_status: str | None) -> bool:
@@ -360,7 +374,7 @@ def workbook(rows: list[ReportRow]) -> Workbook:
         _sheet(book.create_sheet(trainer[:31]), [r for r in rows if r.trainer == trainer])
     missing = [r for r in rows if not r.trainer]
     if missing:
-        _sheet(book.create_sheet("No Account Director"), missing)
+        _sheet(book.create_sheet("No Trainer"), missing)
     return book
 
 

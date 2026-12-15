@@ -95,7 +95,7 @@ def test_workbook_tabs(session, monkeypatch):
         _order(session, c, oid, start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
                monthly_impr=30_000, total_impr=360_000, served_per_day=1000, days=nov_days())
     book = monthly.workbook(monthly.report(session, NOV))
-    assert book.sheetnames == ["MASTER", "Katie", "No Account Director"]
+    assert book.sheetnames == ["MASTER", "Katie", "No Trainer"]
     assert [c.value for c in book["MASTER"][1]] == monthly.HEADERS
     assert book["MASTER"].max_row == 3
 
@@ -240,3 +240,10 @@ def test_delivery_on_a_line_the_report_drops_goes_to_the_client(session):
     session.flush()
     rows = {r.client: r for r in monthly.report(session, NOV)}
     assert rows["Lowden Jewelers"].monthly_serve == 1000
+
+
+def test_test_and_dummy_clients_left_out():
+    assert monthly.is_test_client("test_Forrest Design Group_beta-2026_StackAdapt")
+    assert monthly.is_test_client("Acme", "Dummy Partner")
+    assert monthly.is_test_client("dummy_7")
+    assert not monthly.is_test_client("Forrest Design Group", "WVUA")
