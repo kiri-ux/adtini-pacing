@@ -91,6 +91,8 @@ class ReportRow:
     on_pace: float = 0.0
     mtd: bool = False
     note: str | None = None
+    # PPC, PMax, LinkedIn, YouTube: the paid media buyer's own row (kiri 12/15).
+    paid_media: bool = False
 
     @property
     def ae(self) -> str | None:
@@ -159,9 +161,9 @@ def report(session, month: dt.date) -> list[ReportRow]:
             if not products.is_paced(li.product) or not counts_for_month(li.status):
                 continue
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
-            found.append((order, team, row))
+            found.append((order, team, row, is_paid_media(li.product)))
     rows = build(found, month, migrated, mtd=as_of < last)
-    counted = {line.line_item_id for _, _, line in found if _in_month(line, first, last)}
+    counted = {line.line_item_id for _, _, line, _ in found if _in_month(line, first, last)}
     add_unmatched_serve(session, rows, orders, items, first, as_of, counted)
     rows.sort(key=_worst_first)
     return rows
@@ -202,7 +204,9 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
     )
     extra: dict[tuple, float] = {}
     for order_id, line_id, source, campaign, client_name, imps in session.execute(stmt):
-        if not imps or (source or "").lower().startswith("google ads"):
+        src = (source or "").lower()
+        youtube = "youtube" in src
+        if not imps or (src.startswith("google ads") and not youtube):
             continue
         if join and (source, campaign) in join.shared:
             continue
@@ -212,10 +216,12 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         target = join.resolve(order_id, line_id, source, campaign) if join else None
         if target is not None and (counted is None or target in counted):
             continue
-        order = by_order.get(order_id) or by_name.get(_key(client_name))
+        # The client's own name first: one RZ order can carry two clients
+        # (Colonial Cup Inside / Outside 50-miles share order 55945).
+        order = by_name.get(_key(client_name)) or by_order.get(order_id)
         if order is None:
             continue
-        key = (_key(order.client.market or ""), _key(order.client.name))
+        key = (_key(order.client.market or ""), _key(order.client.name), youtube)
         extra[key] = extra.get(key, 0.0) + float(imps)
     if not extra:
         return
@@ -223,7 +229,7 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
     for row in rows:
         if row.is_money:
             continue
-        key = (_key(row.partner), _key(row.client))
+        key = (_key(row.partner), _key(row.client), row.paid_media)
         if key not in best or row.monthly_goal > best[key].monthly_goal:
             best[key] = row
     for key, imps in extra.items():
@@ -272,6 +278,13 @@ def adtini_ids_by_rz(session) -> dict[str, str]:
     return out
 
 
+def is_paid_media(product: str | None) -> bool:
+    import products
+    from team import PAID_MEDIA_CODES
+
+    return products.abbreviation(product).upper() in PAID_MEDIA_CODES
+
+
 def _in_month(line, first: dt.date, last: dt.date) -> bool:
     if line.start_date and line.start_date > last:
         return False
@@ -295,18 +308,23 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
     """Group (order, team, line pacing row) into the report's rows."""
     first, last = month_bounds(month)
     grouped: dict[tuple, ReportRow] = {}
-    for order, team, line in found:
+    for entry in found:
+        order, team, line = entry[:3]
+        paid = bool(entry[3]) if len(entry) > 3 else False
         if not _in_month(line, first, last):
             continue
         partner = order.client.market or ""
         buyer = (team.buyer.short if team and team.buyer and team.buyer.short
                  else _first_name(order.buyer))
-        key = (_key(partner), _key(order.client.name), _key(buyer), line.is_money)
+        if paid and team and team.paid_media:
+            buyer = team.paid_media.short or _first_name(team.paid_media.name)
+        key = (_key(partner), _key(order.client.name), _key(buyer), line.is_money, paid)
         row = grouped.get(key)
         if row is None:
             row = grouped[key] = ReportRow(
                 partner=partner, client=order.client.name, buyer=buyer,
                 is_money=line.is_money, trainer=trainer_for(partner), mtd=mtd,
+                paid_media=paid,
             )
         rz_id = order.external_order_id or ""
         if migrated and rz_id in migrated:

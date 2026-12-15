@@ -57,7 +57,7 @@ table.mi tr.noted td.p{background:#d9d2e9}
   {% for r in rows %}
     {% set money = r.is_money %}
     <tr class="{{ 'noted' if r.note }}">
-      <td>{{ r.partner }}</td><td>{{ r.client }}</td><td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}</td><td>{{ r.ae or '' }}</td>
+      <td>{{ r.partner }}</td><td>{{ r.client }}</td><td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}{% if r.paid_media %} <span class="pill">PMB</span>{% endif %}</td><td>{{ r.ae or '' }}</td>
       <td>{{ r.rz_ids or '' }}</td><td>{{ r.adtini_ids or '' }}</td>
       <td data-v="{{ r.start.isoformat() if r.start else '' }}">{{ r.start.strftime('%-m/%-d/%y') if r.start else '' }}</td>
       <td data-v="{{ r.end.isoformat() if r.end else '' }}">{{ r.end.strftime('%-m/%-d/%y') if r.end else '' }}</td>

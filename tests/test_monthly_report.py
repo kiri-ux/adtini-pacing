@@ -247,3 +247,38 @@ def test_test_and_dummy_clients_left_out():
     assert monthly.is_test_client("Acme", "Dummy Partner")
     assert monthly.is_test_client("dummy_7")
     assert not monthly.is_test_client("Forrest Design Group", "WVUA")
+
+
+def test_paid_media_lines_get_their_own_row(session, monkeypatch):
+    """kiri 12/15: PMB lines (PPC, PMax, LinkedIn, YouTube) are a different
+    buyer who gives their own notes."""
+    import team as team_sheet
+    monkeypatch.setattr(team_sheet, "_sheet", lambda: {"wvua": ("Carly", "Taylor")})
+    client = Client(name="Acme", market="WVUA")
+    session.add(client)
+    session.flush()
+    _order(session, client, "1", start=NOV, end=dt.date(2026, 11, 30), monthly_impr=1000,
+           total_impr=1000, served_per_day=10.0, days=nov_days())
+    _order(session, client, "2", start=NOV, end=dt.date(2026, 11, 30), monthly_impr=2000,
+           total_impr=2000, served_per_day=20.0, days=nov_days(), product="YouTube Video Ads")
+    rows = sorted(monthly.report(session, NOV), key=lambda r: r.paid_media)
+    assert [(r.buyer, r.paid_media, r.monthly_goal) for r in rows] == [
+        ("Carly", False, 1000), ("Taylor", True, 2000)]
+
+
+def test_one_order_two_clients_credit_by_client_name(session):
+    """Colonial Cup Inside / Outside share RZ order 55945; Outside read 0."""
+    inside = Client(name="Colonial Cup Inside", market="Gillis")
+    outside = Client(name="Colonial Cup Outside", market="Gillis")
+    session.add_all([inside, outside])
+    session.flush()
+    _order(session, inside, "55945", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    _order(session, outside, "55945-b", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="55945", line_id="135959", client="Colonial Cup Inside", imps=10.0)
+        _stray(session, day, order_id="55945", line_id="135960", client="Colonial Cup Outside", imps=20.0)
+    session.flush()
+    rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
+    assert rows == {"Colonial Cup Inside": 100, "Colonial Cup Outside": 200}
