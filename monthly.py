@@ -159,16 +159,19 @@ def report(session, month: dt.date) -> list[ReportRow]:
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
             found.append((order, team, row))
     rows = build(found, month, migrated, mtd=as_of < last)
-    add_unmatched_serve(session, rows, orders, items, first, as_of)
+    counted = {line.line_item_id for _, _, line in found if _in_month(line, first, last)}
+    add_unmatched_serve(session, rows, orders, items, first, as_of, counted)
     rows.sort(key=_worst_first)
     return rows
 
 
-def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.date) -> None:
+def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.date,
+                        counted: set | None = None) -> None:
     """Credit the month's delivery that no line claims to its client's
     impression row. Delivery filed under an old line id, with no order id,
     or with no line id at all (Meta) otherwise reads as 0 (kiri 12/14 vs
-    Laura's Nov file: Lowden 0 vs 33,541)."""
+    Laura's Nov file: Lowden 0 vs 33,541), or claimed by a line the report
+    leaves out, reads as 0."""
     from sqlalchemy import func, or_, select
 
     import views
@@ -199,8 +202,13 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
     for order_id, line_id, source, campaign, client_name, imps in session.execute(stmt):
         if not imps or (source or "").lower().startswith("google ads"):
             continue
-        if join and ((source, campaign) in join.shared
-                     or join.resolve(order_id, line_id, source, campaign) is not None):
+        if join and (source, campaign) in join.shared:
+            continue
+        # Claimed by a line the report shows: already in its serve. A line the
+        # report drops (ended before the month, no monthly goal) claims
+        # nothing: Lowden's Nov serve sat on its old line 124772.
+        target = join.resolve(order_id, line_id, source, campaign) if join else None
+        if target is not None and (counted is None or target in counted):
             continue
         order = by_order.get(order_id) or by_name.get(_key(client_name))
         if order is None:
@@ -250,6 +258,14 @@ def adtini_ids_by_rz(session) -> dict[str, str]:
     return out
 
 
+def _in_month(line, first: dt.date, last: dt.date) -> bool:
+    if line.start_date and line.start_date > last:
+        return False
+    if line.end_date and line.end_date < first:
+        return False
+    return bool(line.month_goal)
+
+
 def _worst_first(r):
     return (r.pacing is None, -(r.pacing or 0), r.partner, r.client)
 
@@ -266,11 +282,7 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
     first, last = month_bounds(month)
     grouped: dict[tuple, ReportRow] = {}
     for order, team, line in found:
-        if line.start_date and line.start_date > last:
-            continue
-        if line.end_date and line.end_date < first:
-            continue
-        if not line.month_goal:
+        if not _in_month(line, first, last):
             continue
         partner = order.client.market or ""
         buyer = (team.buyer.short if team and team.buyer and team.buyer.short

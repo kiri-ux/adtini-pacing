@@ -222,3 +222,21 @@ def test_delivery_no_line_claims_goes_to_the_client(session):
     rows = {r.client: r for r in monthly.report(session, NOV)}
     assert rows["Lowden Jewelers"].monthly_serve == 1000
     assert rows["Charleston Coliseum"].monthly_serve == 30000 + 500
+
+
+def test_delivery_on_a_line_the_report_drops_goes_to_the_client(session):
+    """Lowden 12/15: Nov serve sat on old line 124772 (same order, ended in
+    Oct), so the join claimed it and the report still read 0."""
+    lowden = Client(name="Lowden Jewelers", market="Woof Boom")
+    session.add(lowden)
+    session.flush()
+    order = _order(session, lowden, "37135", start=NOV, end=dt.date(2026, 12, 31),
+                   monthly_impr=80000, total_impr=160000, served_per_day=0.0, days=[])
+    session.add(LineItem(order_id=order.id, external_id="124772", name="Old", product="Display Ads",
+                         monthly_impressions=80000, total_impressions=800000,
+                         start_date=dt.date(2026, 1, 1), end_date=dt.date(2026, 10, 31)))
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="37135", line_id="124772", client="Lowden Jewelers", imps=100.0)
+    session.flush()
+    rows = {r.client: r for r in monthly.report(session, NOV)}
+    assert rows["Lowden Jewelers"].monthly_serve == 1000
