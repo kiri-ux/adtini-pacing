@@ -193,3 +193,32 @@ def test_one_month_flight_over_two_months_counts_only_this_month(session):
     assert len(rows) == 1
     assert rows[0].monthly_goal == 200000
     assert rows[0].monthly_serve == 3000
+
+
+def _stray(session, day, *, order_id, line_id, client, imps, source="Facebook & Instagram Targeting"):
+    session.add(DailyDelivery(
+        date=day, data_source=source, campaign_id=f"X{line_id}{day}", strategy_id=f"X{day}",
+        client_name=client, external_order_id=order_id, external_line_item_id=line_id,
+        product="Meta", impressions=imps, clicks=0.0, cost=0.0, conversions=0.0))
+
+
+def test_delivery_no_line_claims_goes_to_the_client(session):
+    """Lowden: Nov serve sat on old line 124772, the app read 0. Charleston
+    Coliseum: no order id. Google Ads impressions stay out (spend paced)."""
+    lowden = Client(name="Lowden Jewelers", market="Woof Boom")
+    coli = Client(name="Charleston Coliseum", market="WVUA")
+    session.add_all([lowden, coli])
+    session.flush()
+    _order(session, lowden, "37135", start=NOV, end=dt.date(2026, 12, 31),
+           monthly_impr=80000, total_impr=160000, served_per_day=0.0, days=[])
+    _order(session, coli, "500", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=100000, total_impr=100000, served_per_day=1000.0, days=nov_days())
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="37135", line_id="124772", client="Lowden Jewelers", imps=100.0)
+        _stray(session, day, order_id=None, line_id="139866", client="Charleston Coliseum", imps=50.0)
+        _stray(session, day, order_id="37135", line_id="9", client="Lowden Jewelers", imps=999.0,
+               source="Google Ads Search")
+    session.flush()
+    rows = {r.client: r for r in monthly.report(session, NOV)}
+    assert rows["Lowden Jewelers"].monthly_serve == 1000
+    assert rows["Charleston Coliseum"].monthly_serve == 30000 + 500
