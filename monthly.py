@@ -178,6 +178,7 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
     leaves out, reads as 0."""
     from sqlalchemy import func, or_, select
 
+    import products
     import views
     from models import DailyDelivery
     from pacing.calendar import month_through
@@ -189,8 +190,12 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
     # The same line id again under another source is a second report of
     # the same ads (Social Mirror on SA: Nova and StackAdapt both count the
     # tag; Visit Virginia's Blue Ridge 647,056 + 284,709), not more serve.
+    # Social Mirror only: a migrating Display line serving on AdLib and SA is
+    # two buys, both real (San Bernardino Teachers lost 460K when this
+    # covered every product).
     shown_ids = {li.external_id for li in items
-                 if li.external_id and (counted is None or li.id in counted)}
+                 if li.external_id and (counted is None or li.id in counted)
+                 and products.abbreviation(li.product).upper() in ("SM", "SMC")}
     by_order = {o.external_order_id: o for o in orders if o.external_order_id}
     by_name = {_key(o.client.name): o for o in orders}
     names = sorted({o.client.name for o in orders if o.client.name})
