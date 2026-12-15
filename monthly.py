@@ -85,6 +85,9 @@ class ReportRow:
     end: dt.date | None = None
     total_goal: float = 0.0
     monthly_goal: float = 0.0
+    # The monthly goal spread over the days the flight runs in the month:
+    # page only, for a look (kiri 12/15); the report keeps the full goal.
+    prorated_goal: float = 0.0
     monthly_serve: float = 0.0
     # Month to date: what should have served by now (1st through the latest
     # full day), and pacing reads against that instead of the whole month.
@@ -163,39 +166,39 @@ def report(session, month: dt.date) -> list[ReportRow]:
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
             found.append((order, team, row, is_paid_media(li.product)))
     rows = build(found, month, migrated, mtd=as_of < last)
-    counted = {line.line_item_id for _, _, line, _ in found if _in_month(line, first, last)}
-    add_unmatched_serve(session, rows, orders, items, first, as_of, counted)
+    shown = {
+        line.line_item_id: (_key(order.client.market or ""), _key(order.client.name), paid,
+                            line.is_money)
+        for order, _, line, paid in found if _in_month(line, first, last)
+    }
+    add_unmatched_serve(session, rows, orders, items, first, as_of, shown)
     rows.sort(key=_worst_first)
     return rows
 
 
 def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.date,
-                        counted: set | None = None) -> None:
-    """Credit the month's delivery that no line claims to its client's
-    impression row. Delivery filed under an old line id, with no order id,
-    or with no line id at all (Meta) otherwise reads as 0 (kiri 12/14 vs
-    Laura's Nov file: Lowden 0 vs 33,541), or claimed by a line the report
-    leaves out, reads as 0."""
+                        shown: dict | None = None) -> None:
+    """Credit the month's delivery to the client RZ files it under.
+
+    - Delivery no shown line claims (old line id, no order id, Meta with no
+      line id, a line the report leaves out) goes to its client's impression
+      row (kiri 12/14 vs Laura's Nov file: Lowden 0 vs 33,541).
+    - Delivery a shown line claims but filed under another report client
+      moves to that client (Colonial Cup Inside / Outside share order 55945).
+    - Test campaigns (campaign or order name test_) never count, even under
+      a real client name (Visit Virginia's Blue Ridge SA test, kiri 12/15).
+    - AdLib and SA running at once during migration both count.
+    """
     from sqlalchemy import func, or_, select
 
-    import products
     import views
     from models import DailyDelivery
     from pacing.calendar import month_through
 
     if not rows or not orders:
         return
+    shown = shown or {}
     join = views._delivery_join(session, items)
-    # A line the report shows already took its serve from its own source.
-    # The same line id again under another source is a second report of
-    # the same ads (Social Mirror on SA: Nova and StackAdapt both count the
-    # tag; Visit Virginia's Blue Ridge 647,056 + 284,709), not more serve.
-    # Social Mirror only: a migrating Display line serving on AdLib and SA is
-    # two buys, both real (San Bernardino Teachers lost 460K when this
-    # covered every product).
-    shown_ids = {li.external_id for li in items
-                 if li.external_id and (counted is None or li.id in counted)
-                 and products.abbreviation(li.product).upper() in ("SM", "SMC")}
     by_order = {o.external_order_id: o for o in orders if o.external_order_id}
     by_name = {_key(o.client.name): o for o in orders}
     names = sorted({o.client.name for o in orders if o.client.name})
@@ -204,38 +207,51 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         select(
             DailyDelivery.external_order_id, DailyDelivery.external_line_item_id,
             DailyDelivery.data_source, DailyDelivery.campaign_id,
-            DailyDelivery.client_name, func.sum(DailyDelivery.impressions),
+            DailyDelivery.client_name, DailyDelivery.campaign_name,
+            DailyDelivery.order_level_name, func.sum(DailyDelivery.impressions),
         )
         .where(DailyDelivery.date >= first, DailyDelivery.date <= through)
         .where(or_(DailyDelivery.external_order_id.in_(list(by_order)),
                    DailyDelivery.client_name.in_(names)))
         .group_by(DailyDelivery.external_order_id, DailyDelivery.external_line_item_id,
                   DailyDelivery.data_source, DailyDelivery.campaign_id,
-                  DailyDelivery.client_name)
+                  DailyDelivery.client_name, DailyDelivery.campaign_name,
+                  DailyDelivery.order_level_name)
     )
     extra: dict[tuple, float] = {}
-    for order_id, line_id, source, campaign, client_name, imps in session.execute(stmt):
+
+    def add(key, imps):
+        extra[key] = extra.get(key, 0.0) + imps
+
+    for (order_id, line_id, source, campaign, client_name, campaign_name, order_name,
+         imps) in session.execute(stmt):
+        if not imps:
+            continue
+        test = any((n or "").strip().lower().startswith("test_")
+                   for n in (campaign_name, order_name))
         src = (source or "").lower()
         youtube = "youtube" in src
-        if not imps or (src.startswith("google ads") and not youtube):
-            continue
         if join and (source, campaign) in join.shared:
             continue
-        # Claimed by a line the report shows: already in its serve. A line the
-        # report drops (ended before the month, no monthly goal) claims
-        # nothing: Lowden's Nov serve sat on its old line 124772.
-        if line_id and line_id in shown_ids:
-            continue
         target = join.resolve(order_id, line_id, source, campaign) if join else None
-        if target is not None and (counted is None or target in counted):
+        named = by_name.get(_key(client_name))
+        if target is not None and target in shown:
+            market, client, paid, money = shown[target]
+            if money:
+                continue
+            if test:
+                add((market, client, paid), -float(imps))
+            elif named is not None and _key(named.client.name) != client:
+                add((market, client, paid), -float(imps))
+                add((_key(named.client.market or ""), _key(named.client.name), paid), float(imps))
             continue
-        # The client's own name first: one RZ order can carry two clients
-        # (Colonial Cup Inside / Outside 50-miles share order 55945).
-        order = by_name.get(_key(client_name)) or by_order.get(order_id)
+        if test or (src.startswith("google ads") and not youtube):
+            continue
+        # The client's own name first: one RZ order can carry two clients.
+        order = named or by_order.get(order_id)
         if order is None:
             continue
-        key = (_key(order.client.market or ""), _key(order.client.name), youtube)
-        extra[key] = extra.get(key, 0.0) + float(imps)
+        add((_key(order.client.market or ""), _key(order.client.name), youtube), float(imps))
     if not extra:
         return
     best: dict[tuple, ReportRow] = {}
@@ -248,7 +264,7 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
     for key, imps in extra.items():
         row = best.get(key)
         if row is not None:
-            row.monthly_serve += imps
+            row.monthly_serve = max(row.monthly_serve + imps, 0.0)
 
 
 _TEST = ("test_", "dummy")
@@ -349,7 +365,10 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
         if line.end_date and (row.end is None or line.end_date > row.end):
             row.end = line.end_date
         row.total_goal += line.total_target or 0
-        row.monthly_goal += line.month_goal or 0
+        # The line's full monthly goal, never prorated (kiri 12/15, Laura's
+        # report): mid-month starts/ends get the mid-month note instead.
+        row.monthly_goal += line.monthly_target or line.month_goal or 0
+        row.prorated_goal += line.month_goal or 0
         # The calendar month only: a one-month flight that runs Oct 6 - Nov 3
         # serves its October days in October's report, not November's.
         row.monthly_serve += _calendar(line, "month_to_date")

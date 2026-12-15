@@ -79,9 +79,10 @@ def test_mid_month_notes_and_old_orders_out(session):
            days=[dt.date(2026, 10, 30)])
     rows = monthly.report(session, NOV)
     assert [r.client for r in rows] == ["New Co"]
-    # the month's goal is prorated to the 15 days it ran, so it only has a
-    # note when it still fell 10%+ short
-    assert rows[0].monthly_goal == pytest.approx(15_000)
+    # kiri 12/15: the full monthly goal (Laura's report), the prorated one
+    # beside it for a look; a mid-month start under pace gets the note
+    assert rows[0].monthly_goal == pytest.approx(30_000)
+    assert rows[0].prorated_goal == pytest.approx(15_000)
     assert rows[0].note == "Launched mid-month"
 
 
@@ -195,9 +196,10 @@ def test_one_month_flight_over_two_months_counts_only_this_month(session):
     assert rows[0].monthly_serve == 3000
 
 
-def _stray(session, day, *, order_id, line_id, client, imps, source="Facebook & Instagram Targeting"):
-    session.add(DailyDelivery(
-        date=day, data_source=source, campaign_id=f"X{line_id}{day}", strategy_id=f"X{day}",
+def _stray(session, day, *, order_id, line_id, client, imps, source="Facebook & Instagram Targeting",
+           campaign_name=None):
+    session.add(DailyDelivery(campaign_name=campaign_name,
+        date=day, data_source=source, campaign_id=f"X{line_id}{day}{campaign_name}", strategy_id=f"X{day}",
         client_name=client, external_order_id=order_id, external_line_item_id=line_id,
         product="Meta", impressions=imps, clicks=0.0, cost=0.0, conversions=0.0))
 
@@ -284,9 +286,10 @@ def test_one_order_two_clients_credit_by_client_name(session):
     assert rows == {"Colonial Cup Inside": 100, "Colonial Cup Outside": 200}
 
 
-def test_second_source_for_a_shown_line_is_not_more_serve(session):
-    """Visit Virginia's Blue Ridge 12/15: Nova counted 647,056 on line
-    135308, StackAdapt reported the same tags again with no order id."""
+def test_test_campaign_under_a_real_client_is_left_out(session):
+    """Visit Virginia's Blue Ridge 12/15: the SA campaign was a test
+    (test_Visit Virginia's Blue Ridge - Social Mirror Ads - 135308) under the
+    real client name. kiri: AdLib + SA at once is normal; tests don't count."""
     client = Client(name="VVBR", market="Wheeler")
     session.add(client)
     session.flush()
@@ -302,10 +305,12 @@ def test_second_source_for_a_shown_line_is_not_more_serve(session):
     session.flush()
     for day in nov_days(1, 10):
         _stray(session, day, order_id=None, line_id="L55732", client="VVBR", imps=5.0,
-               source="StackAdapt")
+               source="StackAdapt", campaign_name="test_VVBR - Social Mirror Ads - L55732")
+        _stray(session, day, order_id=None, line_id="L55732", client="VVBR", imps=7.0,
+               source="StackAdapt", campaign_name="VVBR - Social Mirror - L55732")
     session.flush()
     rows = monthly.report(session, NOV)
-    assert sum(r.monthly_serve for r in rows) == 300
+    assert sum(r.monthly_serve for r in rows) == 300 + 70
 
 
 def test_display_line_on_two_buys_keeps_both(session):
@@ -325,3 +330,24 @@ def test_display_line_on_two_buys_keeps_both(session):
                source="StackAdapt")
     session.flush()
     assert sum(r.monthly_serve for r in monthly.report(session, NOV)) == 350
+
+
+def test_shown_line_serve_filed_under_another_client_moves(session):
+    """Colonial Cup 12/15: both line ids sit in Inside's order 55945, so
+    Inside claimed Outside's serve; RZ files each under its own client."""
+    inside = Client(name="Colonial Cup Inside", market="Gillis")
+    outside = Client(name="Colonial Cup Outside", market="Gillis")
+    session.add_all([inside, outside])
+    session.flush()
+    order = _order(session, inside, "55945", start=NOV, end=dt.date(2026, 11, 30),
+                   monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    session.add(LineItem(order_id=order.id, external_id="135960", name="Outside", product="Display Ads",
+                         monthly_impressions=1000, total_impressions=1000,
+                         start_date=NOV, end_date=dt.date(2026, 11, 30)))
+    _order(session, outside, "9", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="55945", line_id="135960", client="Colonial Cup Outside", imps=20.0)
+    session.flush()
+    rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
+    assert rows == {"Colonial Cup Inside": 0, "Colonial Cup Outside": 200}
