@@ -158,7 +158,68 @@ def report(session, month: dt.date) -> list[ReportRow]:
                 continue
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
             found.append((order, team, row))
-    return build(found, month, migrated, mtd=as_of < last)
+    rows = build(found, month, migrated, mtd=as_of < last)
+    add_unmatched_serve(session, rows, orders, items, first, as_of)
+    rows.sort(key=_worst_first)
+    return rows
+
+
+def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.date) -> None:
+    """Credit the month's delivery that no line claims to its client's
+    impression row. Delivery filed under an old line id, with no order id,
+    or with no line id at all (Meta) otherwise reads as 0 (kiri 12/14 vs
+    Laura's Nov file: Lowden 0 vs 33,541)."""
+    from sqlalchemy import func, or_, select
+
+    import views
+    from models import DailyDelivery
+    from pacing.calendar import month_through
+
+    if not rows or not orders:
+        return
+    join = views._delivery_join(session, items)
+    by_order = {o.external_order_id: o for o in orders if o.external_order_id}
+    by_name = {_key(o.client.name): o for o in orders}
+    names = sorted({o.client.name for o in orders if o.client.name})
+    through = month_through(as_of)
+    stmt = (
+        select(
+            DailyDelivery.external_order_id, DailyDelivery.external_line_item_id,
+            DailyDelivery.data_source, DailyDelivery.campaign_id,
+            DailyDelivery.client_name, func.sum(DailyDelivery.impressions),
+        )
+        .where(DailyDelivery.date >= first, DailyDelivery.date <= through)
+        .where(or_(DailyDelivery.external_order_id.in_(list(by_order)),
+                   DailyDelivery.client_name.in_(names)))
+        .group_by(DailyDelivery.external_order_id, DailyDelivery.external_line_item_id,
+                  DailyDelivery.data_source, DailyDelivery.campaign_id,
+                  DailyDelivery.client_name)
+    )
+    extra: dict[tuple, float] = {}
+    for order_id, line_id, source, campaign, client_name, imps in session.execute(stmt):
+        if not imps or (source or "").lower().startswith("google ads"):
+            continue
+        if join and ((source, campaign) in join.shared
+                     or join.resolve(order_id, line_id, source, campaign) is not None):
+            continue
+        order = by_order.get(order_id) or by_name.get(_key(client_name))
+        if order is None:
+            continue
+        key = (_key(order.client.market or ""), _key(order.client.name))
+        extra[key] = extra.get(key, 0.0) + float(imps)
+    if not extra:
+        return
+    best: dict[tuple, ReportRow] = {}
+    for row in rows:
+        if row.is_money:
+            continue
+        key = (_key(row.partner), _key(row.client))
+        if key not in best or row.monthly_goal > best[key].monthly_goal:
+            best[key] = row
+    for key, imps in extra.items():
+        row = best.get(key)
+        if row is not None:
+            row.monthly_serve += imps
 
 
 def counts_for_month(item_status: str | None) -> bool:
@@ -187,6 +248,10 @@ def adtini_ids_by_rz(session) -> dict[str, str]:
         if legacy:
             out[legacy] = adtini
     return out
+
+
+def _worst_first(r):
+    return (r.pacing is None, -(r.pacing or 0), r.partner, r.client)
 
 
 def _calendar(line, attr: str) -> float:
@@ -242,7 +307,7 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
         elif row.end and row.end < last - dt.timedelta(days=5):
             row.note = "Ended mid-month"
     # Laura's order: worst under-pacing first.
-    out.sort(key=lambda r: (r.pacing is None, -(r.pacing or 0), r.partner, r.client))
+    out.sort(key=_worst_first)
     return out
 
 
