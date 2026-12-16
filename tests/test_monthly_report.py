@@ -429,6 +429,22 @@ def test_prebuild_stores_last_and_this_month(session, monkeypatch):
     assert monthly.load_stored(session, dt.date(2026, 12, 1)) is not None
 
 
+def test_november_stays_open_december_locks(session, monkeypatch):
+    """kiri 12/16: Nov is only for lining up with Laura's file; Dec on locks."""
+    from contextlib import contextmanager
+    monkeypatch.setattr(monthly, "_trainers", lambda: {})
+
+    @contextmanager
+    def scope():
+        yield session
+        session.flush()
+
+    monthly.prebuild(scope, "abc1234", today=dt.date(2026, 12, 17))
+    assert monthly.load_stored(session, NOV)[3] is False
+    monthly.prebuild(scope, "abc1234", today=dt.date(2027, 1, 2))
+    assert monthly.load_stored(session, dt.date(2026, 12, 1))[3] is True
+
+
 def test_typed_notes_save_and_go_in_the_download(session, monkeypatch):
     monkeypatch.setattr(monthly, "_trainers", lambda: {})
     client = Client(name="Lowden Jewelers", market="Woof Boom Muncie, IN")

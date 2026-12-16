@@ -745,6 +745,9 @@ def data_stamp(session) -> str:
     return str(session.query(func.max(IngestedFile.ingested_at)).scalar() or "")
 
 
+# Nov 2026 stays open: it's only for lining the data up with Laura's file
+# so Dec is right (kiri 12/16).
+FIRST_LOCKED = dt.date(2026, 12, 1)
 FREEZE_DAY = 2  # last month locks once this day of the new month is built
 
 
@@ -787,7 +790,8 @@ def prebuild(session_scope, build: str, log=None, today: dt.date | None = None) 
                 continue  # locked
             stamp = data_stamp(session)
             rows = report(session, month)
-            freeze = month == previous and today.day >= FREEZE_DAY
+            freeze = (month == previous and today.day >= FREEZE_DAY
+                      and month >= FIRST_LOCKED)
             store(session, month, rows, stamp, build, freeze=freeze)
         done.append(month)
         if log:
