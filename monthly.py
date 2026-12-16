@@ -463,13 +463,30 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
             row = None
             if why is None:
                 try:
-                    row = compute_row(li, o, [], as_of)
+                    tot, _ = views._totals_by_line_item(session, [li], as_of)
+                    row = compute_row(li, o, [], as_of, totals=tot.get(li.id))
                 except Exception as exc:  # noqa: BLE001
                     why = f"pacing error {exc}"
             if why is None and not _in_month(row, first, last):
                 why = (f"line not in month (start {row.start_date}, end {row.end_date}, "
                        f"month goal {row.month_goal})")
+            served = {}
+            if li.external_id:
+                from sqlalchemy import func as _f
+
+                from models import DailyDelivery as _D
+                for oid, src, n in session.execute(
+                    select(_D.external_order_id, _D.data_source, _f.sum(_D.impressions))
+                    .where(_D.external_line_item_id == li.external_id)
+                    .where(_D.date >= first, _D.date <= last)
+                    .group_by(_D.external_order_id, _D.data_source)
+                ):
+                    served[f"{oid or '-'}/{src}"] = round(n or 0)
+            month_serve = None
+            if row is not None:
+                month_serve = round(_calendar(row, "month_to_date"))
             out.append({
+                "served_in_month": served, "report_serve": month_serve,
                 "client": o.client.name, "order": o.external_order_id, "order_status": o.status,
                 "order_type": o.order_type, "line": li.external_id, "product": li.product,
                 "line_status": li.status, "start": str(li.start_date), "end": str(li.end_date),
