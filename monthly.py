@@ -193,6 +193,11 @@ def report(session, month: dt.date) -> list[ReportRow]:
                 continue
             row = compute_row(rz_dated(li), order, daily.get(li.id, []), as_of,
                               totals=totals.get(li.id))
+            if li.id in daily:
+                # Delivery outside the flight: count every day of the month
+                # it ran, like Laura's file (Gary's Termite served 164k in
+                # Nov after its 11/2 end date).
+                row.month_serve_override = _month_days(row, daily[li.id], first, as_of)
             # Cancelled lines count in a month they ran in (kiri 12/16).
             if cancelled and not _calendar(row, "month_to_date"):
                 continue
@@ -383,7 +388,19 @@ def _worst_first(r):
     return (r.pacing is None, -(r.pacing or 0), r.partner, r.client)
 
 
+def _month_days(row, days, first: dt.date, as_of: dt.date) -> float:
+    from pacing.calendar import month_through
+    from pacing.engine import PACING_EVENT, _primary_attr
+
+    attr = _primary_attr(row.pacing_type)
+    gross = row.client_cost_ratio if row.pacing_type == PACING_EVENT else 1.0
+    through = month_through(as_of)
+    return sum((getattr(p, attr) or 0) for p in days if first <= p.date <= through) * gross
+
+
 def _calendar(line, attr: str) -> float:
+    if attr == "month_to_date" and getattr(line, "month_serve_override", None) is not None:
+        return line.month_serve_override
     if getattr(line, "single_month", False):
         return getattr(line, "calendar_" + attr, 0) or 0
     return getattr(line, attr, 0) or 0

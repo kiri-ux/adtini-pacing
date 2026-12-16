@@ -393,6 +393,18 @@ def test_line_the_sync_moved_counts_in_the_months_it_ran(session):
         ("Dunham - Columbia", 83333, 3000)]
 
 
+def test_serve_after_the_line_ends_still_counts_in_the_month(session):
+    """Gary's Termite 118535 ended 11/2 but AdLib served all November;
+    Laura's file counts the month's serve (kiri 12/16)."""
+    client = Client(name="Gary's Termite", market="X")
+    session.add(client)
+    session.flush()
+    _order(session, client, "50551", start=dt.date(2026, 1, 1), end=dt.date(2026, 11, 2),
+           monthly_impr=166666, total_impr=1666660, served_per_day=100.0, days=nov_days())
+    rows = monthly.report(session, NOV)
+    assert [(r.client, r.monthly_serve) for r in rows] == [("Gary's Termite", 3000)]
+
+
 def test_stored_copy_round_trips(session, monkeypatch):
     monkeypatch.setattr(monthly, "_trainers", lambda: {})
     client = Client(name="Lowden Jewelers", market="Woof Boom Muncie, IN")
