@@ -415,6 +415,61 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
     return out
 
 
+def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
+    """Every line on orders whose client name holds q, and whether this
+    month's report keeps it (and if not, the first filter that drops it)."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    import products
+    import views
+    from models import Client, Order
+    from orderbook import PACEABLE_ORDER_TYPE
+    from pacing.engine import compute_row
+
+    first, last = month_bounds(month)
+    latest = views.latest_delivery_date(session)
+    as_of = min(last, latest) if latest else last
+    orders = session.execute(
+        select(Order).join(Client, Client.id == Order.client_id)
+        .where(Client.name.ilike(f"%{q}%"))
+        .options(selectinload(Order.line_items), selectinload(Order.client))
+    ).scalars().all()[:limit]
+    out = []
+    for o in orders:
+        for li in o.line_items:
+            why = None
+            if not o.active:
+                why = "order not active"
+            elif (o.order_type or "").strip().lower() != PACEABLE_ORDER_TYPE:
+                why = f"order type {o.order_type!r}"
+            elif o.end_date and o.end_date < first or o.start_date and o.start_date > last:
+                why = "order dates outside month"
+            elif is_test_client(o.client.name, o.client.market):
+                why = "test client"
+            elif not products.is_paced(li.product):
+                why = f"product not paced {li.product!r}"
+            elif not counts_for_month(li.status):
+                why = f"line status {li.status!r}"
+            row = None
+            if why is None:
+                try:
+                    row = compute_row(li, o, [], as_of)
+                except Exception as exc:  # noqa: BLE001
+                    why = f"pacing error {exc}"
+            if why is None and not _in_month(row, first, last):
+                why = (f"line not in month (start {row.start_date}, end {row.end_date}, "
+                       f"month goal {row.month_goal})")
+            out.append({
+                "client": o.client.name, "order": o.external_order_id, "order_status": o.status,
+                "order_type": o.order_type, "line": li.external_id, "product": li.product,
+                "line_status": li.status, "start": str(li.start_date), "end": str(li.end_date),
+                "monthly": li.monthly_impressions, "total": li.total_impressions,
+                "dropped": why or "",
+            })
+    return out
+
+
 def row_key(row: ReportRow) -> str:
     """Stable id of a report row within a month, for typed notes."""
     return "|".join([row.partner or "", row.client or "", row.buyer or "",
