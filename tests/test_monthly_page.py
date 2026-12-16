@@ -25,7 +25,7 @@ def test_monthly_page_renders_tabs_and_pickers(site):  # noqa: F811
     assert r.status_code == 200
     html = r.get_data(as_text=True)
     assert "Last month" in html and "This month to date" in html and "Previous months" in html
-    assert "All buyers" in html and "Download .xlsx" in html and "Under pace" in html
+    assert "All buyers" in html and "Download .xlsx" in html and "Mid-month" in html
 
 
 def test_month_to_date_paces_against_on_pace():
