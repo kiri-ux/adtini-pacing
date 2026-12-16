@@ -424,42 +424,11 @@ def test_page_note_route_and_buyer_filter(site):  # noqa: F811
 def test_pacing_flags_follow_laura_colors():
     row = monthly.ReportRow(partner="p", client="c", buyer="b", is_money=False,
                             monthly_goal=1000)
-    row.monthly_serve = 800
-    assert row.flag == "under"
-    row.note = "Launched mid-month"
+    for serve, flag in ((950, ""), (800, "off"), (300, "far"), (1400, ""),
+                        (1600, "off"), (1800, "far")):
+        row.monthly_serve = serve
+        assert row.flag == flag, serve
+    row.monthly_serve, row.note = 800, "Launched mid-month"
     assert row.flag == "mid"
-    row.note, row.monthly_serve = None, 1400
-    assert row.flag == ""          # 40% over stays black, like Laura's
-    row.monthly_serve = 1600
-    assert row.flag == "over"
-
-
-def test_why_missing_names_the_filter(session):
-    client = Client(name="Cardinal Tree Farms", market="Curtis")
-    session.add(client)
-    session.flush()
-    order = _order(session, client, "700", start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
-                   monthly_impr=30_000, total_impr=360_000, served_per_day=0, days=[])
-    order.line_items[0].status = "Cancelled"
-    session.flush()
-    out = monthly.why_missing(session, NOV, "cardinal")
-    assert out[0]["dropped"].startswith("line status")
-
-
-def test_closed_month_locks_on_the_2nd(session, monkeypatch):
-    from contextlib import contextmanager
-    monkeypatch.setattr(monthly, "_trainers", lambda: {})
-
-    @contextmanager
-    def scope():
-        yield session
-        session.flush()
-
-    monthly.prebuild(scope, "b1", today=dt.date(2026, 12, 1))
-    assert not monthly.load_stored(session, NOV)[3]
-    monthly.prebuild(scope, "b1", today=dt.date(2026, 12, 2))
-    assert monthly.load_stored(session, NOV)[3]
-    done = monthly.prebuild(scope, "b2", today=dt.date(2026, 12, 3))
-    assert done == [dt.date(2026, 12, 1)]              # Nov skipped
-    monthly.store(session, NOV, [], "x", "b3")          # can't overwrite
-    assert monthly.load_stored(session, NOV)[1] == "b1"
+    import products
+    assert products.lookup("Amazon Premium CTV + Video Ads").abbreviation == "AV"

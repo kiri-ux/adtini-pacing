@@ -2204,8 +2204,8 @@ def monthly_page():
     stats = {
         "orders": len(set().union(*(r.orders for r in shown))) if shown else 0,
         "lines": sum(r.lines for r in shown),
-        "under": flags.count("under"), "mid": flags.count("mid"),
-        "over": flags.count("over"), "ok": flags.count(""),
+        "off": flags.count("off"), "mid": flags.count("mid"),
+        "far": flags.count("far"), "ok": flags.count(""),
     }
     return render_template(
         "monthly.html", nav="monthly", month=month, months=months, last=last, this=this,

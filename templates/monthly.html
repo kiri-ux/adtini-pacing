@@ -9,22 +9,23 @@
 .mi-tabs a{padding:5px 11px;border-radius:999px;background:#eef1f6;color:#123a63;font-size:12.5px;font-weight:600;text-decoration:none}
 .mi-tabs a.on{background:#123a63;color:#fff}
 .mi-wrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid #dde3ec;border-radius:8px}
-table.mi{border-collapse:collapse;width:100%;font-size:12.5px}
-table.mi th{position:sticky;top:0;background:#123a63;color:#fff;text-align:left;padding:7px 8px;cursor:pointer;white-space:nowrap}
-table.mi td{padding:6px 8px;border-top:1px solid #eef1f6;white-space:nowrap}
+table.mi{border-collapse:collapse;width:100%;font-size:12px}
+table.mi th{position:sticky;top:0;background:#123a63;color:#fff;text-align:left;padding:6px 6px;cursor:pointer;white-space:nowrap}
+table.mi td{padding:3px 6px;border-top:1px solid #eef1f6;white-space:nowrap;width:1%}
+table.mi td.pp .pill-prod{margin-right:2px;padding:2px 6px}
 table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
-table.mi td.nt{white-space:normal;min-width:260px}
+table.mi td.nt{white-space:normal;min-width:260px;width:auto}
 table.mi td.nt .auto{display:block;color:#5b6b7f;font-size:11.5px}
-table.mi td.nt textarea{width:100%;min-width:240px;border:1px solid transparent;background:transparent;font:inherit;resize:vertical;padding:3px 4px;border-radius:4px}
+table.mi td.nt textarea{display:block;width:100%;min-width:240px;height:22px;min-height:22px;field-sizing:content;border:1px solid transparent;background:transparent;font:inherit;line-height:1.3;resize:vertical;padding:2px 4px;border-radius:4px}
 table.mi td.nt textarea:hover,table.mi td.nt textarea:focus{border-color:#c5cfdc;background:#fff}
 table.mi td.nt textarea.saved{border-color:#79c99a}
-.p.under{color:#4285F4;font-weight:700}.p.mid{color:#9900FF;font-weight:700}.p.over{color:#EA4335;font-weight:700}
+.p.off{color:#4285F4;font-weight:700}.p.mid{color:#9900FF;font-weight:700}.p.far{color:#EA4335;font-weight:700}
 .mi-stats{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
 .mi-stat{border:1px solid #dde3ec;border-radius:8px;padding:8px 14px;min-width:110px;background:#fff}
 .mi-stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
 .mi-stat span{font-size:11.5px;color:#5b6b7f;font-weight:600}
 .mi-stat[data-flag]{cursor:pointer}.mi-stat.on{border-color:#123a63;box-shadow:inset 0 0 0 1px #123a63}
-.mi-stat.under b{color:#4285F4}.mi-stat.mid b{color:#9900FF}.mi-stat.over b{color:#EA4335}
+.mi-stat.off b{color:#4285F4}.mi-stat.mid b{color:#9900FF}.mi-stat.far b{color:#EA4335}
 </style>
 
 <div class="mi-bar">
@@ -61,9 +62,9 @@ table.mi td.nt textarea.saved{border-color:#79c99a}
 <div class="mi-stats">
   <div class="mi-stat"><b>{{ '{:,}'.format(stats.orders) }}</b><span>Orders</span></div>
   <div class="mi-stat"><b>{{ '{:,}'.format(stats.lines) }}</b><span>Lines</span></div>
-  <div class="mi-stat under" data-flag="under"><b>{{ stats.under }}</b><span>Under pace</span></div>
+  <div class="mi-stat far" data-flag="far"><b>{{ stats.far }}</b><span>Under 60%+ / over 75%+</span></div>
+  <div class="mi-stat off" data-flag="off"><b>{{ stats.off }}</b><span>Under 10-60% / over 50-75%</span></div>
   <div class="mi-stat mid" data-flag="mid"><b>{{ stats.mid }}</b><span>Mid-month</span></div>
-  <div class="mi-stat over" data-flag="over"><b>{{ stats.over }}</b><span>Over pace</span></div>
   <div class="mi-stat" data-flag="ok"><b>{{ stats.ok }}</b><span>On pace</span></div>
 </div>
 <div class="mi-wrap">

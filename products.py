@@ -93,6 +93,7 @@ FEED_ALIASES = {
     "amazon premium display": "Amazon Premium Display Ads",
     "amazon premium video": "Amazon Premium Video (with Twitch) & OTT Ads",
     "amazon premium ctv": "Amazon Premium Video (with Twitch) & OTT Ads",
+    "amazon premium ctv + video ads": "Amazon Premium Video (with Twitch) & OTT Ads",
     "digital out-of-home": "Digital Out-Of-Home (DOOH) Display & Video Ads",
     "geo-framing": "Geo-Framing Display Ads",
     "seo": "Search Engine Optimization+",

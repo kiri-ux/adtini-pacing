@@ -35,10 +35,14 @@ HEADERS = [
 ]
 NAVY = "FF123A63"
 PURPLE = PatternFill("solid", fgColor="FFD9D2E9")
-# Pacing ink, Laura's colors: purple mid-month, blue under, red over.
-FLAG_INK = {"mid": "FF9900FF", "under": "FF4285F4", "over": "FFEA4335"}
-UNDER_AT = 0.10   # more than 10% behind
-OVER_AT = -0.50   # more than 50% ahead (Laura leaves smaller overserves black)
+# Pacing ink, from Laura's Nov file: the % off sets the color, either way.
+#   black  under by < 10% or over by < 50%
+#   blue   under 10-60%   or over 50-75%
+#   red    under > 60%    or over > 75%
+#   purple mid-month launch/end (under-pacing only)
+FLAG_INK = {"mid": "FF9900FF", "off": "FF4285F4", "far": "FFEA4335"}
+UNDER_AT, UNDER_FAR = 0.10, 0.60
+OVER_AT, OVER_FAR = -0.50, -0.75
 HEAD = Font(bold=True, color="FFFFFFFF", size=10)
 HEAD_FILL = PatternFill("solid", fgColor=NAVY)
 COUNT = "#,##0"
@@ -126,16 +130,16 @@ class ReportRow:
 
     @property
     def flag(self) -> str:
-        """mid | under | over | '' : the pacing color."""
+        """mid | off | far | '' : the pacing color (purple, blue, red, black)."""
         p = self.pacing
         if p is None:
             return ""
         if self.note and p >= UNDER_AT:
             return "mid"
-        if p > UNDER_AT:
-            return "under"
-        if p < OVER_AT:
-            return "over"
+        if p > UNDER_FAR or p < OVER_FAR:
+            return "far"
+        if p > UNDER_AT or p < OVER_AT:
+            return "off"
         return ""
 
 
