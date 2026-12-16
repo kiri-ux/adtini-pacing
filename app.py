@@ -2109,8 +2109,14 @@ def export_monthly_impressions():
             return jsonify(monthly.zero_serve_debug(db, month))
     stem = f"{month:%m}_{month:%B_%Y} Monthly Impressions"
     rows = _monthly_rows(month, wait=True)
+    buyer = (request.args.get("buyer") or "").strip()
+    if buyer:
+        rows = [r for r in rows if r.buyer == buyer]
+        stem += f" - {buyer}"
+    with session_scope() as db:
+        notes = monthly.load_notes(db, month)
     buffer = io.BytesIO()
-    monthly.workbook(rows).save(buffer)
+    monthly.workbook(rows, notes).save(buffer)
     return _xlsx_bytes(buffer.getvalue(), stem)
 
 
@@ -2189,23 +2195,40 @@ def monthly_page():
         except ValueError:
             abort(400)
     rows = _monthly_rows(month)
-    tab = request.args.get("ad") or "MASTER"
-    tabs = []
-    shown = []
-    if rows is not None:
-        tabs = ["MASTER"] + sorted({r.trainer for r in rows if r.trainer})
-        if any(not r.trainer for r in rows):
-            tabs.append("No Trainer")
-        if tab == "MASTER":
-            shown = rows
-        elif tab == "No Trainer":
-            shown = [r for r in rows if not r.trainer]
-        else:
-            shown = [r for r in rows if r.trainer == tab]
+    buyer = (request.args.get("buyer") or "").strip()
+    buyers = sorted({r.buyer for r in rows or [] if r.buyer})
+    shown = [r for r in rows or [] if not buyer or r.buyer == buyer]
+    with session_scope() as db:
+        notes = monthly.load_notes(db, month)
+    flags = [r.flag for r in shown]
+    stats = {
+        "orders": len(set().union(*(r.orders for r in shown))) if shown else 0,
+        "lines": sum(r.lines for r in shown),
+        "under": flags.count("under"), "mid": flags.count("mid"),
+        "over": flags.count("over"), "ok": flags.count(""),
+    }
     return render_template(
         "monthly.html", nav="monthly", month=month, months=months, last=last, this=this,
-        rows=shown, tabs=tabs, tab=tab, building=rows is None,
+        rows=shown, buyers=buyers, buyer=buyer, building=rows is None,
+        notes=notes, row_key=monthly.row_key, pill=products.lookup, stats=stats,
     )
+
+
+@app.route("/monthly/note", methods=["POST"])
+@login_required
+def monthly_note():
+    import monthly
+    body = request.get_json(silent=True) or {}
+    try:
+        month = dt.datetime.strptime(str(body.get("month") or ""), "%Y-%m").date()
+    except ValueError:
+        abort(400)
+    key = str(body.get("key") or "")[:400]
+    if not key:
+        abort(400)
+    with session_scope() as db:
+        monthly.save_note(db, month, key, str(body.get("body") or "")[:4000])
+    return jsonify(ok=True)
 
 @app.route("/export/orders/<int:order_id>.xlsx")
 @login_required

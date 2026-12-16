@@ -1,9 +1,6 @@
 {% extends "base.html" %}
 {% block title %} · Monthly Impressions{% endblock %}
 {% block heading %}Monthly Impressions{% endblock %}
-{% block headactions %}
-<a class="btn" href="{{ url_for('export_monthly_impressions', month=month.strftime('%Y-%m')) }}">Download .xlsx</a>
-{% endblock %}
 
 {% block body %}
 <style>
@@ -11,30 +8,48 @@
 .mi-tabs{display:flex;gap:4px;flex-wrap:wrap}
 .mi-tabs a{padding:5px 11px;border-radius:999px;background:#eef1f6;color:#123a63;font-size:12.5px;font-weight:600;text-decoration:none}
 .mi-tabs a.on{background:#123a63;color:#fff}
-.mi-wrap{overflow:auto;max-height:calc(100vh - 210px);border:1px solid #dde3ec;border-radius:8px}
+.mi-wrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid #dde3ec;border-radius:8px}
 table.mi{border-collapse:collapse;width:100%;font-size:12.5px}
 table.mi th{position:sticky;top:0;background:#123a63;color:#fff;text-align:left;padding:7px 8px;cursor:pointer;white-space:nowrap}
 table.mi td{padding:6px 8px;border-top:1px solid #eef1f6;white-space:nowrap}
 table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
-table.mi tr.noted td.p{background:#d9d2e9}
-.p.under{color:#b42318;font-weight:700}.p.over{color:#067647;font-weight:700}
+table.mi td.nt{white-space:normal;min-width:260px}
+table.mi td.nt .auto{display:block;color:#5b6b7f;font-size:11.5px}
+table.mi td.nt textarea{width:100%;min-width:240px;border:1px solid transparent;background:transparent;font:inherit;resize:vertical;padding:3px 4px;border-radius:4px}
+table.mi td.nt textarea:hover,table.mi td.nt textarea:focus{border-color:#c5cfdc;background:#fff}
+table.mi td.nt textarea.saved{border-color:#79c99a}
+.p.under{color:#4285F4;font-weight:700}.p.mid{color:#9900FF;font-weight:700}.p.over{color:#EA4335;font-weight:700}
+.mi-stats{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+.mi-stat{border:1px solid #dde3ec;border-radius:8px;padding:8px 14px;min-width:110px;background:#fff}
+.mi-stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.mi-stat span{font-size:11.5px;color:#5b6b7f;font-weight:600}
+.mi-stat[data-flag]{cursor:pointer}.mi-stat.on{border-color:#123a63;box-shadow:inset 0 0 0 1px #123a63}
+.mi-stat.under b{color:#4285F4}.mi-stat.mid b{color:#9900FF}.mi-stat.over b{color:#EA4335}
 </style>
 
 <div class="mi-bar">
   <div class="mi-tabs">
-    <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), ad=tab) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
-    <a href="{{ url_for('monthly_page', month=this.strftime('%Y-%m'), ad=tab) }}" class="{{ 'on' if month == this }}">This month to date ({{ this.strftime('%b') }})</a>
+    <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
+    <a href="{{ url_for('monthly_page', month=this.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == this }}">This month to date ({{ this.strftime('%b') }})</a>
   </div>
   <form method="get">
-    <input type="hidden" name="ad" value="{{ tab }}">
+    {% if buyer %}<input type="hidden" name="buyer" value="{{ buyer }}">{% endif %}
     <select name="month" onchange="if(this.value)this.form.submit()">
       <option value="">Previous months</option>
       {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
     </select>
   </form>
   {% if not building %}
+  <form method="get">
+    <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
+    <select name="buyer" onchange="this.form.submit()">
+      <option value="">All buyers</option>
+      {% for b in buyers %}<option value="{{ b }}" {% if b == buyer %}selected{% endif %}>{{ b }}</option>{% endfor %}
+    </select>
+  </form>
   <input id="mi-q" type="search" placeholder="Filter client, partner, buyer" style="min-width:240px">
   <span id="mi-count" class="crumbs">{{ rows|length }} rows</span>
+  <a class="btn" style="margin-left:auto" href="{{ url_for('export_monthly_impressions', month=month.strftime('%Y-%m'), buyer=buyer or None) }}">Download .xlsx</a>
   {% endif %}
 </div>
 
@@ -43,13 +58,18 @@ table.mi tr.noted td.p{background:#d9d2e9}
 <p>Building {{ month.strftime('%B %Y') }}…</p>
 <meta http-equiv="refresh" content="10">
 {% else %}
-<div class="mi-tabs">
-  {% for t in tabs %}<a href="{{ url_for('monthly_page', month=month.strftime('%Y-%m'), ad=t) }}" class="{{ 'on' if t == tab }}">{{ t }}</a>{% endfor %}
+<div class="mi-stats">
+  <div class="mi-stat"><b>{{ '{:,}'.format(stats.orders) }}</b><span>Orders</span></div>
+  <div class="mi-stat"><b>{{ '{:,}'.format(stats.lines) }}</b><span>Lines</span></div>
+  <div class="mi-stat under" data-flag="under"><b>{{ stats.under }}</b><span>Under pace</span></div>
+  <div class="mi-stat mid" data-flag="mid"><b>{{ stats.mid }}</b><span>Mid-month</span></div>
+  <div class="mi-stat over" data-flag="over"><b>{{ stats.over }}</b><span>Over pace</span></div>
+  <div class="mi-stat" data-flag="ok"><b>{{ stats.ok }}</b><span>On pace</span></div>
 </div>
-<div class="mi-wrap" style="margin-top:10px">
+<div class="mi-wrap">
 <table class="mi" id="mi">
   <thead><tr>
-    <th>Partner</th><th>Client</th><th>Trainer</th><th>Buyer</th><th>AE</th>
+    <th>Partner</th><th>Client</th><th>Products</th><th>Trainer</th><th>Buyer</th>
     <th>RZ Order ID</th><th>adtini Order ID</th><th>Start</th><th>End</th>
     <th>Total Goal</th><th>Monthly Goal</th><th class="muted">Prorated Goal</th>{% if mtd %}<th>On Pace</th>{% endif %}<th>Monthly Serve</th><th>Pacing</th><th>Notes</th>
   </tr></thead>
@@ -57,7 +77,9 @@ table.mi tr.noted td.p{background:#d9d2e9}
   {% for r in rows %}
     {% set money = r.is_money %}
     <tr class="{{ 'noted' if r.note }}">
-      <td>{{ r.partner }}</td><td>{{ r.client }}</td><td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}{% if r.paid_media %} <span class="pill">PMB</span>{% endif %}</td><td>{{ r.ae or '' }}</td>
+      <td>{{ r.partner }}</td><td>{{ r.client }}</td>
+      <td class="pp" data-v="{{ r.products|join(' ') }}">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pill-prod" style="background:{{ p.hex }};color:{{ p.text_hex }}" title="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" title="{{ name }}">{{ name }}</span>{% endif %} {% endfor %}</td>
+      <td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}</td>
       <td>{{ r.rz_ids or '' }}</td><td>{{ r.adtini_ids or '' }}</td>
       <td data-v="{{ r.start.isoformat() if r.start else '' }}">{{ r.start.strftime('%-m/%-d/%y') if r.start else '' }}</td>
       <td data-v="{{ r.end.isoformat() if r.end else '' }}">{{ r.end.strftime('%-m/%-d/%y') if r.end else '' }}</td>
@@ -65,8 +87,9 @@ table.mi tr.noted td.p{background:#d9d2e9}
       <td class="n" data-v="{{ v }}">{{ ('${:,.2f}' if money else '{:,.0f}').format(v or 0) }}</td>
       {% endfor %}
       {% set p = r.pacing %}
-      <td class="n p {{ 'under' if p is not none and p > 0.1 else ('over' if p is not none and p < -0.1 else '') }}" data-v="{{ p if p is not none else '' }}">{{ '{:.2%}'.format(p) if p is not none else '' }}</td>
-      <td>{{ r.note or '' }}</td>
+      <td class="n p {{ r.flag }}" data-flag="{{ r.flag or 'ok' }}" data-v="{{ p if p is not none else '' }}">{{ '{:.2%}'.format(p) if p is not none else '' }}</td>
+      {% set k = row_key(r) %}
+      <td class="nt">{% if r.note %}<span class="auto">{{ r.note }}</span>{% endif %}<textarea rows="1" data-k="{{ k }}" placeholder="Add note">{{ notes.get(k, '') }}</textarea></td>
     </tr>
   {% endfor %}
   </tbody>
@@ -76,10 +99,28 @@ table.mi tr.noted td.p{background:#d9d2e9}
 (function(){
   var t=document.getElementById('mi'), q=document.getElementById('mi-q'), c=document.getElementById('mi-count');
   var body=t.tBodies[0];
-  q.addEventListener('input',function(){
+  body.addEventListener('change',function(e){
+    var a=e.target; if(a.tagName!=='TEXTAREA')return;
+    a.classList.remove('saved');
+    fetch('{{ url_for('monthly_note') }}',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({month:'{{ month.strftime('%Y-%m') }}',key:a.dataset.k,body:a.value})})
+      .then(function(r){if(r.ok){a.classList.add('saved');setTimeout(function(){a.classList.remove('saved')},1500);}else{a.style.borderColor='#b42318';}});
+  });
+  var flag='';
+  function apply(){
     var s=q.value.toLowerCase(), n=0;
-    for(var r of body.rows){var ok=!s||r.textContent.toLowerCase().indexOf(s)>-1; r.style.display=ok?'':'none'; if(ok)n++;}
+    for(var r of body.rows){var ta=r.querySelector('textarea'); var pc=r.querySelector('td.p');
+      var ok=(!s||(r.textContent+' '+(ta?ta.value:'')).toLowerCase().indexOf(s)>-1)&&(!flag||(pc&&pc.dataset.flag===flag));
+      r.style.display=ok?'':'none'; if(ok)n++;}
     c.textContent=n+' rows';
+  }
+  q.addEventListener('input',apply);
+  document.querySelectorAll('.mi-stat[data-flag]').forEach(function(b){
+    b.addEventListener('click',function(){
+      flag=flag===b.dataset.flag?'':b.dataset.flag;
+      document.querySelectorAll('.mi-stat').forEach(function(x){x.classList.toggle('on',x===b&&!!flag);});
+      apply();
+    });
   });
   t.tHead.rows[0].querySelectorAll('th').forEach(function(th,i){
     var asc=true;

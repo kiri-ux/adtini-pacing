@@ -147,7 +147,7 @@ def test_zero_serve_debug(session):
     assert d["count"] == 1 and d["lines"][0]["order_rows_ever"] == 1
 
 
-def test_ids_only_for_migrated_orders(session):
+def test_rz_ids_on_every_row_adtini_only_when_migrated(session):
     from models import AdtiniOrder
 
     for name, oid in (("Moved Co", "500"), ("Stayed Co", "600")):
@@ -160,7 +160,8 @@ def test_ids_only_for_migrated_orders(session):
     session.flush()
     rows = {r.client: r for r in monthly.report(session, NOV)}
     assert rows["Moved Co"].rz_ids == "500" and rows["Moved Co"].adtini_ids == "A777"
-    assert rows["Stayed Co"].rz_ids is None and rows["Stayed Co"].adtini_ids is None
+    assert rows["Stayed Co"].rz_ids == "600" and rows["Stayed Co"].adtini_ids is None
+    assert rows["Stayed Co"].products == ["Display Ads"]
     book = monthly.workbook(list(rows.values()))
     head = [c.value for c in book["MASTER"][1]]
     assert head[5:7] == ["RZ Order ID", "adtini Order ID"]
@@ -386,3 +387,47 @@ def test_prebuild_stores_last_and_this_month(session, monkeypatch):
     assert done == [NOV, dt.date(2026, 12, 1)]
     assert monthly.load_stored(session, NOV)[1] == "abc1234"
     assert monthly.load_stored(session, dt.date(2026, 12, 1)) is not None
+
+
+def test_typed_notes_save_and_go_in_the_download(session, monkeypatch):
+    monkeypatch.setattr(monthly, "_trainers", lambda: {})
+    client = Client(name="Lowden Jewelers", market="Woof Boom Muncie, IN")
+    session.add(client)
+    session.flush()
+    _order(session, client, "100", start=dt.date(2026, 11, 10), end=dt.date(2026, 12, 31),
+           monthly_impr=30_000, total_impr=60_000, served_per_day=500, days=nov_days(10),
+           ae="Pat Jones")
+    rows = monthly.report(session, NOV)
+    key = monthly.row_key(rows[0])
+    monthly.save_note(session, NOV, key, "client paused 11/20")
+    session.flush()
+    notes = monthly.load_notes(session, NOV)
+    assert notes == {key: "client paused 11/20"}
+    ws = monthly.workbook(rows, notes)["MASTER"]
+    assert ws.cell(2, 5).value == "Pat Jones"  # AE stays in the download
+    assert ws.cell(2, 14).value == "Launched mid-month; client paused 11/20"
+    monthly.save_note(session, NOV, key, "  ")
+    session.flush()
+    assert monthly.load_notes(session, NOV) == {}
+
+
+def test_page_note_route_and_buyer_filter(site):  # noqa: F811
+    app_module, _ = site
+    c = app_module.app.test_client()
+    assert c.post("/monthly/note", json={"month": "2026-11", "key": "a|b|c||", "body": "hi"}).status_code == 200
+    assert c.post("/monthly/note", json={"month": "bad", "key": "x"}).status_code == 400
+    r = c.get("/export/monthly-impressions.xlsx?month=2026-11&buyer=Nobody")
+    assert r.status_code == 200 and "Nobody" in r.headers["Content-Disposition"]
+
+
+def test_pacing_flags_follow_laura_colors():
+    row = monthly.ReportRow(partner="p", client="c", buyer="b", is_money=False,
+                            monthly_goal=1000)
+    row.monthly_serve = 800
+    assert row.flag == "under"
+    row.note = "Launched mid-month"
+    assert row.flag == "mid"
+    row.note, row.monthly_serve = None, 1400
+    assert row.flag == ""          # 40% over stays black, like Laura's
+    row.monthly_serve = 1600
+    assert row.flag == "over"

@@ -35,6 +35,10 @@ HEADERS = [
 ]
 NAVY = "FF123A63"
 PURPLE = PatternFill("solid", fgColor="FFD9D2E9")
+# Pacing ink, Laura's colors: purple mid-month, blue under, red over.
+FLAG_INK = {"mid": "FF9900FF", "under": "FF4285F4", "over": "FFEA4335"}
+UNDER_AT = 0.10   # more than 10% behind
+OVER_AT = -0.50   # more than 50% ahead (Laura leaves smaller overserves black)
 HEAD = Font(bold=True, color="FFFFFFFF", size=10)
 HEAD_FILL = PatternFill("solid", fgColor=NAVY)
 COUNT = "#,##0"
@@ -96,6 +100,10 @@ class ReportRow:
     note: str | None = None
     # PPC, PMax, LinkedIn, YouTube: the paid media buyer's own row (kiri 12/15).
     paid_media: bool = False
+    # Every RZ order on the row, and its products in order (page pills).
+    orders: set[str] = field(default_factory=set)
+    products: list[str] = field(default_factory=list)
+    lines: int = 0
 
     @property
     def ae(self) -> str | None:
@@ -103,7 +111,7 @@ class ReportRow:
 
     @property
     def rz_ids(self) -> str | None:
-        return ", ".join(sorted({rz for rz, _ in self.migrated})) or None
+        return ", ".join(sorted(self.orders | {rz for rz, _ in self.migrated})) or None
 
     @property
     def adtini_ids(self) -> str | None:
@@ -115,6 +123,20 @@ class ReportRow:
         if not goal:
             return None
         return 1 - self.monthly_serve / goal
+
+    @property
+    def flag(self) -> str:
+        """mid | under | over | '' : the pacing color."""
+        p = self.pacing
+        if p is None:
+            return ""
+        if self.note and p >= UNDER_AT:
+            return "mid"
+        if p > UNDER_AT:
+            return "under"
+        if p < OVER_AT:
+            return "over"
+        return ""
 
 
 def _first_name(name: str | None) -> str:
@@ -164,12 +186,12 @@ def report(session, month: dt.date) -> list[ReportRow]:
             if not products.is_paced(li.product) or not counts_for_month(li.status):
                 continue
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
-            found.append((order, team, row, is_paid_media(li.product)))
+            found.append((order, team, row, is_paid_media(li.product), li.product))
     rows = build(found, month, migrated, mtd=as_of < last)
     shown = {
         line.line_item_id: (_key(order.client.market or ""), _key(order.client.name), paid,
                             line.is_money)
-        for order, _, line, paid in found if _in_month(line, first, last)
+        for order, _, line, paid, *_ in found if _in_month(line, first, last)
     }
     add_unmatched_serve(session, rows, orders, items, first, as_of, shown)
     rows.sort(key=_worst_first)
@@ -340,6 +362,7 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
     for entry in found:
         order, team, line = entry[:3]
         paid = bool(entry[3]) if len(entry) > 3 else False
+        product = entry[4] if len(entry) > 4 else None
         if not _in_month(line, first, last):
             continue
         partner = order.client.market or ""
@@ -356,6 +379,11 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
                 paid_media=paid,
             )
         rz_id = order.external_order_id or ""
+        if rz_id:
+            row.orders.add(rz_id)
+        row.lines += 1
+        if product and product not in row.products:
+            row.products.append(product)
         if migrated and rz_id in migrated:
             row.migrated.add((rz_id, migrated[rz_id]))
         if getattr(order, "ae", None):
@@ -387,7 +415,36 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
     return out
 
 
-def _sheet(ws, rows: list[ReportRow]) -> None:
+def row_key(row: ReportRow) -> str:
+    """Stable id of a report row within a month, for typed notes."""
+    return "|".join([row.partner or "", row.client or "", row.buyer or "",
+                     "pmb" if row.paid_media else "", "$" if row.is_money else ""])
+
+
+def load_notes(session, month: dt.date) -> dict[str, str]:
+    from models import MonthlyNote
+    return {n.row_key: n.body for n in session.query(MonthlyNote).filter_by(month=month)}
+
+
+def save_note(session, month: dt.date, key: str, body: str) -> None:
+    from models import MonthlyNote
+    hit = session.get(MonthlyNote, (month, key))
+    body = (body or "").strip()
+    if not body:
+        if hit is not None:
+            session.delete(hit)
+        return
+    hit = hit or MonthlyNote(month=month, row_key=key)
+    hit.body, hit.updated_at = body, dt.datetime.utcnow()
+    session.add(hit)
+
+
+def _notes_text(row: ReportRow, notes: dict[str, str] | None) -> str | None:
+    typed = (notes or {}).get(row_key(row))
+    return "; ".join(x for x in (row.note, typed) if x) or None
+
+
+def _sheet(ws, rows: list[ReportRow], notes: dict[str, str] | None = None) -> None:
     ws.append(HEADERS)
     for cell in ws[1]:
         cell.font, cell.fill = HEAD, HEAD_FILL
@@ -396,7 +453,7 @@ def _sheet(ws, rows: list[ReportRow]) -> None:
             row.partner, row.client, row.trainer, row.buyer, row.ae,
             row.rz_ids, row.adtini_ids, row.start,
             row.end, row.total_goal, row.monthly_goal, row.monthly_serve,
-            row.pacing, row.note,
+            row.pacing, _notes_text(row, notes),
         ])
         n = ws.max_row
         fmt = MONEY if row.is_money else COUNT
@@ -405,8 +462,8 @@ def _sheet(ws, rows: list[ReportRow]) -> None:
         for col in (8, 9):
             ws.cell(n, col).number_format = DATE
         ws.cell(n, 13).number_format = PCT
-        if row.note:
-            ws.cell(n, 13).fill = PURPLE
+        if row.flag:
+            ws.cell(n, 13).font = Font(color=FLAG_INK[row.flag], bold=True)
     widths = [28, 34, 16, 12, 22, 12, 14, 11, 11, 13, 13, 13, 9, 40]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
@@ -414,17 +471,17 @@ def _sheet(ws, rows: list[ReportRow]) -> None:
     ws.auto_filter.ref = ws.dimensions
 
 
-def workbook(rows: list[ReportRow]) -> Workbook:
+def workbook(rows: list[ReportRow], notes: dict[str, str] | None = None) -> Workbook:
     book = Workbook()
     master = book.active
     master.title = "MASTER"
-    _sheet(master, rows)
+    _sheet(master, rows, notes)
     trainers = sorted({r.trainer for r in rows if r.trainer})
     for trainer in trainers:
-        _sheet(book.create_sheet(trainer[:31]), [r for r in rows if r.trainer == trainer])
+        _sheet(book.create_sheet(trainer[:31]), [r for r in rows if r.trainer == trainer], notes)
     missing = [r for r in rows if not r.trainer]
     if missing:
-        _sheet(book.create_sheet("No Trainer"), missing)
+        _sheet(book.create_sheet("No Trainer"), missing, notes)
     return book
 
 
@@ -491,6 +548,7 @@ def rows_to_json(rows: list[ReportRow]) -> str:
         d = asdict(row)
         d["aes"] = sorted(row.aes)
         d["migrated"] = sorted(list(p) for p in row.migrated)
+        d["orders"] = sorted(row.orders)
         d["start"] = row.start.isoformat() if row.start else None
         d["end"] = row.end.isoformat() if row.end else None
         out.append(d)
@@ -507,6 +565,7 @@ def rows_from_json(text: str) -> list[ReportRow]:
         d = {k: v for k, v in d.items() if k in names}
         d["aes"] = set(d.get("aes") or [])
         d["migrated"] = {tuple(p) for p in d.get("migrated") or []}
+        d["orders"] = set(d.get("orders") or [])
         for k in ("start", "end"):
             d[k] = dt.date.fromisoformat(d[k]) if d.get(k) else None
         out.append(ReportRow(**d))
