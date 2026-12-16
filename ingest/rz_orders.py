@@ -305,6 +305,11 @@ def _one_month_flight(row: dict) -> None:
     start, end = row.get("start_date"), row.get("end_date")
     if not start or not end or (end - start).days <= 31:
         return
+    # A one-month flight stretched over two calendar months (Triple B Farms
+    # 138277, 11/1-12/18) is a real flight, not a monthly renewal: keep its
+    # RZ dates (kiri 12/16), or it drops out of the month it started in.
+    if (end.year * 12 + end.month) - (start.year * 12 + start.month) <= 1:
+        return
     pairs = [(row.get("monthly_impressions"), row.get("total_impressions"))]
     pairs += [(row.get(k), row.get("total_" + k[len("monthly_"):]))
               for k in list(row) if k.startswith("monthly_") and k.endswith("_spend")]

@@ -432,3 +432,17 @@ def test_pacing_flags_follow_laura_colors():
     assert row.flag == "mid"
     import products
     assert products.lookup("Amazon Premium CTV + Video Ads").abbreviation == "AV"
+
+
+def test_cancelled_line_counts_in_a_month_it_ran(session):
+    for name, oid, days in (("Ran Co", "801", nov_days(1, 10)), ("Never Co", "802", [])):
+        c = Client(name=name, market="LMSD")
+        session.add(c)
+        session.flush()
+        o = _order(session, c, oid, start=dt.date(2026, 11, 1), end=dt.date(2026, 11, 30),
+                   monthly_impr=30_000, total_impr=30_000, served_per_day=1000, days=days)
+        o.line_items[0].status = "Cancelled"
+    session.flush()
+    rows = {r.client: r for r in monthly.report(session, NOV)}
+    assert "Never Co" not in rows
+    assert rows["Ran Co"].monthly_serve == 10_000

@@ -278,3 +278,17 @@ def test_restricted_category_from_rz():
     assert r.restricted({"native_restricted_question": "27428"}) == "yes"
     assert r.restricted({"display_restricted_question": "0"}) == "no"
     assert r.restricted({}) == "no"
+
+
+def test_one_month_flight_over_two_months_keeps_its_rz_dates():
+    """Triple B Farms 138277: one month sold, 11/1-12/18. Moving its start to
+    12/1 dropped it from November's report (kiri 12/16)."""
+    order = {
+        "id": "56702", "client_id": ["9", "Triple B Farms"], "lineItems": [{
+            "id": "138277", "product_name": "Amazon Premium CTV + Video Ads",
+            "start_date": "2026-11-01", "end_date": "2026-12-18",
+            "mon_impr": "80645", "total_impr": "80645",
+        }],
+    }
+    row = rz_orders.rows_for(order)[0]
+    assert (row["start_date"], row["end_date"]) == (dt.date(2026, 11, 1), dt.date(2026, 12, 18))
