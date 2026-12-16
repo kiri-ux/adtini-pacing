@@ -447,7 +447,7 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
     out = []
     for o in orders:
         for li in o.line_items:
-            why = None
+            why = path = None
             if not o.active:
                 why = "order not active"
             elif (o.order_type or "").strip().lower() != PACEABLE_ORDER_TYPE:
@@ -463,8 +463,12 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
             row = None
             if why is None:
                 try:
-                    tot, _ = views._totals_by_line_item(session, [li], as_of)
-                    row = compute_row(li, o, [], as_of, totals=tot.get(li.id))
+                    tot, spilled = views._totals_by_line_item(session, [li], as_of)
+                    days = (views._daily_by_line_item(session, spilled).get(li.id, [])
+                            if spilled else [])
+                    row = compute_row(li, o, days, as_of, totals=tot.get(li.id))
+                    path = (f"spilled, {len(days)} days, first {days[0].date if days else None}"
+                            if spilled else ("totals" if li.id in tot else "no delivery"))
                 except Exception as exc:  # noqa: BLE001
                     why = f"pacing error {exc}"
             if why is None and not _in_month(row, first, last):
@@ -486,7 +490,11 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
             if row is not None:
                 month_serve = round(_calendar(row, "month_to_date"))
             out.append({
-                "served_in_month": served, "report_serve": month_serve,
+                "served_in_month": served, "report_serve": month_serve, "path": path,
+                "engine": None if row is None else {
+                    "start": str(row.start_date), "end": str(row.end_date),
+                    "month_goal": row.month_goal, "single": row.single_month,
+                    "type": row.pacing_type, "to_date": row.to_date},
                 "client": o.client.name, "order": o.external_order_id, "order_status": o.status,
                 "order_type": o.order_type, "line": li.external_id, "product": li.product,
                 "line_status": li.status, "start": str(li.start_date), "end": str(li.end_date),
