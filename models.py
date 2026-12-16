@@ -654,3 +654,13 @@ class MonthlyReport(Base):
     build: Mapped[str] = mapped_column(String(64))
     built_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow)
     rows: Mapped[str] = mapped_column(Text)
+
+
+class MonthlyNote(Base):
+    """A note typed on a Monthly Impressions row, kept per month and row."""
+
+    __tablename__ = "monthly_notes"
+    month: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    row_key: Mapped[str] = mapped_column(String(400), primary_key=True)
+    body: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow)
