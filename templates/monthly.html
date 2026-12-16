@@ -14,8 +14,8 @@ table.mi th{position:sticky;top:0;background:#123a63;color:#fff;text-align:left;
 table.mi td{padding:3px 6px;border-top:1px solid #eef1f6;white-space:nowrap;width:1%}
 table.mi td.pp .pill-prod{margin-right:2px;padding:2px 6px}
 table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
-table.mi td.nt{white-space:normal;width:200px}
-table.mi td.nt .nr{display:flex;align-items:flex-start;gap:2px;width:190px}
+table.mi td.nt{white-space:normal;width:150px}
+table.mi td.nt .nr{display:flex;align-items:flex-start;gap:2px;width:140px}
 table.mi td.nt .nb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.mi td.nt.open .nb{white-space:normal}
 table.mi td.nt.edit .nr{display:none}
@@ -32,7 +32,9 @@ table.mi td.nt.edit textarea{display:block}
 table.mi td.nt.edit .pen{display:none}
 table.mi td.nt .txt.saved{background:#e6f6ec}
 table.mi td.ids{white-space:normal;min-width:44px}
-table.mi td.wr{white-space:normal;min-width:120px;max-width:220px}
+table.mi .oid{display:block;position:relative;width:max-content;cursor:default}
+table.mi .oid.ad{color:#7a3fd1;font-weight:600}
+table.mi td.wr{white-space:normal;min-width:180px;max-width:280px}
 .p.off{color:#4285F4;font-weight:700}.p.mid{color:#9900FF;font-weight:700}.p.far{color:#EA4335;font-weight:700}
 .mi-stats{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
 .mi-stat{border:1px solid #dde3ec;border-radius:8px;padding:8px 14px;min-width:110px;background:#fff}
@@ -85,7 +87,7 @@ table.mi td.wr{white-space:normal;min-width:120px;max-width:220px}
 <table class="mi" id="mi">
   <thead><tr>
     <th>Partner</th><th>Client</th><th>Products</th><th>Trainer</th><th>Buyer</th>
-    <th>RZ Order ID</th><th>adtini Order ID</th><th>Start</th><th>End</th>
+    <th>Order ID</th><th>Start</th><th>End</th>
     <th>Total Goal</th><th>Monthly Goal</th><th class="muted">Prorated Goal</th>{% if mtd %}<th>On Pace</th>{% endif %}<th>Monthly Serve</th><th>Pacing</th><th>Notes</th>
   </tr></thead>
   <tbody>
@@ -95,7 +97,7 @@ table.mi td.wr{white-space:normal;min-width:120px;max-width:220px}
       <td class="wr">{{ r.partner }}</td><td class="wr">{{ r.client }}</td>
       <td class="pp" data-v="{{ r.products|join(' ') }}">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pill-prod" style="background:{{ p.hex }};color:{{ p.text_hex }}" title="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" title="{{ name }}">{{ name }}</span>{% endif %} {% endfor %}</td>
       <td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}</td>
-      <td class="ids">{{ r.rz_ids or '' }}</td><td class="ids">{{ r.adtini_ids or '' }}</td>
+      <td class="ids">{% for i in (r.rz_ids or '').split(', ') if i %}<span class="oid" data-tip="Reporting Zone">{{ i }}</span>{% endfor %}{% for i in (r.adtini_ids or '').split(', ') if i %}<span class="oid ad" data-tip="adtini">{{ i }}</span>{% endfor %}</td>
       <td data-v="{{ r.start.isoformat() if r.start else '' }}">{{ r.start.strftime('%-m/%-d/%y') if r.start else '' }}</td>
       <td data-v="{{ r.end.isoformat() if r.end else '' }}">{{ r.end.strftime('%-m/%-d/%y') if r.end else '' }}</td>
       {% for v in ((r.total_goal, r.monthly_goal, r.prorated_goal, r.on_pace, r.monthly_serve) if mtd else (r.total_goal, r.monthly_goal, r.prorated_goal, r.monthly_serve)) %}
