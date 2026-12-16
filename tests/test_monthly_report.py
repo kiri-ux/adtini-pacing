@@ -366,7 +366,8 @@ def test_stored_copy_round_trips(session, monkeypatch):
     assert monthly.load_stored(session, NOV) is None
     monthly.store(session, NOV, rows, "stamp1", "abc1234")
     session.flush()
-    stamp, build, back = monthly.load_stored(session, NOV)
+    stamp, build, back, frozen = monthly.load_stored(session, NOV)
+    assert not frozen
     assert (stamp, build) == ("stamp1", "abc1234")
     assert back == rows
     monthly.store(session, NOV, rows, "stamp2", "abc1234")  # overwrite, no dup row
@@ -443,3 +444,22 @@ def test_why_missing_names_the_filter(session):
     session.flush()
     out = monthly.why_missing(session, NOV, "cardinal")
     assert out[0]["dropped"].startswith("line status")
+
+
+def test_closed_month_locks_on_the_2nd(session, monkeypatch):
+    from contextlib import contextmanager
+    monkeypatch.setattr(monthly, "_trainers", lambda: {})
+
+    @contextmanager
+    def scope():
+        yield session
+        session.flush()
+
+    monthly.prebuild(scope, "b1", today=dt.date(2026, 12, 1))
+    assert not monthly.load_stored(session, NOV)[3]
+    monthly.prebuild(scope, "b1", today=dt.date(2026, 12, 2))
+    assert monthly.load_stored(session, NOV)[3]
+    done = monthly.prebuild(scope, "b2", today=dt.date(2026, 12, 3))
+    assert done == [dt.date(2026, 12, 1)]              # Nov skipped
+    monthly.store(session, NOV, [], "x", "b3")          # can't overwrite
+    assert monthly.load_stored(session, NOV)[1] == "b1"

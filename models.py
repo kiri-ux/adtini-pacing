@@ -654,6 +654,9 @@ class MonthlyReport(Base):
     build: Mapped[str] = mapped_column(String(64))
     built_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow)
     rows: Mapped[str] = mapped_column(Text)
+    # A closed month locks on the 2nd of the next month: later RZ edits
+    # (re-dated or cancelled lines) can't change it (kiri 12/16).
+    frozen: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class MonthlyNote(Base):

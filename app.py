@@ -2163,8 +2163,8 @@ def _monthly_rows(month, wait=False):
     with session_scope() as db:
         stored = monthly.load_stored(db, month)
     if stored is not None:
-        stamp, build, rows = stored
-        if (month, stamp, build) == key:
+        stamp, build, rows, frozen = stored
+        if frozen or (month, stamp, build) == key:
             _MONTHLY_CACHE[month] = (key, rows)
         else:
             _start_monthly_build(key)

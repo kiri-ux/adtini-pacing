@@ -634,23 +634,30 @@ def data_stamp(session) -> str:
     return str(session.query(func.max(IngestedFile.ingested_at)).scalar() or "")
 
 
+FREEZE_DAY = 2  # last month locks once this day of the new month is built
+
+
 def load_stored(session, month: dt.date):
-    """(data_stamp, build, rows) as last stored for the month, else None."""
+    """(data_stamp, build, rows, frozen) as last stored for the month, else None."""
     from models import MonthlyReport
 
     hit = session.get(MonthlyReport, month)
     if hit is None:
         return None
     try:
-        return hit.data_stamp, hit.build, rows_from_json(hit.rows)
+        return hit.data_stamp, hit.build, rows_from_json(hit.rows), bool(hit.frozen)
     except Exception:  # an older shape: rebuild instead of breaking the page
         return None
 
 
-def store(session, month: dt.date, rows: list[ReportRow], stamp: str, build: str) -> None:
+def store(session, month: dt.date, rows: list[ReportRow], stamp: str, build: str,
+          freeze: bool = False) -> None:
     from models import MonthlyReport
 
     hit = session.get(MonthlyReport, month) or MonthlyReport(month=month)
+    if hit.frozen:
+        return  # a closed month never changes
+    hit.frozen = freeze
     hit.data_stamp, hit.build = stamp, build or ""
     hit.built_at = dt.datetime.utcnow()
     hit.rows = rows_to_json(rows)
@@ -661,12 +668,18 @@ def prebuild(session_scope, build: str, log=None, today: dt.date | None = None) 
     """Build and store last month and this month to date (the nightly sweep)."""
     today = today or dt.date.today()
     done = []
-    for month in (last_month(today), today.replace(day=1)):
+    previous = last_month(today)
+    for month in (previous, today.replace(day=1)):
         with session_scope() as session:
+            stored = load_stored(session, month)
+            if stored is not None and stored[3]:
+                continue  # locked
             stamp = data_stamp(session)
             rows = report(session, month)
-            store(session, month, rows, stamp, build)
+            freeze = month == previous and today.day >= FREEZE_DAY
+            store(session, month, rows, stamp, build, freeze=freeze)
         done.append(month)
         if log:
-            log.info("monthly report: %s stored (%d rows)", month, len(rows))
+            log.info("monthly report: %s stored (%d rows)%s", month, len(rows),
+                     " and locked" if freeze else "")
     return done
