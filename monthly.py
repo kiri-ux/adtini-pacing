@@ -187,9 +187,14 @@ def report(session, month: dt.date) -> list[ReportRow]:
             continue
         team = team_sheet.team_for(order.client.market, order.buyer, known)
         for li in order.line_items:
-            if not products.is_paced(li.product) or not counts_for_month(li.status):
+            cancelled = "cancel" in (li.status or "").lower()
+            if not products.is_paced(li.product) or (
+                    not cancelled and not counts_for_month(li.status)):
                 continue
             row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
+            # Cancelled lines count in a month they ran in (kiri 12/16).
+            if cancelled and not _calendar(row, "month_to_date"):
+                continue
             found.append((order, team, row, is_paid_media(li.product), li.product))
     rows = build(found, month, migrated, mtd=as_of < last)
     shown = {
