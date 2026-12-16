@@ -354,6 +354,29 @@ def test_shown_line_serve_filed_under_another_client_moves(session):
     assert rows == {"Colonial Cup Inside": 0, "Colonial Cup Outside": 200}
 
 
+def test_serve_stays_when_the_named_client_has_no_row(session):
+    """Chappellete Winery 12/16: RZ files the serve under "Chappellet
+    Winery", a twin client whose order has no lines in the month. Moving it
+    there dropped it from the report (0 vs Laura's 225k)."""
+    ours = Client(name="Chappellete Winery", market="Lotus")
+    twin = Client(name="Chappellet Winery", market="Lotus")
+    session.add_all([ours, twin])
+    session.flush()
+    _order(session, ours, "55925", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    _order(session, twin, "", start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
+           monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    twin_line = session.query(LineItem).join(Order).filter(Order.client_id == twin.id).one()
+    twin_line.start_date, twin_line.end_date = dt.date(2026, 1, 1), dt.date(2026, 1, 31)
+    our_line = session.query(LineItem).join(Order).filter(Order.client_id == ours.id).one()
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="55925", line_id=our_line.external_id,
+               client="Chappellet Winery", imps=10.0)
+    session.flush()
+    rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
+    assert rows == {"Chappellete Winery": 100}
+
+
 def test_stored_copy_round_trips(session, monkeypatch):
     monkeypatch.setattr(monthly, "_trainers", lambda: {})
     client = Client(name="Lowden Jewelers", market="Woof Boom Muncie, IN")

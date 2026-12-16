@@ -249,6 +249,13 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
                   DailyDelivery.client_name, DailyDelivery.campaign_name,
                   DailyDelivery.order_level_name)
     )
+    best: dict[tuple, ReportRow] = {}
+    for row in rows:
+        if row.is_money:
+            continue
+        key = (_key(row.partner), _key(row.client), row.paid_media)
+        if key not in best or row.monthly_goal > best[key].monthly_goal:
+            best[key] = row
     extra: dict[tuple, float] = {}
 
     def add(key, imps):
@@ -273,8 +280,13 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
             if test:
                 add((market, client, paid), -float(imps))
             elif named is not None and _key(named.client.name) != client:
-                add((market, client, paid), -float(imps))
-                add((_key(named.client.market or ""), _key(named.client.name), paid), float(imps))
+                # Only to a client with a row this month: a twin order with
+                # no lines in the month (Chappellet vs Chappellete, 12/16)
+                # would swallow the serve.
+                dest = (_key(named.client.market or ""), _key(named.client.name), paid)
+                if dest in best:
+                    add((market, client, paid), -float(imps))
+                    add(dest, float(imps))
             continue
         if test or (src.startswith("google ads") and not youtube):
             continue
@@ -285,13 +297,6 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         add((_key(order.client.market or ""), _key(order.client.name), youtube), float(imps))
     if not extra:
         return
-    best: dict[tuple, ReportRow] = {}
-    for row in rows:
-        if row.is_money:
-            continue
-        key = (_key(row.partner), _key(row.client), row.paid_media)
-        if key not in best or row.monthly_goal > best[key].monthly_goal:
-            best[key] = row
     for key, imps in extra.items():
         row = best.get(key)
         if row is not None:
