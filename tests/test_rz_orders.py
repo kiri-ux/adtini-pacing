@@ -292,3 +292,19 @@ def test_one_month_flight_over_two_months_keeps_its_rz_dates():
     }
     row = rz_orders.rows_for(order)[0]
     assert (row["start_date"], row["end_date"]) == (dt.date(2026, 11, 1), dt.date(2026, 12, 18))
+
+
+def test_moved_line_keeps_rz_start_date():
+    """Dunham Columbia 137856: RZ 10/2-12/28, monthly = total. The sync
+    paces it as December's renewal, but keeps RZ's start for the monthly
+    report (kiri 12/16)."""
+    order = {
+        "id": "56569", "client_id": ["9", "Dunham - Columbia"], "lineItems": [{
+            "id": "137856", "product_name": "Meta Display & Video Ads",
+            "start_date": "2026-10-02", "end_date": "2026-12-28",
+            "mon_impr": "83333", "total_impr": "83333",
+        }],
+    }
+    row = rz_orders.rows_for(order)[0]
+    assert row["start_date"] == dt.date(2026, 12, 1)
+    assert row["rz_start_date"] == dt.date(2026, 10, 2)

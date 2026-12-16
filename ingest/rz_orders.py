@@ -360,6 +360,7 @@ def rows_for(order: dict, order_name: str | None = None) -> list[dict]:
                 found = number(value)
                 if found or f"{period}_{product}_spend" not in row:
                     row[f"{period}_{product}_spend"] = found
+        row["rz_start_date"] = row.get("start_date")
         _one_month_flight(row)
         if row["client_name"] and row["external_order_id"] and row["external_line_item_id"]:
             rows.append(row)

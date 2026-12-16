@@ -377,6 +377,22 @@ def test_serve_stays_when_the_named_client_has_no_row(session):
     assert rows == {"Chappellete Winery": 100}
 
 
+def test_line_the_sync_moved_counts_in_the_months_it_ran(session):
+    """Dunham Columbia 137856: RZ 10/2-12/28 with monthly = total, so the
+    sync starts it 12/1; Laura counts it in Nov at its full monthly goal."""
+    client = Client(name="Dunham - Columbia", market="X")
+    session.add(client)
+    session.flush()
+    order = _order(session, client, "56569", start=dt.date(2026, 10, 2), end=dt.date(2026, 12, 28),
+                   monthly_impr=83333, total_impr=83333, served_per_day=100.0, days=nov_days())
+    li = order.line_items[0]
+    li.start_date, li.rz_start_date = dt.date(2026, 12, 1), dt.date(2026, 10, 2)
+    session.flush()
+    rows = monthly.report(session, NOV)
+    assert [(r.client, r.monthly_goal, r.monthly_serve) for r in rows] == [
+        ("Dunham - Columbia", 83333, 3000)]
+
+
 def test_stored_copy_round_trips(session, monkeypatch):
     monkeypatch.setattr(monthly, "_trainers", lambda: {})
     client = Client(name="Lowden Jewelers", market="Woof Boom Muncie, IN")
