@@ -439,6 +439,23 @@ def test_event_pacing_without_a_platform_figure_uses_the_retail_multiple():
     assert row.to_date == 120.0
 
 
+def test_irregular_rate_card_clients_use_rzs_client_ad_cost_ratio():
+    """RZ's Client Ad Cost calc (kiri 12/16): Rich Crosby DDS 2x, Carilion
+    4.8x, everyone else 4x - even where the order's figures say otherwise."""
+    from models import Client
+    for name, ratio in (("Rich Crosby DDS", 2.0), ("Carilion Clinic Foundation", 4.8),
+                        ("Acme", 4.0)):
+        order = Order(id=204, client_id=1, name="PMax", pacing_type="event",
+                      start_date=dt.date(2026, 9, 1), end_date=dt.date(2026, 9, 30))
+        order.client = Client(name=name)
+        item = LineItem(id=204, order_id=204, name="PMax",
+                        client_monthly_budget=900.0, client_total_budget=900.0)
+        row = compute_row(item, order, [DailyPoint(date=dt.date(2026, 9, 1), cost=30.0)],
+                          dt.date(2026, 9, 1))
+        assert row.client_cost_ratio == ratio
+        assert row.to_date == 30.0 * ratio
+
+
 # --- the figures the pacing table reads ------------------------------------
 def test_the_table_separates_how_much_has_run_from_whether_it_is_on_pace():
     """A bar at 60% is early or late depending on the date, so the table

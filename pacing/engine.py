@@ -39,6 +39,30 @@ from pacing.calendar import (
 # they would be priced at anyway.
 DEFAULT_CLIENT_COST_RATIO = 4.0
 
+# Irregular PMax rate cards, copied from RZ's "Client Ad Cost" calculation
+# (Google Ads campaigns data view, 12/16; kiri: RZ is where these are kept
+# until adtini automates them). Client name -> client cost / platform cost.
+_IRREGULAR = {
+    2.0: ("Rich Crosby DDS", "La Serena at Hansen Park", "HAP", "Bovio Rubino",
+          "Vici Media Inc.", "Weisman Children's", "SkipScout", "Suave Mattress",
+          "On Our Own - Roanoke Valley", "CMOco", "First Up", "One Up Solutions",
+          "Progressive Environmental", "Bulldog Winch", "Express Sunrooms of Macon",
+          "FNB Bank"),
+    4.8: ("Carilion Clinic Foundation",),
+}
+
+
+def _client_key(name: str | None) -> str:
+    return "".join(ch for ch in (name or "").lower() if ch.isalnum())
+
+
+CLIENT_COST_RATIOS = {_client_key(n): r for r, names in _IRREGULAR.items() for n in names}
+
+
+def client_cost_ratio_for(client_name: str | None) -> float | None:
+    """The client's PMax rate card ratio when RZ lists it as irregular."""
+    return CLIENT_COST_RATIOS.get(_client_key(client_name))
+
 
 @dataclass
 class DailyPoint:
@@ -382,7 +406,11 @@ def compute_row(
         row.total_events = line_item.total_events or 0.0
         # The feed reports platform cost. What the client is charged is that
         # grossed up by the same ratio the order sold it at.
-        if line_item.google_total_spend and line_item.client_total_budget:
+        client = getattr(order, "client", None)
+        irregular = client_cost_ratio_for(getattr(client, "name", None))
+        if irregular:
+            row.client_cost_ratio = irregular
+        elif line_item.google_total_spend and line_item.client_total_budget:
             row.client_cost_ratio = (
                 line_item.client_total_budget / line_item.google_total_spend
             )
