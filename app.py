@@ -2214,6 +2214,24 @@ def monthly_page():
     )
 
 
+@app.route("/monthly/why")
+@login_required
+def monthly_why():
+    import monthly
+    month = monthly.last_month()
+    raw = (request.args.get("month") or "").strip()
+    if raw:
+        try:
+            month = dt.datetime.strptime(raw, "%Y-%m").date()
+        except ValueError:
+            abort(400)
+    q = (request.args.get("q") or "").strip()
+    if len(q) < 3:
+        abort(400)
+    with session_scope() as db:
+        return jsonify(monthly.why_missing(db, month, q))
+
+
 @app.route("/monthly/note", methods=["POST"])
 @login_required
 def monthly_note():

@@ -431,3 +431,15 @@ def test_pacing_flags_follow_laura_colors():
     assert row.flag == ""          # 40% over stays black, like Laura's
     row.monthly_serve = 1600
     assert row.flag == "over"
+
+
+def test_why_missing_names_the_filter(session):
+    client = Client(name="Cardinal Tree Farms", market="Curtis")
+    session.add(client)
+    session.flush()
+    order = _order(session, client, "700", start=dt.date(2026, 1, 1), end=dt.date(2026, 12, 31),
+                   monthly_impr=30_000, total_impr=360_000, served_per_day=0, days=[])
+    order.line_items[0].status = "Cancelled"
+    session.flush()
+    out = monthly.why_missing(session, NOV, "cardinal")
+    assert out[0]["dropped"].startswith("line status")
