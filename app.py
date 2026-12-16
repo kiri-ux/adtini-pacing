@@ -2229,6 +2229,8 @@ def monthly_why():
     if len(q) < 3:
         abort(400)
     with session_scope() as db:
+        if request.args.get("batch"):
+            return jsonify(monthly.why_batch(db, month, q))
         return jsonify(monthly.why_missing(db, month, q))
 
 

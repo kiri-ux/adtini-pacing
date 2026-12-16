@@ -504,6 +504,56 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
     return out
 
 
+def why_batch(session, month: dt.date, q: str) -> list[dict]:
+    """Like why_missing, but each line's delivery is worked out in the same
+    batch as the whole report (every paced line on every report order), since
+    the join matches campaigns differently with more lines in view."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    import products
+    import views
+    from models import Client, Order
+    from orderbook import PACEABLE_ORDER_TYPE
+    from pacing.engine import compute_row
+
+    first, last = month_bounds(month)
+    latest = views.latest_delivery_date(session)
+    as_of = min(last, latest) if latest else last
+    orders = list(session.execute(
+        select(Order).join(Client, Client.id == Order.client_id)
+        .where(Order.active.is_(True))
+        .where((Order.end_date.is_(None)) | (Order.end_date >= first))
+        .where((Order.start_date.is_(None)) | (Order.start_date <= last))
+        .options(selectinload(Order.line_items), selectinload(Order.client))
+    ).scalars())
+    orders = [o for o in orders
+              if (o.order_type or "").strip().lower() == PACEABLE_ORDER_TYPE]
+    items = [li for o in orders for li in o.line_items if products.is_paced(li.product)]
+    totals, spilled = views._totals_by_line_item(session, items, as_of)
+    spilled_ids = {li.id for li in spilled}
+    daily = views._daily_by_line_item(session, spilled) if spilled else {}
+    ql = q.lower()
+    out = []
+    for o in orders:
+        if ql not in (o.client.name or "").lower():
+            continue
+        for li in o.line_items:
+            if not products.is_paced(li.product):
+                continue
+            row = compute_row(li, o, daily.get(li.id, []), as_of, totals=totals.get(li.id))
+            days = daily.get(li.id, [])
+            out.append({
+                "line": li.external_id, "order": o.external_order_id, "id": li.id,
+                "status": li.status, "in_month": _in_month(row, first, last),
+                "path": ("spilled" if li.id in spilled_ids
+                         else "totals" if li.id in totals else "no delivery"),
+                "days": len(days), "day_imps": round(sum(d.impressions for d in days)),
+                "report_serve": round(_calendar(row, "month_to_date")),
+            })
+    return out
+
+
 def row_key(row: ReportRow) -> str:
     """Stable id of a report row within a month, for typed notes."""
     return "|".join([row.partner or "", row.client or "", row.buyer or "",
