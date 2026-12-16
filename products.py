@@ -107,7 +107,12 @@ def lookup(name: str | None) -> Product | None:
     found = entries.get(_key(name))
     if found:
         return found
-    alias = FEED_ALIASES.get((name or "").strip().lower())
+    low = (name or "").strip().lower()
+    alias = FEED_ALIASES.get(low)
+    if not alias and low.startswith("mobile conquesting"):
+        # "Mobile Conquesting Event/Political Display & Video Ads" and the
+        # like: variants of the one product.
+        alias = "Mobile Conquesting Display & Video Ads"
     return entries.get(_key(alias)) if alias else None
 
 
