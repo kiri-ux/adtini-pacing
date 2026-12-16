@@ -577,6 +577,8 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
         # terms still follows RZ (Keystone Altoona 100668 extended, kiri 11/30).
         item.start_date = row.get("start_date") or item.start_date
         item.end_date = row.get("end_date") or item.end_date
+        if row.get("rz_start_date"):
+            item.rz_start_date = row.get("rz_start_date")
         if item.terms_locked:
             result.locked_skipped += 1
         else:

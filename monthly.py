@@ -191,7 +191,8 @@ def report(session, month: dt.date) -> list[ReportRow]:
             if not products.is_paced(li.product) or (
                     not cancelled and not counts_for_month(li.status)):
                 continue
-            row = compute_row(li, order, daily.get(li.id, []), as_of, totals=totals.get(li.id))
+            row = compute_row(rz_dated(li), order, daily.get(li.id, []), as_of,
+                              totals=totals.get(li.id))
             # Cancelled lines count in a month they ran in (kiri 12/16).
             if cancelled and not _calendar(row, "month_to_date"):
                 continue
@@ -358,6 +359,26 @@ def _in_month(line, first: dt.date, last: dt.date) -> bool:
     return bool(line.month_goal)
 
 
+class _RzDated:
+    """A line item read with RZ's own start date (see LineItem.rz_start_date),
+    without touching the stored row."""
+
+    def __init__(self, item):
+        self._item = item
+        self.start_date = item.rz_start_date
+
+    def __getattr__(self, name):
+        return getattr(self._item, name)
+
+
+def rz_dated(item):
+    """The line as RZ dates it, when the sync moved its start later."""
+    rz = getattr(item, "rz_start_date", None)
+    if rz and item.start_date and rz < item.start_date:
+        return _RzDated(item)
+    return item
+
+
 def _worst_first(r):
     return (r.pacing is None, -(r.pacing or 0), r.partner, r.client)
 
@@ -471,7 +492,7 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
                     tot, spilled = views._totals_by_line_item(session, [li], as_of)
                     days = (views._daily_by_line_item(session, spilled).get(li.id, [])
                             if spilled else [])
-                    row = compute_row(li, o, days, as_of, totals=tot.get(li.id))
+                    row = compute_row(rz_dated(li), o, days, as_of, totals=tot.get(li.id))
                     path = (f"spilled, {len(days)} days, first {days[0].date if days else None}"
                             if spilled else ("totals" if li.id in tot else "no delivery"))
                 except Exception as exc:  # noqa: BLE001
@@ -546,7 +567,8 @@ def why_batch(session, month: dt.date, q: str) -> list[dict]:
         for li in o.line_items:
             if not products.is_paced(li.product):
                 continue
-            row = compute_row(li, o, daily.get(li.id, []), as_of, totals=totals.get(li.id))
+            row = compute_row(rz_dated(li), o, daily.get(li.id, []), as_of,
+                              totals=totals.get(li.id))
             days = daily.get(li.id, [])
             out.append({
                 "line": li.external_id, "order": o.external_order_id, "id": li.id,

@@ -148,6 +148,10 @@ class LineItem(Base):
     # Flight dates default to the order's when null.
     start_date: Mapped[dt.date | None] = mapped_column(Date)
     end_date: Mapped[dt.date | None] = mapped_column(Date)
+    # RZ's own start date. The sync moves a monthly-renewed line's start to
+    # its last month (rz_orders._one_month_flight); the Monthly Impressions
+    # report still counts it in the months it ran (Dunham, kiri 12/16).
+    rz_start_date: Mapped[dt.date | None] = mapped_column(Date)
 
     # How many months the line is sold for, from RZ or set by hand. Fewer
     # than the calendar months its dates touch means the goal is spread
