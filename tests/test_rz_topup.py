@@ -112,3 +112,82 @@ def test_run_replaces_old_top_ups_and_skips_a_source_rz_failed_on():
         (FB, "rztop:keep", 5, None),  # Meta failed, so its old top-up stays
         ("TikTok Ads", rz_topup.name_key("rztop", name), 4000, "136590"),
     ])
+
+
+ADLIB = "Adlib Database"
+
+
+def test_adlib_days_before_the_export_are_filled_per_line():
+    from ingest.rz_topup import plan_by_line
+    stored = [s3(D2, 10000, name="Gallup CTV", client="Gallup", line="140572", campaign_id="c9")]
+    rz_days = {D1: [rz("Gallup Balloon Rally -  CTV + Video - 140572", 3954, client="Gallup")],
+               D2: [rz("Gallup Balloon Rally -  CTV + Video - 140572", 10422, client="Gallup")]}
+    line_day = {(D2, "140572"): (10000.0, 0.0)}
+    rows = plan_by_line(ADLIB, rz_days, stored, line_day)
+    assert [(r["date"], r["impressions"]) for r in rows] == [(D1, 3954), (D2, 422)]
+    assert rows[0]["external_line_item_id"] == "140572" and rows[0]["campaign_id"] == "c9"
+    assert rows[0]["data_source"] == ADLIB and rows[0]["strategy_id"].startswith("rztop:")
+
+
+def test_adlib_top_up_counts_the_lines_other_channels():
+    from ingest.rz_topup import plan_by_line
+    stored = [s3(D1, 5000, line="136979")]
+    # RZ: 8,000 on the line across two campaigns; Meta already stored 3,000.
+    rz_days = {D1: [rz("LMSD - 136979 - Mobile", 5000), rz("LMSD - 136979 - Mobile- Nov", 3000)]}
+    assert plan_by_line(ADLIB, rz_days, stored, {(D1, "136979"): (8000.0, 0.0)}) == []
+
+
+def test_adlib_top_up_skips_lines_adlib_never_stored():
+    from ingest.rz_topup import plan_by_line
+    rz_days = {D1: [rz("Someone Else - Meta - 111111", 9000)]}
+    assert plan_by_line(ADLIB, rz_days, [s3(D1, 10, line="222222")], {}) == []
+
+
+def test_line_of_takes_the_last_id():
+    from ingest.rz_topup import line_of
+    assert line_of("LMSD – MAGIC Secret Contest 2026 - 136979 - Mobile- Nov") == "136979"
+    assert line_of("Goodwill Fall Shopper 2026 #56150 - 136588") == "136588"
+    assert line_of("no id here") is None
+
+
+def test_run_tops_up_adlib_from_the_channels_category():
+    import contextlib
+
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
+
+    from models import Base, DailyDelivery
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+
+    class Client:
+        def login(self):
+            pass
+
+        def call(self, method, path):
+            if "/categories/46/" in path:
+                return {"data": {"aaData": [{"category_metric_1632": "Gallup",
+                                             "category_metric_309": "Gallup - CTV - 140572",
+                                             "category_metric_310": "3000", "category_metric_311": "2"}]}}
+            return {"data": {"aaData": []}}
+
+    with Session(engine) as session:
+        session.add(DailyDelivery(date=D1, data_source=ADLIB, campaign_id="c9", strategy_id="s",
+                                  external_line_item_id="140572", impressions=1000, clicks=0,
+                                  cost=5, conversions=0))
+        session.add(DailyDelivery(date=D1, data_source=ADLIB, campaign_id="c9",
+                                  strategy_id="rztop:line:140572", external_line_item_id="140572",
+                                  impressions=777, clicks=0, cost=0, conversions=0))
+        session.commit()
+
+        @contextlib.contextmanager
+        def scope():
+            yield session
+            session.commit()
+
+        result = rz_topup.run(Client(), scope, start=D1, end=D1)
+        got = session.execute(select(DailyDelivery.strategy_id, DailyDelivery.impressions)
+                              .where(DailyDelivery.strategy_id.like("rztop:%"))).all()
+    assert result.errors == 0
+    assert got == [("rztop:line:140572", 2000)]
