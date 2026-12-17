@@ -41,8 +41,9 @@ PURPLE = PatternFill("solid", fgColor="FFD9D2E9")
 #   red    under > 60%    or over > 75%
 #   purple mid-month launch/end (under-pacing only)
 FLAG_INK = {"mid": "FF9900FF", "off": "FF4285F4", "far": "FFEA4335"}
-UNDER_AT, UNDER_FAR = 0.10, 0.60
-OVER_AT, OVER_FAR = -0.50, -0.75
+# Off pace for the month: 10%+ behind or 50%+ ahead (kiri 12/17). Red when
+# the line is also off pace overall (start to date), blue when it isn't.
+UNDER_AT, OVER_AT = 0.10, -0.50
 HEAD = Font(bold=True, color="FFFFFFFF", size=10)
 HEAD_FILL = PatternFill("solid", fgColor=NAVY)
 COUNT = "#,##0"
@@ -108,6 +109,9 @@ class ReportRow:
     orders: set[str] = field(default_factory=set)
     products: list[str] = field(default_factory=list)
     lines: int = 0
+    # The lines' whole flights to date: what served vs what should have.
+    flight_served: float = 0.0
+    flight_on_pace: float = 0.0
 
     @property
     def ae(self) -> str | None:
@@ -136,11 +140,21 @@ class ReportRow:
             return ""
         if self.note and p >= UNDER_AT:
             return "mid"
-        if p > UNDER_FAR or p < OVER_FAR:
-            return "far"
         if p > UNDER_AT or p < OVER_AT:
-            return "off"
+            return "off" if self.on_track_overall else "far"
         return ""
+
+    @property
+    def overall_pacing(self) -> float | None:
+        """Start-to-date pacing, positive behind: (should - served) / should."""
+        if not self.flight_on_pace:
+            return None
+        return (self.flight_on_pace - self.flight_served) / self.flight_on_pace
+
+    @property
+    def on_track_overall(self) -> bool:
+        p = self.overall_pacing
+        return p is None or OVER_AT <= p <= UNDER_AT
 
 
 def _first_name(name: str | None) -> str:
@@ -453,6 +467,8 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
         # serves its October days in October's report, not November's.
         row.monthly_serve += _calendar(line, "month_to_date")
         row.on_pace += _calendar(line, "month_on_pace")
+        row.flight_served += line.to_date or 0
+        row.flight_on_pace += line.on_pace or 0
 
     out = list(grouped.values())
     for row in out:

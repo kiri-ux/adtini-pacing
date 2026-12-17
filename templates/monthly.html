@@ -79,8 +79,8 @@ table.mi td.wr{white-space:normal;width:auto;min-width:170px}
 <div class="mi-stats">
   <div class="mi-stat"><b>{{ '{:,}'.format(stats.orders) }}</b><span>Orders</span></div>
   <div class="mi-stat"><b>{{ '{:,}'.format(stats.lines) }}</b><span>Lines</span></div>
-  <div class="mi-stat far" data-flag="far"><b>{{ stats.far }}</b><span>Under 60%+ / over 75%+</span></div>
-  <div class="mi-stat off" data-flag="off"><b>{{ stats.off }}</b><span>Under 10-60% / over 50-75%</span></div>
+  <div class="mi-stat far" data-flag="far"><b>{{ stats.far }}</b><span>Off pace, line off overall</span></div>
+  <div class="mi-stat off" data-flag="off"><b>{{ stats.off }}</b><span>Off pace, line on track overall</span></div>
   <div class="mi-stat mid" data-flag="mid"><b>{{ stats.mid }}</b><span>Mid-month</span></div>
   <div class="mi-stat" data-flag="ok"><b>{{ stats.ok }}</b><span>On pace</span></div>
 </div>
