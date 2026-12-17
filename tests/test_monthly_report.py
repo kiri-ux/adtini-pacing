@@ -491,10 +491,15 @@ def test_page_note_route_and_buyer_filter(site):  # noqa: F811
 def test_pacing_flags_follow_laura_colors():
     row = monthly.ReportRow(partner="p", client="c", buyer="b", is_money=False,
                             monthly_goal=1000)
-    for serve, flag in ((950, ""), (800, "off"), (300, "far"), (1400, ""),
-                        (1600, "off"), (1800, "far")):
-        row.monthly_serve = serve
-        assert row.flag == flag, serve
+    # kiri 12/17: same monthly cutoffs (10% behind / 50% ahead); red when
+    # the line is off pace overall too, blue when overall is on track.
+    row.flight_on_pace = 10000
+    for overall, color in ((9500, "off"), (5000, "far"), (16000, "far")):
+        row.flight_served = overall
+        for serve, flag in ((950, ""), (800, color), (300, color), (1400, ""),
+                            (1600, color), (1800, color)):
+            row.monthly_serve = serve
+            assert row.flag == flag, (overall, serve)
     row.monthly_serve, row.note = 800, "Launched mid-month"
     assert row.flag == "mid"
     import products
