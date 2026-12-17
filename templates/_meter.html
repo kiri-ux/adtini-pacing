@@ -1,22 +1,21 @@
-{# A pacing meter: the bar fills to how much of the goal has run, and the
-   tick marks where it should be by now. The number beside it is the ratio of
-   the two, so 100% is on pace. Both are needed - a bar alone cannot say
-   whether 60% is early or late. #}
+{# A pacing meter, centered on "on pace". The bar grows right of the center
+   line when ahead and left of it when behind; its length is how far off,
+   full at 100% off. The number is the sheet's pacing formula. #}
 {% macro meter(served, expected, goal, ratio, health, is_money) -%}
-{% set fill = ((served / goal) if goal else 0) %}
-{% set mark = ((expected / goal) if goal else 0) %}
+{% set off = ((ratio - 1) if ratio is not none else 0) %}
+{% set w = ([off|abs, 1]|min * 50)|round(1) %}
 <div class="meter" role="img"
-  aria-label="{{ '%.0f'|format(served) }} of {{ '%.0f'|format(goal) }}, {{ '%.0f'|format(expected) }} expected by now">
+  aria-label="{{ '%.0f'|format(served) }} served, {{ '%.0f'|format(expected) }} expected by now, {{ '%.0f'|format(goal) }} goal">
   <span class="mtrack">
-    <span class="mfill {{ health }}" style="width:{{ [fill * 100, 100]|min|round(1) }}%"></span>
-    {% if mark > 0 %}
-      <span class="mmark" style="left:{{ [mark * 100, 100]|min|round(1) }}%"></span>
+    {% if ratio is not none and w > 0 %}
+      <span class="mfill {{ health }} {{ 'ahead' if off > 0 else 'behind' }}"
+        style="{{ 'left:50%' if off > 0 else 'right:50%' }};width:{{ w }}%"></span>
     {% endif %}
+    <span class="mmark"></span>
   </span>
-  {# A pill, not coloured text: an off-pace number has to be findable
-     scanning a page of forty rows, not read one by one. #}
   <span class="mval pace pill {{ health }}">{{ (1 - ratio)|pct(2) if ratio is not none else '—' }}</span>
   <span class="mtip">
+    {% if ratio is not none %}<b>{{ '%.0f'|format((off|abs) * 100) }}%</b> {{ 'ahead of' if off > 0 else ('behind' if off < 0 else 'on') }} pace<br>{% endif %}
     <b>{{ '{:,.0f}'.format(served) if not is_money else '${:,.2f}'.format(served) }}</b> served<br>
     <b>{{ '{:,.0f}'.format(expected) if not is_money else '${:,.2f}'.format(expected) }}</b> expected by now<br>
     <b>{{ '{:,.0f}'.format(goal) if not is_money else '${:,.2f}'.format(goal) }}</b> goal
