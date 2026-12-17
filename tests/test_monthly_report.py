@@ -530,3 +530,30 @@ def test_a_november_copy_frozen_before_the_rule_still_rebuilds(session, monkeypa
     monthly.store(session, NOV, [], "new", "b2")
     session.flush()
     assert monthly.load_stored(session, NOV)[:2] == ("new", "b2")
+
+
+def test_ppc_spend_on_an_old_line_goes_to_the_clients_ppc_row(session):
+    """PR by the Book: RZ's PPC campaign still says line 123362, the line is
+    129839 now, so the PPC row read $0 (Laura: $2,141)."""
+    client = Client(name="PR by the Book", market="PR")
+    session.add(client)
+    session.flush()
+    order = Order(client_id=client.id, external_order_id="51956", name="PR by the Book #51956",
+                  order_type="Insertion Order", status="IO Live",
+                  start_date=dt.date(2026, 5, 1), end_date=dt.date(2027, 3, 31), buyer="Hana Lee")
+    session.add(order)
+    session.flush()
+    session.add(LineItem(order_id=order.id, external_id="129839", name="PPC", product="Pay-Per-Click Ads", pacing_type="click",
+                         monthly_spend=2125, total_spend=23375, status="IO Live",
+                         start_date=dt.date(2026, 5, 1), end_date=dt.date(2027, 3, 31)))
+    for day in nov_days(1, 10):
+        session.add(DailyDelivery(
+            date=day, data_source="Google Ads Search", campaign_id="G1", strategy_id=f"G{day}",
+            client_name="PR by the Book", external_order_id="51956", external_line_item_id="123362",
+            product="PPC", impressions=500.0, clicks=10.0, cost=100.0, conversions=0.0))
+        _stray(session, day, order_id="51956", line_id="123362", client="PR by the Book", imps=7.0,
+               source="Google Ads Search YouTube")
+    session.flush()
+    rows = [r for r in monthly.report(session, NOV) if r.client == "PR by the Book"]
+    money = [r for r in rows if r.is_money]
+    assert len(money) == 1 and money[0].monthly_serve == 1000
