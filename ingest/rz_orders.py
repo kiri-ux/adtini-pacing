@@ -129,7 +129,8 @@ class RZClient:
         except ValueError:
             raise RZError(f"{path}: HTTP {status}, not JSON") from None
         if status >= 400:
-            raise RZError(f"{path}: HTTP {status}")
+            detail = data.get("data") if isinstance(data, dict) else None
+            raise RZError(f"{path}: HTTP {status} {str(detail)[:200] if detail else ''}".rstrip())
         return data
 
     @staticmethod

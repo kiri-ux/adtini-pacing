@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -211,14 +212,17 @@ def run(client, session_scope, today: dt.date | None = None,
 
     def get(job):
         sid, d = job
-        try:
-            return sid, d, fetch_day(client, sid, d)
-        except Exception as exc:  # one bad day must not stop the rest
-            log.warning("rz top-up: service %s %s failed: %s", sid, d, exc)
-            return sid, d, None
+        for attempt in range(3):
+            try:
+                return sid, d, fetch_day(client, sid, d)
+            except Exception as exc:  # one bad day must not stop the rest
+                if attempt == 2:
+                    log.warning("rz top-up: service %s %s failed: %s", sid, d, exc)
+                    return sid, d, None
+                time.sleep(2 * (attempt + 1))
 
     client.login()
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(2) as ex:
         for sid, d, rows in ex.map(get, jobs):
             if rows is None:
                 result.errors += 1
