@@ -10,12 +10,13 @@
 .mi-tabs a.on{background:#123a63;color:#fff}
 .mi-wrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid #dde3ec;border-radius:8px}
 table.mi{border-collapse:collapse;width:100%;font-size:12px}
-table.mi th{position:sticky;top:0;background:#123a63;color:#fff;text-align:left;padding:6px 6px;cursor:pointer;white-space:nowrap}
+table.mi th{position:sticky;top:0;z-index:3;background:#123a63;color:#fff;text-align:left;padding:6px 6px;cursor:pointer;white-space:nowrap}
 table.mi td{padding:3px 6px;border-top:1px solid #eef1f6;white-space:nowrap;width:1%}
-table.mi td.pp .pill-prod{margin-right:2px;padding:2px 6px}
+table.mi td.pp{white-space:normal;min-width:70px}
+table.mi td.pp .pill-prod{margin:1px 2px 1px 0;padding:2px 6px}
 table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
-table.mi td.nt{white-space:normal;width:150px}
-table.mi td.nt .nr{display:flex;align-items:flex-start;gap:2px;width:140px}
+table.mi td.nt{white-space:normal}
+table.mi td.nt .nr{display:flex;align-items:flex-start;gap:2px;width:210px}
 table.mi td.nt .nb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.mi td.nt.open .nb{white-space:normal}
 table.mi td.nt.edit .nr{display:none}
@@ -34,7 +35,7 @@ table.mi td.nt .txt.saved{background:#e6f6ec}
 table.mi td.ids{white-space:normal;min-width:44px}
 table.mi .oid{display:block;position:relative;width:max-content;cursor:default}
 table.mi .oid.ad{color:#7a3fd1;font-weight:600}
-table.mi td.wr{white-space:normal;min-width:180px;max-width:280px}
+table.mi td.wr{white-space:normal;width:auto;min-width:170px}
 .p.off{color:#4285F4;font-weight:700}.p.mid{color:#9900FF;font-weight:700}.p.far{color:#EA4335;font-weight:700}
 .mi-stats{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
 .mi-stat{border:1px solid #dde3ec;border-radius:8px;padding:8px 14px;min-width:110px;background:#fff}
