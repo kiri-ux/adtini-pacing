@@ -792,7 +792,10 @@ def load_stored(session, month: dt.date):
     if hit is None:
         return None
     try:
-        return hit.data_stamp, hit.build, rows_from_json(hit.rows), bool(hit.frozen)
+        # A month before FIRST_LOCKED never stays locked: Nov 2026 was frozen
+        # by a sweep before that rule, which kept its old rows (all blue).
+        frozen = bool(hit.frozen) and month >= FIRST_LOCKED
+        return hit.data_stamp, hit.build, rows_from_json(hit.rows), frozen
     except Exception:  # an older shape: rebuild instead of breaking the page
         return None
 
@@ -802,7 +805,7 @@ def store(session, month: dt.date, rows: list[ReportRow], stamp: str, build: str
     from models import MonthlyReport
 
     hit = session.get(MonthlyReport, month) or MonthlyReport(month=month)
-    if hit.frozen:
+    if hit.frozen and month >= FIRST_LOCKED:
         return  # a closed month never changes
     hit.frozen = freeze
     hit.data_stamp, hit.build = stamp, build or ""
