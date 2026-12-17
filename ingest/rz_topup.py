@@ -34,7 +34,6 @@ log = logging.getLogger(__name__)
 SERVICES = {
     282: ("TikTok Ads", "campaign_name"),
     39: ("Facebook & Instagram Targeting", "name"),
-    96: ("Display Mobile Conquesting**", "name"),
     194: ("LinkedIn Targeting", "name"),
 }
 PATH = (
@@ -48,7 +47,9 @@ PATH = (
 # whose name ends in a line id, against everything stored for that line-day.
 # AdLib lost the days before a campaign joined the export too (Gallup CTV
 # 140572 ran from 11/19, S3 from 11/27: 117k in RZ, 41k stored).
-CATEGORY_SOURCES = ["Adlib Database"]
+# Mobile Conquesting is here too: the bot login gets "'name' cannot be
+# selected" from service 96 (kiri's login can), so every MC day failed.
+CATEGORY_SOURCES = ["Adlib Database", "Display Mobile Conquesting**"]
 CATEGORY_PATH = (
     "/server/api/categories/46/data/20?aggregate=false&daterange={d}%7C{d}"
     "&fields=category_metric_1632,category_metric_309,category_metric_310,category_metric_311"
