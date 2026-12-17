@@ -123,13 +123,20 @@ def line_of(name) -> str | None:
 
 
 def plan_by_line(source: str, rz_by_day: dict[dt.date, list[dict]], stored: list[dict],
-                 line_day: dict[tuple, tuple[float, float]]) -> list[dict]:
+                 line_day: dict[tuple, tuple[float, float]],
+                 client_day: dict[tuple, float] | None = None) -> list[dict]:
     """Top-up rows for a source matched on line ids.
 
     `stored` are this source's S3 rows in the window (its own top-ups
     excluded); only their lines are topped up. `line_day` is (impressions,
     clicks) per (date, line id) across every source, so a line that also
     runs elsewhere is never lifted past RZ's total for it.
+
+    `client_day` is impressions per (date, client key) across every source.
+    No client-day goes past RZ's own total for the client: RZ can name a
+    renewal's campaign with the old line id while S3 files it under the new
+    one (Field of Dreams Nov: "- 133917" in RZ, 139275 in S3), and the old
+    line would otherwise get the whole month again (+198k).
     """
     by_line: dict[str, list[dict]] = defaultdict(list)
     for r in stored:
@@ -138,16 +145,26 @@ def plan_by_line(source: str, rz_by_day: dict[dt.date, list[dict]], stored: list
     out = []
     for day, rows in sorted(rz_by_day.items()):
         rz: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
+        client_of: dict[str, str] = {}
+        rz_client: dict[str, float] = defaultdict(float)
         for r in rows:
+            rz_client[key(r["client"])] += r["imps"]
             line = line_of(r["name"])
             if line and line in by_line:
                 rz[line][0] += r["imps"]
                 rz[line][1] += r["clicks"]
+                client_of.setdefault(line, key(r["client"]))
+        room = None if client_day is None else {
+            c: v - client_day.get((day, c), 0.0) for c, v in rz_client.items()}
         for line, (imps, clicks) in sorted(rz.items()):
             have_imps, have_clicks = line_day.get((day, line), (0.0, 0.0))
             gap = imps - have_imps
+            if room is not None:
+                gap = min(gap, room.get(client_of[line], 0.0))
             if gap < max(MIN_GAP, imps * 0.005):
                 continue
+            if room is not None:
+                room[client_of[line]] -= gap
             matched = by_line[line]
             base = max(matched, key=lambda r: (r["date"], r["impressions"] or 0))
             total = sum(r["impressions"] or 0 for r in matched)
@@ -166,6 +183,23 @@ def plan_by_line(source: str, rz_by_day: dict[dt.date, list[dict]], stored: list
                 click_conversions=0.0,
             )
             out.append(row)
+    return out
+
+
+def _client_days(session, source: str, start: dt.date, end: dt.date) -> dict:
+    """Impressions per (date, client key), every source, minus this source's
+    own top-ups (they are being replaced)."""
+    from sqlalchemy import and_, func, not_
+
+    own_topup = and_(DailyDelivery.data_source == source,
+                     DailyDelivery.strategy_id.like(PREFIX + ":%"))
+    out: dict[tuple, float] = defaultdict(float)
+    for d, client, imps in session.execute(
+        select(DailyDelivery.date, DailyDelivery.client_name, func.sum(DailyDelivery.impressions))
+        .where(DailyDelivery.date >= start, DailyDelivery.date <= end, not_(own_topup))
+        .group_by(DailyDelivery.date, DailyDelivery.client_name)
+    ):
+        out[(d, key(client))] += float(imps or 0)
     return out
 
 
@@ -372,5 +406,7 @@ def run(client, session_scope, today: dt.date | None = None,
                     line_day = _line_days(
                         session, source, {r.get("external_line_item_id") for r in stored},
                         start, end)
-                    replace(session, source, plan_by_line(source, by_day, stored, line_day))
+                    client_day = _client_days(session, source, start, end)
+                    replace(session, source,
+                            plan_by_line(source, by_day, stored, line_day, client_day))
     return result

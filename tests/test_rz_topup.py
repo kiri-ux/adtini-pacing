@@ -191,3 +191,19 @@ def test_run_tops_up_adlib_from_the_channels_category():
                               .where(DailyDelivery.strategy_id.like("rztop:%"))).all()
     assert result.errors == 0
     assert got == [("rztop:line:140572", 2000)]
+
+
+def test_adlib_top_up_never_lifts_a_client_day_past_rz():
+    """Field of Dreams: RZ names the renewal's campaign with old line 133917,
+    S3 files the same delivery under new line 139275."""
+    from ingest.rz_topup import plan_by_line
+    stored = [s3(D1, 5, client="Field Of Dreams", line="133917"),
+              s3(D1, 6000, client="Field Of Dreams", line="139275")]
+    rz_days = {D1: [rz("Field Of Dreams - Display - 133917", 6000, client="Field Of Dreams")]}
+    line_day = {(D1, "133917"): (5.0, 0.0), (D1, "139275"): (6000.0, 0.0)}
+    client_day = {(D1, "field of dreams"): 6005.0}
+    assert plan_by_line(ADLIB, rz_days, stored, line_day, client_day) == []
+    # A real shortfall on the client still fills, up to RZ's client total.
+    client_day = {(D1, "field of dreams"): 4000.0}
+    rows = plan_by_line(ADLIB, rz_days, stored, line_day, client_day)
+    assert [r["impressions"] for r in rows] == [2000]
