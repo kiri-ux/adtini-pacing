@@ -2,6 +2,7 @@
 {% block title %} · Monthly Impressions{% endblock %}
 {% block heading %}Monthly Impressions{% endblock %}
 
+{% block mainclass %}maincard{% endblock %}
 {% block body %}
 <style>
 .mi-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
@@ -111,7 +112,7 @@ table.mi td.wr{white-space:normal;width:auto;min-width:170px}
     {% set money = r.is_money %}
     <tr class="{{ 'noted' if r.note }}">
       <td class="wr">{{ r.partner }}</td><td class="wr">{{ r.client }}</td>
-      <td class="pp" data-v="{{ r.products|join(' ') }}">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pill-prod" style="background:{{ p.hex }};color:{{ p.text_hex }}" title="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" title="{{ name }}">{{ name }}</span>{% endif %} {% endfor %}</td>
+      <td class="pp" data-v="{{ r.products|join(' ') }}">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pill-prod" style="--pc:{{ p.hex }}" title="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" title="{{ name }}">{{ name }}</span>{% endif %} {% endfor %}</td>
       <td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}</td>
       <td class="ids">{% for i in (r.rz_ids or '').split(', ') if i %}<span class="oid" data-tip="Reporting Zone">{{ i }}</span>{% endfor %}{% for i in (r.adtini_ids or '').split(', ') if i %}<span class="oid ad" data-tip="adtini">{{ i }}</span>{% endfor %}</td>
       <td data-v="{{ r.start.isoformat() if r.start else '' }}">{{ r.start.strftime('%-m/%-d/%y') if r.start else '' }}</td>

@@ -316,3 +316,74 @@ html.dark table.overview td.team .ini{background:#2B3850!important;color:#D6E4F7
 table.daily.pinned thead th.pin,table.daily.pinned thead th.pin0{background:var(--th-bg)!important;color:var(--muted)!important}
 .adtcard{background:none!important;box-shadow:none!important;border-radius:0!important}
 html.dark details.subdrawer > summary{color:var(--text)}
+
+/* ===== launcher page frame (12/17 pass 2) ===== */
+/* page title = navy pill, like the launcher's "Orders" */
+.pagehead{padding:4px 0 0!important;margin:2px 18px 12px 12px!important}
+.pagehead h2{display:inline-flex;align-items:center;height:34px;padding:0 15px;border-radius:999px;background:#123A63;color:#fff!important;
+  font-size:13px!important;font-weight:600!important;letter-spacing:0!important;line-height:1}
+html.dark .pagehead h2{background:#2B4A75}
+/* one big white card holds the whole page, like the launcher */
+.wrap.maincard{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px 22px 22px;margin:0 18px 70px 12px}
+.wrap.maincard .tablecard,.wrap.maincard .dailygrid{box-shadow:none!important;padding:0!important;border-radius:10px!important;background:transparent!important}
+.wrap.maincard form.controls{margin-bottom:16px}
+/* stats band */
+.statsrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F5F8FC;border:1px solid #E8EDF4;border-radius:16px;padding:10px 12px;margin-bottom:16px}
+html.dark .statsrow{background:var(--fill);border-color:var(--line)}
+.stile{display:inline-flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;padding:6px 14px 6px 6px;background:var(--card);
+  border:1px solid #E3E8EF;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+html.dark .stile{border-color:var(--line)}
+.stile .sic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#E8F0FB;color:#1C5BC4}
+.stile .sic svg{width:18px;height:18px;fill:currentColor}
+.stile .sic.gold{background:#FDF3DC;color:#B7791F}
+.stile .sic.red{background:#F9E3E6;color:#A6192E}
+html.dark .stile .sic{background:#2B3850}
+.stx{display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+.stx b{font-size:15px;font-weight:700;color:var(--ink,#123A63)}
+.stx b em{font-style:normal;font-weight:500;font-size:12px;color:var(--muted)}
+.stx small{font-size:11.5px;color:var(--muted)}
+.sring{--p:0;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:conic-gradient(#F1B434 calc(var(--p)*1%),#EDF0F5 0)}
+.sring i{width:26px;height:26px;border-radius:50%;background:var(--card);display:inline-flex;align-items:center;justify-content:center;
+  font-style:normal;font-size:8.5px;font-weight:700;color:var(--ink,#123A63)}
+html.dark .sring{background:conic-gradient(#F1B434 calc(var(--p)*1%),var(--fill) 0)}
+.statsrow .spill{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;
+  background:var(--card);border:1px solid #E3E8EF;font-size:12.5px;color:var(--text)}
+.statsrow .spill svg{width:14px;height:14px;fill:#1C5BC4}
+.statsrow .spill b{font-weight:600}
+html.dark .statsrow .spill{border-color:var(--line)}
+/* table text: regular weight like the launcher */
+tbody td{color:#1A2330;padding:10px 8px}
+html.dark tbody td{color:var(--text)}
+td.lnk a,table.overview td a{font-weight:400!important;color:inherit}
+td.lnk .sub,table.overview td .sub{font-size:11.5px;color:#667084;margin-top:1px}
+html.dark td .sub{color:var(--muted)!important}
+table.overview td.num,table.overview td.pair{font-weight:400}
+/* product chips = launcher pchip tints */
+.pill-prod{background:color-mix(in srgb,var(--pc,#4A6F94) 15%,#fff)!important;color:color-mix(in srgb,var(--pc,#4A6F94) 62%,#000)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,#4A6F94) 28%,transparent);font-size:11.5px!important;font-weight:700!important;
+  padding:3px 9px!important;border-radius:999px!important;border:0!important}
+html.dark .pill-prod{background:color-mix(in srgb,var(--pc,#4A6F94) 24%,var(--card))!important;color:color-mix(in srgb,var(--pc,#4A6F94) 40%,#fff)!important}
+/* buyer avatars = launcher .ava */
+table.overview td.team .ini{width:28px;height:28px;border-radius:50%;font-size:11px;font-weight:700;background:var(--c,#E6EEF8)!important;color:#16283B;
+  box-shadow:0 0 0 2px var(--card),0 0 0 4px color-mix(in srgb,var(--c,#B9C7D9) 40%,transparent),0 2px 6px rgba(16,24,40,.2)!important}
+table.overview td.team .ini.dk{color:#fff}
+html.dark table.overview td.team .ini{background:var(--c,#2B3850)!important}
+table.overview td.team .ini+.ini{margin-left:6px}
+/* pacing % = launcher status pill */
+.mval.pill{font-size:12.5px!important;font-weight:500!important;padding:4px 12px!important}
+/* fit the grid in the card like the launcher (no sideways scroll at 1440) */
+table.overview{min-width:0!important;width:100%}
+table.overview thead th{white-space:normal!important;line-height:1.25}
+table.overview th.meterhead{min-width:0!important}
+table.overview .meter{min-width:0;gap:7px}
+table.overview .mtrack{flex:0 0 52px;width:52px}
+table.overview .mval{min-width:0}
+table.overview .pills{min-width:0}
+table.overview td,table.overview thead th{padding:10px 5px!important}
+table.overview td.rowacts,table.overview th.rowacts{padding-left:8px!important;width:28px}
+table.overview td.clip{max-width:150px}
+html.dark table.overview td.team .ini{color:#16283B!important}
+html.dark table.overview td.team .ini.dk,table.overview td.team .ini.dk{color:#fff!important}
+html.dark .pill-prod{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,#4A6F94) 45%,#9AA7BB)}
+thead tr.addhead th{background:transparent!important;border-bottom:0!important;padding:4px 6px!important}

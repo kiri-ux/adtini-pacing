@@ -58,7 +58,7 @@ try{if(localStorage.getItem('railpin')==='1')d.classList.add('railpin')}catch(x)
 </div>
 
 
-<div class="wrap">
+<div class="wrap {% block mainclass %}{% endblock %}">
   {% with messages = get_flashed_messages() %}
     {% if messages %}
       {% for m in messages %}<p class="flash" data-toast>{{ m }}</p>{% endfor %}

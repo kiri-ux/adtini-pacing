@@ -83,7 +83,7 @@
 {% macro prodcell() -%}
   <th class="pin0 prodcell" rowspan="{{ d.elements|length or 1 }}">
     {%- if linked -%}<a class="pilllink" href="{{ url_for('details_page', order_id=d.order.id, line_item_id=d.item.id) }}" title="{{ d.item.product }} - {{ d.ext_id or d.item.id }}">{%- endif -%}
-    {%- if p -%}<span class="pill-prod" style="background:{{ p.hex }};color:{{ p.text_hex }}" title="{{ d.item.product }}">{{ p.code }}</span>
+    {%- if p -%}<span class="pill-prod" style="--pc:{{ p.hex }}" title="{{ d.item.product }}">{{ p.code }}</span>
     {%- else -%}{{ d.item.product or d.item.name }}{%- endif -%}
     {%- if linked -%}</a>{%- endif -%}
     <span class="liid">{{ d.ext_id or d.item.id }}</span>

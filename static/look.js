@@ -159,3 +159,9 @@
     });
   });
 })();
+
+/* buyer avatars: white text on dark colors, like the launcher */
+(function(){function lum(c){var m=c.match(/\d+(\.\d+)?/g);if(!m)return 1;var v=m.slice(0,3).map(function(x){x=x/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+var PAL=['#A8E6CF','#2E86DE','#F4C2D7','#8DB33A','#A6192E','#C9A3A0','#F1B434','#78286E','#4FD4E0','#0066B3'];
+function run(){document.querySelectorAll('td.team .ini').forEach(function(e){if(!e.style.getPropertyValue('--c')){var h=0,t=e.textContent.trim();for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;e.style.setProperty('--c',PAL[h%PAL.length])}var bg=getComputedStyle(e).backgroundColor;e.classList.toggle('dk',lum(bg)<.35)})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run()})();
