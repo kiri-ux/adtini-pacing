@@ -80,7 +80,7 @@ nav.tabs a{
   color:#B9CBE0;text-decoration:none;font-size:12.5px;font-weight:600;
   padding:8px 15px;border-radius:7px 7px 0 0;
 }
-nav.tabs a.on{background:var(--page);color:var(--navy)}
+nav.tabs a.on{background:var(--page);color:var(--ink,var(--navy))}
 
 /* ---- adtini page head --------------------------------------------------- */
 .pagehead{
@@ -92,7 +92,7 @@ nav.tabs a.on{background:var(--page);color:var(--navy)}
 .burger{font-size:19px;color:var(--muted);cursor:pointer;line-height:1}
 .wrap{max-width:none;margin:0;padding:20px 26px 70px}
 .crumbs{font-size:12.5px;color:var(--muted);margin:0 0 14px}
-.crumbs a{color:var(--navy);font-weight:600}
+.crumbs a{color:var(--ink,var(--navy));font-weight:600}
 .crumbs .crumbc{color:var(--text);font-weight:600}
 .sitelink{
   display:inline-flex;align-items:center;align-self:center;gap:5px;
@@ -104,7 +104,7 @@ nav.tabs a.on{background:var(--page);color:var(--navy)}
 .sitelink:hover{background:var(--card);border-color:var(--blue);text-decoration:none}
 .lnkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue);
   cursor:pointer;text-decoration:underline}
-.lnkbtn:hover{color:var(--navy)}
+.lnkbtn:hover{color:var(--ink,var(--navy))}
 /* A term built from a proposed seed carries the seed's mark. */
 .col li.exp>span:first-child,.kv tr.exp td:first-child{
   border-left:2px dashed var(--muted);padding-left:7px}
@@ -158,7 +158,7 @@ thead th:first-child,tbody td:first-child{padding-left:14px}
 thead th:last-child,tbody td:last-child{padding-right:14px}
 tbody td{border-bottom:1px solid #EDF0F3;padding:11px 8px;font-size:13px;vertical-align:middle}
 tbody tr:last-child td{border-bottom:0}
-tbody tr:hover{background:#FAFBFC}
+tbody tr:hover{background:var(--row-hover,#FAFBFC)}
 td.lnk a{color:var(--text);text-decoration:underline;font-weight:500}
 td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .rowicons{display:flex;gap:9px;color:var(--blue-lt);font-size:14px}
@@ -234,7 +234,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
 
 /* history table inside a product row */
 .hist table{min-width:900px}
-.hist thead th{background:#E9ECEF;color:var(--text);font-weight:600;font-size:12px;text-align:center}
+.hist thead th{background:var(--fill-2,#E9ECEF);color:var(--text);font-weight:600;font-size:12px;text-align:center}
 .hist tbody td{font-size:12.5px;text-align:center}
 .btn-pub{
   background:var(--blue);color:#fff;border:0;border-radius:999px;cursor:pointer;
@@ -392,7 +392,7 @@ form input:focus,form textarea:focus,form select:focus{outline:2px solid var(--b
 .rowmsg.err{color:#B3261E}
 .qres{border-top:1px solid var(--line);font-size:13px}
 .qres > summary{list-style:none;cursor:pointer;padding:13px 18px;font-weight:600;
-  color:var(--navy);display:flex;align-items:center;gap:8px}
+  color:var(--ink,var(--navy));display:flex;align-items:center;gap:8px}
 .qres > summary::-webkit-details-marker{display:none}
 .qres > summary::before{content:"\25B8";color:var(--muted);font-size:11px;transition:transform .15s}
 .qres[open] > summary::before{transform:rotate(90deg)}
@@ -414,7 +414,7 @@ form input:focus,form textarea:focus,form select:focus{outline:2px solid var(--b
    number the client is quoted. (2026-09-17) */
 .qtile u{display:block;margin-top:3px;font-size:11px;font-weight:600;
   text-decoration:none;color:var(--muted);letter-spacing:.01em}
-.qtile b{font-size:22px;font-weight:600;color:var(--navy);line-height:1.25;
+.qtile b{font-size:22px;font-weight:600;color:var(--ink,var(--navy));line-height:1.25;
   letter-spacing:-.01em}
 .qfold{background:var(--fill);border-radius:12px;margin-bottom:10px;overflow:hidden}
 .qfold > summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:12.5px;font-weight:600}
@@ -436,11 +436,11 @@ table.kv td:nth-child(2){color:var(--text);word-break:break-word}
 /* ---- pricing config, inside the modal ----------------------------------- */
 #paneCfg{max-height:62vh;overflow-y:auto;padding-bottom:26px}
 .cfgsec{margin-bottom:18px}
-.cfgsec > h4{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--navy)}
+.cfgsec > h4{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--ink,var(--navy))}
 .cfgsec > .hint{margin:0 0 12px}
 .cfggrp{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .cfggrp > summary{list-style:none;cursor:pointer;font-size:13.5px;font-weight:600;
-  color:var(--navy);display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  color:var(--ink,var(--navy));display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .cfggrp > summary::-webkit-details-marker{display:none}
 .cfggrp > summary i{font-style:normal;background:var(--fill);color:var(--muted);
   font-size:10px;font-weight:600;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
@@ -502,7 +502,7 @@ table.send td:nth-child(3),table.send td:nth-child(4){text-align:center;color:va
 table.send td:first-child{width:34%;font-weight:600}
 table.send td:first-child span{display:block;font-weight:400;color:var(--muted);
   font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-table.send tr.sec th{background:var(--fill);font-size:11px;color:var(--navy);
+table.send tr.sec th{background:var(--fill);font-size:11px;color:var(--ink,var(--navy));
   letter-spacing:.05em;padding:8px 12px}
 table.send tr.gap td:nth-child(2){color:#B3261E}
 table.send tr:last-child td{border-bottom:0}
@@ -519,13 +519,13 @@ select.sel{appearance:none;border:0;font-family:inherit;font-size:12px;font-weig
   background-position:calc(100% - 12px) 12px,calc(100% - 8px) 12px;
   background-size:4px 4px,4px 4px;background-repeat:no-repeat}
 select.who{min-width:96px}
-select.stat{background-color:var(--fill);color:var(--navy);min-width:150px}
+select.stat{background-color:var(--fill);color:var(--ink,var(--navy));min-width:150px}
 input.cell{border:1px solid transparent;background:none;border-radius:8px;padding:6px 8px;
   font-family:inherit;font-size:13px;color:var(--text);width:100%;min-width:150px}
 input.cell:hover{border-color:var(--line);background:var(--card)}
 input.cell:focus{outline:2px solid var(--blue-lt);outline-offset:-1px;background:var(--card)}
 input.cell.ord{width:86px;font-variant-numeric:tabular-nums}
-.strat{display:inline-block;background:var(--fill);color:var(--navy);font-size:11px;
+.strat{display:inline-block;background:var(--fill);color:var(--ink,var(--navy));font-size:11px;
   font-weight:600;border-radius:999px;padding:3px 9px}
 
 /* row icons on the quote list */
@@ -551,7 +551,7 @@ input.cell.ord{width:86px;font-variant-numeric:tabular-nums}
 .pv{background:var(--fill);border-radius:12px;padding:11px 14px}
 .pv small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;
   letter-spacing:.06em;color:var(--muted)}
-.pv b{font-size:13.5px;font-weight:600;color:var(--navy)}
+.pv b{font-size:13.5px;font-weight:600;color:var(--ink,var(--navy))}
 .pvserp{margin-bottom:12px}
 
 /* the keyword list and the capture, side by side under the quote */
@@ -633,7 +633,7 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
 .pan{display:inline-flex;gap:2px;margin-left:10px}
 .panb{
   font-family:inherit;font-size:9px;line-height:1;border:1px solid var(--line);
-  background:var(--card);color:var(--navy);cursor:pointer;border-radius:6px;
+  background:var(--card);color:var(--ink,var(--navy));cursor:pointer;border-radius:6px;
   padding:3px 6px;
 }
 .panb:hover{background:var(--fill)}
@@ -643,7 +643,7 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
 .qacts{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
 .btn2{
   border:1px solid var(--line);border-radius:999px;cursor:pointer;font-family:inherit;
-  font-size:13px;font-weight:600;padding:9px 20px;color:var(--navy);
+  font-size:13px;font-weight:600;padding:9px 20px;color:var(--ink,var(--navy));
   background:var(--card);white-space:nowrap;
 }
 .btn2:hover{background:var(--fill)}
