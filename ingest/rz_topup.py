@@ -1,0 +1,245 @@
+"""Fill in delivery the S3 export dropped, from RZ's own per-day numbers.
+
+Each client-serve drop only carries the last three days. A day that was
+incomplete, zero, or missing for a campaign when it last fell in that window
+is never sent again, so S3 ends up short of RZ: new campaigns lose the days
+before they joined the export, some days sit at 0, and a second campaign on a
+line can be missing for days. Nov 2026 was ~710k impressions short across
+TikTok, Meta, Mobile Conquesting and LinkedIn. StackAdapt and AdLib match.
+
+Every night, for each day of last month and this month, RZ's total per
+campaign name is compared with what S3 stored for it. Any shortfall becomes
+one extra row on the same campaign and line item (strategy id `rztop:...`).
+The rows are recomputed every run, so a later S3 correction shrinks or
+removes them.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import re
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+
+from sqlalchemy import delete, select
+
+from ingest.normalize import bound_id, name_key
+from models import DailyDelivery
+
+log = logging.getLogger(__name__)
+
+# RZ service id -> (S3 data_source_name, RZ field holding the campaign name).
+SERVICES = {
+    282: ("TikTok Ads", "campaign_name"),
+    39: ("Facebook & Instagram Targeting", "name"),
+    96: ("Display Mobile Conquesting**", "name"),
+    194: ("LinkedIn Targeting", "name"),
+}
+PATH = (
+    "/server/api/services/{sid}/data/cgn?daterange={d}%7C{d}"
+    "&fields=client_name,{name},campaign_id,ImpressionCount,ClickCount"
+    "&groupby=customer_id,campaign_id&datatable=true&page={page},1000"
+)
+PREFIX = "rztop"
+# Ignore rounding-sized gaps.
+MIN_GAP = 20
+LINE_ID = re.compile(r"-\s*(\d{5,7})\b")
+ORDER_ID = re.compile(r"#\s*(\d{4,6})\b")
+
+COPY = [
+    "business_unit", "client_name", "external_order_id", "external_line_item_id",
+    "order_level_name", "line_item_name", "strategy_name", "strategy_type",
+    "product", "restricted", "campaign_name", "campaign_start_date", "goal_cpm",
+]
+
+
+def key(name) -> str:
+    return re.sub(r"\s+", " ", str(name or "")).strip().lower()
+
+
+def window(today: dt.date) -> tuple[dt.date, dt.date]:
+    """First of last month through yesterday."""
+    first = today.replace(day=1)
+    start = (first - dt.timedelta(days=1)).replace(day=1)
+    return start, today - dt.timedelta(days=1)
+
+
+def fetch_day(client, sid: int, day: dt.date) -> list[dict]:
+    """RZ rows for one service and day: {name, client, imps, clicks}."""
+    name_field = SERVICES[sid][1]
+    out, page = [], 0
+    while True:
+        data = client.call("GET", PATH.format(sid=sid, d=day.isoformat(), name=name_field, page=page))
+        rows = (((data or {}).get("data") or {}).get("aaData")) or []
+        for r in rows:
+            out.append({
+                "name": r.get(name_field) or "",
+                "client": r.get("client_name") or "",
+                "imps": float(r.get("ImpressionCount") or 0),
+                "clicks": float(r.get("ClickCount") or 0),
+            })
+        if len(rows) < 1000:
+            return out
+        page += 1
+
+
+def plan(source: str, rz_by_day: dict[dt.date, list[dict]], stored: list[dict]) -> list[dict]:
+    """Top-up rows for one data source.
+
+    `stored` are the S3 rows already in daily_delivery for the window (top-up
+    rows excluded): dicts with date, campaign_id, impressions, clicks, cost
+    and the COPY attributes. An RZ name matches S3's campaign name, or its
+    strategy name where RZ names the strategy (LinkedIn).
+    """
+    by_campaign: dict[str, list[dict]] = defaultdict(list)
+    by_strategy: dict[str, list[dict]] = defaultdict(list)
+    for r in stored:
+        by_campaign[key(r.get("campaign_name"))].append(r)
+        by_strategy[key(r.get("strategy_name"))].append(r)
+    product = Counter(r.get("product") for r in stored if r.get("product")).most_common(1)
+
+    s3_client: dict[tuple, float] = defaultdict(float)
+    for r in stored:
+        s3_client[(r["date"], key(r.get("client_name")))] += r["impressions"] or 0
+
+    out = []
+    for day, rows in sorted(rz_by_day.items()):
+        rz_client: dict[str, float] = defaultdict(float)
+        for r in rows:
+            rz_client[key(r["client"])] += r["imps"]
+        # Never lift a client-day past RZ's own total, whatever the names say.
+        room = {c: v - s3_client.get((day, c), 0.0) for c, v in rz_client.items()}
+        rz: dict[str, dict] = {}
+        for r in rows:
+            k = key(r["name"])
+            if not k:
+                continue
+            agg = rz.setdefault(k, {"name": r["name"], "client": r["client"], "imps": 0.0, "clicks": 0.0})
+            agg["imps"] += r["imps"]
+            agg["clicks"] += r["clicks"]
+        for k, agg in sorted(rz.items(), key=lambda kv: -kv[1]["imps"]):
+            matched = by_campaign.get(k) or by_strategy.get(k) or []
+            have = [r for r in matched if r["date"] == day]
+            gap = agg["imps"] - sum(r["impressions"] or 0 for r in have)
+            gap = min(gap, room.get(key(agg["client"]), 0.0))
+            if gap < max(MIN_GAP, agg["imps"] * 0.005):
+                continue
+            room[key(agg["client"])] -= gap
+            clicks = max(0.0, agg["clicks"] - sum(r["clicks"] or 0 for r in have))
+            if matched:
+                # Newest row carries the current line item and names.
+                base = max(matched, key=lambda r: r["date"])
+                imps = sum(r["impressions"] or 0 for r in matched)
+                cost = sum(r["cost"] or 0 for r in matched)
+                row = {c: base.get(c) for c in COPY}
+                campaign_id = base["campaign_id"]
+                cost_per = cost / imps if imps else 0.0
+            else:
+                line = LINE_ID.search(agg["name"])
+                order = ORDER_ID.search(agg["name"])
+                row = {c: None for c in COPY}
+                row.update(
+                    client_name=agg["client"] or None,
+                    campaign_name=agg["name"],
+                    order_level_name=agg["name"],
+                    line_item_name=agg["name"],
+                    strategy_name=agg["name"],
+                    product=product[0][0] if product else None,
+                    external_line_item_id=line.group(1) if line else name_key("name", agg["name"]),
+                    external_order_id=order.group(1) if order else None,
+                )
+                campaign_id = name_key(PREFIX, agg["name"])
+                cost_per = 0.0
+            row.update(
+                date=day,
+                data_source=source,
+                campaign_id=bound_id(campaign_id),
+                strategy_id=name_key(PREFIX, agg["name"]),
+                impressions=round(gap),
+                clicks=round(clicks),
+                cost=round(gap * cost_per, 2),
+                conversions=0.0,
+                viewthroughs=0.0,
+                click_conversions=0.0,
+            )
+            out.append(row)
+    return out
+
+
+@dataclass
+class Result:
+    rows: int = 0
+    impressions: float = 0.0
+    removed: int = 0
+    errors: int = 0
+
+    def summary(self) -> str:
+        return (f"{self.rows} rows, {round(self.impressions):,} impressions added, "
+                f"{self.removed} old rows replaced, {self.errors} RZ calls failed")
+
+
+def _stored(session, source: str, start: dt.date, end: dt.date) -> list[dict]:
+    cols = [DailyDelivery.date, DailyDelivery.campaign_id, DailyDelivery.strategy_id,
+            DailyDelivery.impressions, DailyDelivery.clicks, DailyDelivery.cost] + [
+        getattr(DailyDelivery, c) for c in COPY]
+    names = ["date", "campaign_id", "strategy_id", "impressions", "clicks", "cost"] + COPY
+    rows = session.execute(
+        select(*cols).where(
+            DailyDelivery.data_source == source,
+            DailyDelivery.date >= start, DailyDelivery.date <= end,
+            ~DailyDelivery.strategy_id.like(PREFIX + ":%"),
+        )
+    ).all()
+    return [dict(zip(names, r)) for r in rows]
+
+
+def run(client, session_scope, today: dt.date | None = None,
+        start: dt.date | None = None, end: dt.date | None = None) -> Result:
+    from ingest.loader import upsert_rows
+    import pandas as pd
+
+    today = today or dt.date.today()
+    w_start, w_end = window(today)
+    start, end = start or w_start, end or w_end
+    days = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
+    result = Result()
+
+    jobs = [(sid, d) for sid in SERVICES for d in days]
+    fetched: dict[int, dict[dt.date, list[dict]]] = defaultdict(dict)
+    failed: set[int] = set()
+
+    def get(job):
+        sid, d = job
+        try:
+            return sid, d, fetch_day(client, sid, d)
+        except Exception as exc:  # one bad day must not stop the rest
+            log.warning("rz top-up: service %s %s failed: %s", sid, d, exc)
+            return sid, d, None
+
+    client.login()
+    with ThreadPoolExecutor(4) as ex:
+        for sid, d, rows in ex.map(get, jobs):
+            if rows is None:
+                result.errors += 1
+                failed.add(sid)
+            else:
+                fetched[sid][d] = rows
+
+    for sid, (source, _) in SERVICES.items():
+        if sid in failed:  # partial data would delete good top-ups
+            continue
+        with session_scope() as session:
+            rows = plan(source, fetched[sid], _stored(session, source, start, end))
+            result.removed += session.execute(
+                delete(DailyDelivery).where(
+                    DailyDelivery.data_source == source,
+                    DailyDelivery.date >= start, DailyDelivery.date <= end,
+                    DailyDelivery.strategy_id.like(PREFIX + ":%"),
+                )
+            ).rowcount or 0
+            if rows:
+                upsert_rows(session, pd.DataFrame(rows))
+            result.rows += len(rows)
+            result.impressions += sum(r["impressions"] for r in rows)
+    return result

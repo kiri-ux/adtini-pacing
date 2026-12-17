@@ -97,6 +97,38 @@ def sync_rz_orders(log: logging.Logger) -> bool:
     return result.changed
 
 
+def rz_topup(log: logging.Logger) -> bool:
+    """Add the delivery S3 dropped, from RZ's per-day numbers. Returns whether rows changed."""
+    import datetime as _dt
+    import os
+
+    from sqlalchemy import select as _select
+
+    from ingest import rz_orders, rz_topup as topup
+    from models import IngestedFile
+
+    user = os.environ.get("RZ_USER", "").strip()
+    password = os.environ.get("RZ_PASS", "")
+    if not user or not password:
+        log.info("rz top-up: RZ_USER/RZ_PASS not set, skipped")
+        return False
+    try:
+        result = topup.run(rz_orders.RZClient(user, password), session_scope)
+    except Exception:  # RZ being down must not turn the sweep red
+        log.exception("rz top-up failed")
+        return False
+    log.info("rz top-up: %s", result.summary())
+    changed = bool(result.rows or result.removed)
+    if changed:
+        with session_scope() as session:  # cached pages key on the newest load
+            newest = session.execute(
+                _select(IngestedFile).order_by(IngestedFile.ingested_at.desc()).limit(1)
+            ).scalar_one_or_none()
+            if newest is not None:
+                newest.ingested_at = _dt.datetime.utcnow()
+    return changed
+
+
 def main() -> int:
     logging.basicConfig(
         level=logging.INFO,
@@ -132,6 +164,14 @@ def main() -> int:
             log.info("order book: %s", adopt_unmatched_delivery(session).summary())
         return 0
 
+    if "--rz-topup" in sys.argv:
+        if rz_topup(log):
+            with session_scope() as session:
+                log.info("order book: %s", adopt_unmatched_delivery(session).summary())
+            import monthly
+            monthly.prebuild(session_scope, settings.build, log)
+        return 0
+
     if "--rz-only" in sys.argv:
         if sync_rz_orders(log):
             draft_splits(log)
@@ -162,6 +202,10 @@ def main() -> int:
     # After the files, so a monthly export never overwrites a fresher read,
     # and before adopting, so new delivery joins its real order.
     rz_changed = False if only or kind == "delivery" else sync_rz_orders(log)
+
+    # S3's rolling 3-day drops never resend a day, so fill what they dropped.
+    if not only:
+        rz_changed = rz_topup(log) or rz_changed
 
     # Orders made in adtini (no RZ id) from the adtini poller's copies, so
     # their delivery has an order to land on.
