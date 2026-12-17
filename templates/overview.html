@@ -12,26 +12,26 @@
     <span>&#9906;</span>
     <input type="text" name="q" value="{{ args.get('q','') }}" placeholder="Client or order">
   </div>
-  <select name="buyer" class="filtersel">
-    <option value="">All buyers</option>
+  <select name="buyer" class="filtersel" data-label="Buyer">
+    <option value="">All</option>
     {% for b in options.buyers %}
       <option value="{{ b }}" {% if args.get('buyer')==b %}selected{% endif %}>{{ b }}</option>
     {% endfor %}
   </select>
-  <select name="market" class="filtersel">
-    <option value="">All partners</option>
+  <select name="market" class="filtersel" data-label="Partner">
+    <option value="">All</option>
     {% for m in options.markets %}
       <option value="{{ m }}" {% if args.get('market')==m %}selected{% endif %}>{{ m }}</option>
     {% endfor %}
   </select>
-  <select name="pacing_type" class="filtersel">
-    <option value="">All types</option>
+  <select name="pacing_type" class="filtersel" data-label="Type">
+    <option value="">All</option>
     {% for t in pacing_types %}
       <option value="{{ t }}" {% if args.get('pacing_type')==t %}selected{% endif %}>{{ t|capitalize }}</option>
     {% endfor %}
   </select>
-  <select name="needs" class="filtersel">
-    <option value="">Sold terms: any</option>
+  <select name="needs" class="filtersel" data-label="Sold terms">
+    <option value="">Any</option>
     <option value="0" {% if args.get('needs')=='0' %}selected{% endif %}>Entered</option>
     <option value="1" {% if args.get('needs')=='1' %}selected{% endif %}>Needs terms</option>
   </select>
@@ -76,7 +76,7 @@
 </div>
 
 <p class="note">Pacing is what has served against what should have served by
-  now, so 100% is on pace and the bar's tick is where it should be. Up to 10%
+  now, so 100% is on pace. The bar is how much of the goal has served. Up to 10%
   behind or 50% ahead counts as on pace. Only Insertion Orders are listed; a cancelled
   order appears only if it delivered before it was cancelled. <b>partial</b>
   marks an order that began before the delivery feed's earliest day.</p>

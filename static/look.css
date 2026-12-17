@@ -226,3 +226,93 @@ html.dark .mi-stat.off b{color:#7FB0FF}html.dark .mi-stat.mid b{color:#C58BFF}ht
 .btn{background:linear-gradient(180deg,#2669D6,#1C5BC4);text-decoration:none}
 .mi-search input,.mi-search input:focus{background:transparent!important;outline:0}
 html.embed .wrap{padding:14px 12px 60px}
+
+/* ===== exact launcher pass (kiri 12/17: "exact to the launcher") ===== */
+:root{--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -4px rgba(16,24,40,.10),0 24px 48px -12px rgba(28,91,196,.10);
+  --row-hover:#F6F9FE;--th-bg:#FAFBFC;--row-line:#F1F3F6;--pill-line:#E3E8EF}
+html.dark{--th-bg:#26324A;--row-line:#2E3B52;--pill-line:#34425A}
+body{background:radial-gradient(1200px 500px at 10% -10%,rgba(46,134,222,.16),transparent 60%),
+  radial-gradient(900px 420px at 100% 0,rgba(233,169,60,.12),transparent 60%),
+  linear-gradient(180deg,#EEF3FB 0,#F4F5F7 420px);background-attachment:fixed}
+html.dark body{background:radial-gradient(1200px 500px at 10% -10%,rgba(46,134,222,.18),transparent 60%),
+  linear-gradient(180deg,#1C2840 0,var(--page) 420px);background-attachment:fixed}
+
+/* page title: plain, on the page (no card) */
+.pagehead{background:none!important;box-shadow:none!important;padding:10px 6px 0!important;min-height:0;margin:4px 18px 0 12px}
+.pagehead h2{font-size:24px;font-weight:800;letter-spacing:-.025em}
+.crumbs{margin:6px 0 14px 2px;font-size:12.5px}
+
+/* tables: light header, airy rows */
+.tablecard,.dailygrid,.tabbody .tablecard{border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--card)!important;padding:6px 10px}
+.scroller{padding-bottom:6px}
+thead th,table.daily thead th,.tabbody thead th,table.overview thead th,table.ordertable thead th{
+  background:var(--th-bg)!important;color:var(--muted)!important;font-size:11.5px!important;font-weight:600!important;
+  text-transform:uppercase;letter-spacing:.04em;padding:12px 8px!important;border-bottom:1px solid var(--line)!important;vertical-align:middle}
+thead th a{color:inherit}
+thead tr th:first-child{border-top-left-radius:10px}
+thead tr th:last-child{border-top-right-radius:10px}
+tbody td{border-bottom:1px solid var(--row-line)!important;padding:12px 8px;font-size:13px;color:var(--text)}
+tbody tr{transition:background .15s var(--ease)}
+tbody tr:hover td{background:var(--row-hover)}
+table.overview tfoot td{background:var(--th-bg)!important;border-top:1px solid var(--line)}
+td.lnk a,table.overview td a{text-decoration:none;font-weight:600;color:var(--text)}
+td.lnk a:hover,table.overview td a:hover{color:var(--blue);text-decoration:underline}
+html.dark table.overview thead th,html.dark table.ordertable thead th,html.dark .tablecard thead{background:var(--th-bg)!important;color:var(--muted)!important}
+
+/* pacing bar: plain progress */
+.mtrack{height:8px;border-radius:999px;background:#EDF0F5;overflow:hidden}
+html.dark .mtrack{background:var(--fill)}
+.mfill{border-radius:999px;transition:width .6s var(--ease)}
+.mfill.on-pace{background:linear-gradient(90deg,#2E86DE,#1C5BC4)}
+.mfill.under,.mfill.over{background:linear-gradient(90deg,#F1B434,#D9922B)}
+.totalpace .mfill.under,.totalpace .mfill.over{background:linear-gradient(90deg,#D2435A,#A6192E)}
+.mmark{display:none!important}
+.mval.pill{border-radius:999px!important;padding:3px 10px!important;font-weight:600}
+
+/* filter bar like the launcher's: no box, white pills with a hairline */
+form.controls{background:none;box-shadow:none;padding:0;margin-bottom:14px;gap:8px}
+form.controls .search{background:var(--card);border:1px solid var(--pill-line);border-radius:12px;height:41px;display:flex;align-items:center}
+form.controls .search input{height:39px;background:transparent!important}
+.controls .filtersel,.controls .dd{min-width:0!important}
+.dd-btn.haslbl,form.controls .dd-btn{background:var(--card);border:1px solid var(--pill-line);border-radius:999px;min-height:32px;height:32px;
+  padding:0 10px 0 12px;font-weight:600;color:var(--ink,var(--navy))}
+.dd-btn .dd-lbl{font-style:normal;font-weight:500;color:var(--muted);margin-right:-4px}
+.dd-btn:hover{box-shadow:0 1px 2px rgba(16,24,40,.06)}
+form.controls .endedbox{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--pill-line);
+  border-radius:999px;background:var(--card);font-size:13px;font-weight:500;cursor:pointer}
+form.controls .btn-cat{height:38px;padding:0 18px;border-radius:999px;border:1px solid #1C5BC4;color:#fff;font-weight:600;
+  background:linear-gradient(180deg,#2669D6,#1C5BC4);box-shadow:0 1px 2px rgba(28,91,196,.25),0 4px 12px rgba(28,91,196,.18)}
+/* pager as launcher segmented pills */
+.pager{display:flex;align-items:center;gap:14px;margin:14px 2px;font-size:13px;color:var(--muted)}
+.pager .perpage{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--fill)}
+.pager .perpage a{padding:4px 12px;border-radius:999px;color:var(--muted);font-weight:600;text-decoration:none}
+.pager .perpage a.on{background:var(--card);color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+/* buyer initials = launcher avatars */
+table.overview td.team .ini{border:0!important;background:#E6EEF8!important;color:#123A63;border-radius:999px;width:28px;height:28px;
+  display:inline-flex!important;align-items:center;justify-content:center;padding:0!important;font-size:10.5px;font-weight:700;
+  box-shadow:inset 0 0 0 2px var(--c,transparent)}
+html.dark table.overview td.team .ini{background:#2B3850!important;color:#D6E4F7}
+
+/* order page: launcher segmented tabs + light drawer heads */
+.pagetabs{background:var(--fill)!important;border-radius:999px!important;padding:4px;gap:2px;display:inline-flex!important;width:auto;margin:0 0 14px!important}
+.pagetabs button{flex:0 0 auto!important;padding:7px 18px!important;border:0!important;border-radius:999px;color:var(--muted)!important;
+  font-weight:600!important;font-size:13px!important;background:none}
+.pagetabs button.on{background:var(--card)!important;color:var(--blue)!important;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.tabbody{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+.tabbody .infocard{background:var(--card)!important;border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;padding:18px 22px!important}
+.tabbody .infocard small{color:var(--muted)!important;font-size:11.5px!important;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.tabbody .infocard b{font-size:17px!important;font-weight:700!important}
+.tabbody details.drawer{border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--card);margin:16px 0 0}
+.tabbody details.drawer > summary{background:var(--card)!important;padding:16px 22px!important;border-bottom:1px solid var(--row-line)}
+.tabbody details.drawer > summary b,.tabbody details.drawer > summary:hover b{color:var(--text)!important;font-size:15px!important;font-weight:700!important}
+.tabbody details.drawer > summary::before{color:var(--muted)!important}
+.tabbody .drawerbody{padding:14px 18px!important}
+.rangepick.on,.scopetab.on,.dtab.on,.metricpick button.on,.tabbody .scopetab.on{background:var(--card)!important;color:var(--blue)!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.08),inset 0 0 0 1px var(--pill-line)!important}
+.tabbody .scopetabs{border:0!important;background:var(--fill);padding:3px;gap:2px;border-radius:999px}
+.tabbody .scopetab{background:none!important;border:0!important;border-radius:999px!important;padding:5px 14px!important;font-weight:600;color:var(--muted)!important}
+.tabbody .scopetab + .scopetab{border-left:0!important}
+.tabbody .scopetab.on::before{content:none}
+table.daily.pinned thead th.pin,table.daily.pinned thead th.pin0{background:var(--th-bg)!important;color:var(--muted)!important}
+.adtcard{background:none!important;box-shadow:none!important;border-radius:0!important}
+html.dark details.subdrawer > summary{color:var(--text)}

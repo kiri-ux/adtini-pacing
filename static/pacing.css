@@ -226,9 +226,8 @@ table.daily td.muted{color:var(--muted)}
 .meter{position:relative;display:flex;align-items:center;gap:9px;min-width:190px}
 .mtrack{position:relative;flex:1;height:8px;border-radius:999px;background:#E6E9ED;
   overflow:visible}
-.mfill{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--blue)}
-.mfill.ahead{border-radius:0 999px 999px 0}
-.mfill.behind{border-radius:999px 0 0 999px}
+.mfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--blue)}
+
 .mfill.on-pace{background:#3B6FD8}
 .mfill.under{background:#D9922B}
 .mfill.over{background:#D9922B}

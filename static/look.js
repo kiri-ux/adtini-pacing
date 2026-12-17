@@ -71,7 +71,7 @@
           sel.value = o.value;
           sel.dispatchEvent(new Event('input', { bubbles: true }));
           sel.dispatchEvent(new Event('change', { bubbles: true }));
-          btn.firstChild.textContent = label(sel);
+          btn.querySelector('.dd-val').textContent = label(sel);
           closeMenu(); btn.focus();
         });
         m.appendChild(d); items.push(d);
@@ -98,8 +98,12 @@
     var wrap = document.createElement('span'); wrap.className = 'dd';
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'dd-btn';
     btn.setAttribute('aria-haspopup', 'listbox');
-    var sp = document.createElement('span'); sp.textContent = label(sel); btn.appendChild(sp);
-    if (w > 40) btn.style.minWidth = w + 'px';
+    if (sel.dataset.label) {
+      var lb = document.createElement('i'); lb.className = 'dd-lbl'; lb.textContent = sel.dataset.label + ':';
+      btn.appendChild(lb); btn.classList.add('haslbl');
+    }
+    var sp = document.createElement('span'); sp.className = 'dd-val'; sp.textContent = label(sel); btn.appendChild(sp);
+    if (w > 40 && !sel.dataset.label) btn.style.minWidth = w + 'px';
     if (sel.disabled) btn.disabled = true;
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel); wrap.appendChild(btn);
     sel.tabIndex = -1;
@@ -142,7 +146,7 @@
     });
   }).observe(document.body, { childList: true, subtree: true });
   window.ddRefresh = function (sel) {
-    var w = sel && sel.closest && sel.closest('.dd'); if (w) w.querySelector('.dd-btn span').textContent = label(sel);
+    var w = sel && sel.closest && sel.closest('.dd'); if (w) w.querySelector('.dd-val').textContent = label(sel);
   };
   /* page scripts that set a select's value in code keep the button in step */
   ['value', 'selectedIndex'].forEach(function (k) {
