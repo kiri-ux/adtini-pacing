@@ -518,3 +518,15 @@ def test_cancelled_line_counts_in_a_month_it_ran(session):
     rows = {r.client: r for r in monthly.report(session, NOV)}
     assert "Never Co" not in rows
     assert rows["Ran Co"].monthly_serve == 10_000
+
+
+def test_a_november_copy_frozen_before_the_rule_still_rebuilds(session, monkeypatch):
+    from models import MonthlyReport
+    monkeypatch.setattr(monthly, "_trainers", lambda: {})
+    monthly.store(session, NOV, [], "old", "old", freeze=True)
+    session.flush()
+    assert session.get(MonthlyReport, NOV).frozen
+    assert monthly.load_stored(session, NOV)[3] is False
+    monthly.store(session, NOV, [], "new", "b2")
+    session.flush()
+    assert monthly.load_stored(session, NOV)[:2] == ("new", "b2")
