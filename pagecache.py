@@ -253,8 +253,15 @@ def clear() -> None:
 persist_enabled = False
 SNAPSHOTS_KEPT = 400
 # A copy saved before this process started was built by the code before
-# the deploy, so it can show what the deploy changed the old way.
+# the deploy. It is still served (a wait of minutes after every deploy is
+# worse), with a script that swaps in the new build once it is ready.
 STARTED = dt.datetime.utcnow()
+SWAP_SCRIPT = (
+    b"<script>(function(){var n=0;function t(){if(++n>60)return;"
+    b"fetch(location.href,{credentials:'same-origin',cache:'no-store'}).then(function(r){"
+    b"if(/desc=\"(hit|miss)\"/.test(r.headers.get('Server-Timing')||''))location.reload();"
+    b"else setTimeout(t,5000)}).catch(function(){setTimeout(t,8000)})}setTimeout(t,4000)})();</script>"
+)
 _to_save: queue.Queue[tuple[str, bytes]] = queue.Queue()
 
 
@@ -265,10 +272,13 @@ def _load_snapshot(path: str, since: dt.datetime | None = None) -> bytes | None:
     try:
         with session_scope() as session:
             row = session.get(PageSnapshot, path)
-            if row is None or row.built_at < STARTED or (
-                    since is not None and row.built_at < since):
+            if row is None or (since is not None and row.built_at < since):
                 return None
-            return zlib.decompress(row.body)
+            body = zlib.decompress(row.body)
+            if row.built_at < STARTED:
+                at = body.rfind(b"</body>")
+                body = body[:at] + SWAP_SCRIPT + body[at:] if at >= 0 else body + SWAP_SCRIPT
+            return body
     except Exception:
         log.exception("reading snapshot %s", path)
         return None
