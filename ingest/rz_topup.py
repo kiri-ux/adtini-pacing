@@ -42,6 +42,18 @@ PATH = (
     "&fields=client_name,{name},campaign_id,ImpressionCount,ClickCount"
     "&groupby=customer_id,campaign_id&datatable=true&page={page},1000"
 )
+# Sources whose RZ data view the bot can't read field by field. RZ's combined
+# Channels category (what Laura's Internal Orders Data dashboard reads) has
+# every campaign by name, so these are topped up per line: RZ's campaigns
+# whose name ends in a line id, against everything stored for that line-day.
+# AdLib lost the days before a campaign joined the export too (Gallup CTV
+# 140572 ran from 11/19, S3 from 11/27: 117k in RZ, 41k stored).
+CATEGORY_SOURCES = ["Adlib Database"]
+CATEGORY_PATH = (
+    "/server/api/categories/46/data/20?aggregate=false&daterange={d}%7C{d}"
+    "&fields=category_metric_1632,category_metric_309,category_metric_310,category_metric_311"
+    "&groupby=category_metric_1632,category_metric_309&datatable=true&page={page},1000"
+)
 PREFIX = "rztop"
 # Ignore rounding-sized gaps.
 MIN_GAP = 20
@@ -83,6 +95,97 @@ def fetch_day(client, sid: int, day: dt.date) -> list[dict]:
         if len(rows) < 1000:
             return out
         page += 1
+
+
+def fetch_category_day(client, day: dt.date) -> list[dict]:
+    """Every campaign RZ has for one day, all channels: {name, client, imps, clicks}."""
+    out, page = [], 0
+    while True:
+        data = client.call("GET", CATEGORY_PATH.format(d=day.isoformat(), page=page))
+        rows = (((data or {}).get("data") or {}).get("aaData")) or []
+        for r in rows:
+            out.append({
+                "name": r.get("category_metric_309") or "",
+                "client": r.get("category_metric_1632") or "",
+                "imps": float(r.get("category_metric_310") or 0),
+                "clicks": float(r.get("category_metric_311") or 0),
+            })
+        if len(rows) < 1000:
+            return out
+        page += 1
+
+
+def line_of(name) -> str | None:
+    """The line id RZ puts at the end of a campaign name ("... - 140572 - Mobile")."""
+    found = LINE_ID.findall(str(name or ""))
+    return found[-1] if found else None
+
+
+def plan_by_line(source: str, rz_by_day: dict[dt.date, list[dict]], stored: list[dict],
+                 line_day: dict[tuple, tuple[float, float]]) -> list[dict]:
+    """Top-up rows for a source matched on line ids.
+
+    `stored` are this source's S3 rows in the window (its own top-ups
+    excluded); only their lines are topped up. `line_day` is (impressions,
+    clicks) per (date, line id) across every source, so a line that also
+    runs elsewhere is never lifted past RZ's total for it.
+    """
+    by_line: dict[str, list[dict]] = defaultdict(list)
+    for r in stored:
+        if r.get("external_line_item_id"):
+            by_line[str(r["external_line_item_id"])].append(r)
+    out = []
+    for day, rows in sorted(rz_by_day.items()):
+        rz: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
+        for r in rows:
+            line = line_of(r["name"])
+            if line and line in by_line:
+                rz[line][0] += r["imps"]
+                rz[line][1] += r["clicks"]
+        for line, (imps, clicks) in sorted(rz.items()):
+            have_imps, have_clicks = line_day.get((day, line), (0.0, 0.0))
+            gap = imps - have_imps
+            if gap < max(MIN_GAP, imps * 0.005):
+                continue
+            matched = by_line[line]
+            base = max(matched, key=lambda r: (r["date"], r["impressions"] or 0))
+            total = sum(r["impressions"] or 0 for r in matched)
+            cost = sum(r["cost"] or 0 for r in matched)
+            row = {c: base.get(c) for c in COPY}
+            row.update(
+                date=day,
+                data_source=source,
+                campaign_id=bound_id(base["campaign_id"]),
+                strategy_id=f"{PREFIX}:line:{line}",
+                impressions=round(gap),
+                clicks=round(max(0.0, clicks - have_clicks)),
+                cost=round(gap * (cost / total if total else 0.0), 2),
+                conversions=0.0,
+                viewthroughs=0.0,
+                click_conversions=0.0,
+            )
+            out.append(row)
+    return out
+
+
+def _line_days(session, source: str, lines, start: dt.date, end: dt.date) -> dict:
+    """(impressions, clicks) per (date, line id), every source, minus this
+    source's own top-ups (they are being replaced)."""
+    from sqlalchemy import and_, func, not_
+
+    lines = sorted({str(x) for x in lines if x})
+    if not lines:
+        return {}
+    own_topup = and_(DailyDelivery.data_source == source,
+                     DailyDelivery.strategy_id.like(PREFIX + ":%"))
+    rows = session.execute(
+        select(DailyDelivery.date, DailyDelivery.external_line_item_id,
+               func.sum(DailyDelivery.impressions), func.sum(DailyDelivery.clicks))
+        .where(DailyDelivery.date >= start, DailyDelivery.date <= end,
+               DailyDelivery.external_line_item_id.in_(lines), not_(own_topup))
+        .group_by(DailyDelivery.date, DailyDelivery.external_line_item_id)
+    ).all()
+    return {(d, str(line)): (float(i or 0), float(c or 0)) for d, line, i, c in rows}
 
 
 def plan(source: str, rz_by_day: dict[dt.date, list[dict]], stored: list[dict]) -> list[dict]:
@@ -214,6 +317,8 @@ def run(client, session_scope, today: dt.date | None = None,
         sid, d = job
         for attempt in range(3):
             try:
+                if sid == "category":
+                    return sid, d, fetch_category_day(client, d)
                 return sid, d, fetch_day(client, sid, d)
             except Exception as exc:  # one bad day must not stop the rest
                 if attempt == 2:
@@ -230,20 +335,41 @@ def run(client, session_scope, today: dt.date | None = None,
             else:
                 fetched[sid][d] = rows
 
+    def replace(session, source, rows):
+        result.removed += session.execute(
+            delete(DailyDelivery).where(
+                DailyDelivery.data_source == source,
+                DailyDelivery.date >= start, DailyDelivery.date <= end,
+                DailyDelivery.strategy_id.like(PREFIX + ":%"),
+            )
+        ).rowcount or 0
+        if rows:
+            upsert_rows(session, pd.DataFrame(rows))
+        result.rows += len(rows)
+        result.impressions += sum(r["impressions"] for r in rows)
+
     for sid, (source, _) in SERVICES.items():
         if sid in failed:  # partial data would delete good top-ups
             continue
         with session_scope() as session:
-            rows = plan(source, fetched[sid], _stored(session, source, start, end))
-            result.removed += session.execute(
-                delete(DailyDelivery).where(
-                    DailyDelivery.data_source == source,
-                    DailyDelivery.date >= start, DailyDelivery.date <= end,
-                    DailyDelivery.strategy_id.like(PREFIX + ":%"),
-                )
-            ).rowcount or 0
-            if rows:
-                upsert_rows(session, pd.DataFrame(rows))
-            result.rows += len(rows)
-            result.impressions += sum(r["impressions"] for r in rows)
+            replace(session, source, plan(source, fetched[sid], _stored(session, source, start, end)))
+
+    # After the per-service top-ups, so a line's other channels count as filled.
+    if CATEGORY_SOURCES:
+        by_day: dict[dt.date, list[dict]] = {}
+        with ThreadPoolExecutor(2) as ex:
+            for d, rows in ex.map(lambda d: (d, get(("category", d))[2]), days):
+                if rows is None:
+                    result.errors += 1
+                    by_day = {}
+                    break
+                by_day[d] = rows
+        if by_day:
+            for source in CATEGORY_SOURCES:
+                with session_scope() as session:
+                    stored = _stored(session, source, start, end)
+                    line_day = _line_days(
+                        session, source, {r.get("external_line_item_id") for r in stored},
+                        start, end)
+                    replace(session, source, plan_by_line(source, by_day, stored, line_day))
     return result
