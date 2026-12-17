@@ -2,7 +2,7 @@
    the pacing states, the editable element table and the daily grid. Every
    colour is one of adtini's own tokens so the two tools read as one product. */
 
-.flash{background:#EAF2FE;border-radius:10px;color:var(--navy);
+.flash{background:#EAF2FE;border-radius:10px;color:var(--ink,var(--navy));
   font-size:12.5px;font-weight:600;margin:0 0 14px;padding:10px 14px}
 .empty{color:var(--muted);text-align:center;padding:28px 8px}
 .note{max-width:none;padding-left:0}
@@ -73,7 +73,7 @@ table.elements{min-width:1180px}
 /* A cell the buyer types in and a cell the tool works out have to look
    different, or the sheet reads as if all of it were editable. */
 table.elements td.ro{color:var(--text);font-variant-numeric:tabular-nums;
-  background:#FAFBFC}
+  background:var(--fill-2,#FAFBFC)}
 table.elements input{width:100%;min-width:82px;background:var(--fill);
   border:1px solid transparent;border-radius:8px;padding:7px 9px;
   font-family:inherit;font-size:12.5px;color:var(--text);
@@ -98,7 +98,7 @@ table.elements tr.totalrow td{background:var(--fill);font-weight:600;
 .addrow{display:flex;gap:10px;align-items:center;margin:0 0 24px}
 .addrow input{flex:0 1 320px;background:var(--card);border:1px solid var(--line);
   border-radius:12px;padding:11px 14px;font-family:inherit;font-size:13px}
-.btn2.addprod{background:var(--card);border:1px solid var(--line);color:var(--navy);
+.btn2.addprod{background:var(--card);border:1px solid var(--line);color:var(--ink,var(--navy));
   cursor:pointer;font-family:inherit;font-weight:600}
 
 /* ---- daily grid --------------------------------------------------------- */
@@ -107,7 +107,7 @@ table.elements tr.totalrow td{background:var(--fill);font-weight:600;
    and tbody out side by side - the header rendered and the rows went off the
    right edge of the page. */
 .dailygrid{background:var(--card);box-shadow:0 1px 3px rgba(16,40,70,.08)}
-.dailygrid > summary{padding:14px 18px;font-size:13.5px;color:var(--navy)}
+.dailygrid > summary{padding:14px 18px;font-size:13.5px;color:var(--ink,var(--navy))}
 .dailygrid > *:not(summary){margin:0}
 table.daily{min-width:0;font-size:12px}
 table.daily thead th{background:var(--navy);font-size:11px;padding:9px 7px;
@@ -143,7 +143,7 @@ body.loginpage{padding-left:0;display:flex;align-items:center;justify-content:ce
   min-height:100vh}
 .loginbox{background:var(--card);border-radius:14px;padding:30px 32px;width:340px;
   box-shadow:0 8px 30px rgba(11,36,64,.14)}
-.loginbox h1{margin:0 0 20px;font-size:18px;font-weight:600;color:var(--navy)}
+.loginbox h1{margin:0 0 20px;font-size:18px;font-weight:600;color:var(--ink,var(--navy))}
 .loginbox label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px}
 .loginbox input{width:100%;background:var(--fill);border:1px solid transparent;
   border-radius:10px;padding:11px 12px;font-family:inherit;font-size:13px;
@@ -195,7 +195,7 @@ span.partial{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;
   border-radius:10px;box-shadow:0 6px 20px rgba(11,36,64,.16);padding:9px 11px;
   font-size:12px;pointer-events:none;min-width:190px;max-width:340px;z-index:5}
 .ctip[hidden]{display:none}
-.ctip b{display:block;margin-bottom:6px;font-size:11.5px;color:var(--navy)}
+.ctip b{display:block;margin-bottom:6px;font-size:11.5px;color:var(--ink,var(--navy))}
 .ctiprow{display:flex;align-items:center;gap:8px;padding:2px 0}
 .ctiprow i{width:9px;height:9px;border-radius:2px;flex:0 0 9px}
 .ctiprow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -204,10 +204,10 @@ span.partial{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;
   color:var(--text)}
 .strategytable{background:var(--card);box-shadow:0 1px 3px rgba(16,40,70,.08);
   margin-bottom:22px}
-.strategytable > summary{padding:14px 18px;font-size:13.5px;color:var(--navy)}
+.strategytable > summary{padding:14px 18px;font-size:13.5px;color:var(--ink,var(--navy))}
 .strategytable > *:not(summary){margin:0}
 table.daily td.muted{color:var(--muted)}
-.lockmark{margin-right:auto;background:#EAF2FE;color:var(--navy);border-radius:999px;
+.lockmark{margin-right:auto;background:#EAF2FE;color:var(--ink,var(--navy));border-radius:999px;
   font-size:11px;font-weight:700;letter-spacing:.04em;padding:5px 11px;
   text-transform:uppercase}
 .datarow .btn:disabled{opacity:.55;cursor:default}
@@ -283,7 +283,7 @@ table.overview th.meterhead{min-width:200px}
 td.rowacts,th.rowacts{width:36px;white-space:nowrap;padding-left:14px}
 td.rowacts a{display:inline-block;color:var(--blue);margin-right:6px}
 td.rowacts a.secondary{color:var(--muted)}
-td.rowacts a:hover{color:var(--navy)}
+td.rowacts a:hover{color:var(--ink,var(--navy))}
 td.rowacts svg{width:16px;height:16px;fill:currentColor;vertical-align:middle}
 
 /* ---- paired figures ----------------------------------------------------- */
@@ -384,7 +384,7 @@ ul.camplist li + li{border-top:1px dotted var(--line)}
   font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;
   border-bottom:2px solid transparent;margin-bottom:-1px}
 .tab:hover{color:var(--text)}
-.tab.on{color:var(--navy);border-bottom-color:var(--rail)}
+.tab.on{color:var(--ink,var(--navy));border-bottom-color:var(--rail)}
 .tabflag{font-style:normal;font-size:10.5px;font-weight:700;background:#FBE7E6;
   color:#B3261E;border-radius:999px;padding:1px 7px}
 .pane[hidden]{display:none}
@@ -457,7 +457,7 @@ details.drawer > summary::-webkit-details-marker{display:none}
 details.drawer > summary::before{content:"\25B8";display:inline-block;
   transition:transform .12s;color:var(--muted);flex:0 0 auto}
 details.drawer[open] > summary::before{transform:rotate(90deg)}
-details.drawer > summary b{color:var(--navy);font-size:13.5px}
+details.drawer > summary b{color:var(--ink,var(--navy));font-size:13.5px}
 details.drawer > summary:hover b{color:var(--rail)}
 .dsub{font-size:12px;color:var(--muted);font-weight:500}
 details.drawer > summary .tabflag{margin-left:auto}
@@ -506,7 +506,7 @@ table.daily.pinned thead th.pin{z-index:3;background:var(--navy);color:#fff}
 /* Product, then its targeting under it. */
 tr.gridproduct th.pin,tr.gridproduct td{font-weight:700;color:var(--text);
   border-top:2px solid var(--line)}
-tr.gridproduct th.pin{background:#EEF2F7}
+tr.gridproduct th.pin{background:var(--fill-2,#EEF2F7)}
 tr.gridstrategy th.pin{padding-left:32px;font-weight:500;color:var(--muted);
   font-size:12px}
 tr.gridstrategy td{color:var(--muted);font-weight:400}
@@ -579,7 +579,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   text-transform:uppercase;color:var(--muted)}
 .mtile small i{font-style:normal;background:var(--fill);border-radius:5px;
   padding:1px 5px;letter-spacing:0;cursor:help}
-.mtile b{display:block;font-size:19px;margin:3px 0 2px;color:var(--navy)}
+.mtile b{display:block;font-size:19px;margin:3px 0 2px;color:var(--ink,var(--navy))}
 .mtile u{display:block;text-decoration:none;font-size:11.5px;color:var(--muted)}
 .mtile.under{border-color:#F3DDBB}
 .mtile.over{border-color:#F3DDBB}
@@ -598,7 +598,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   background:var(--card);border:1px solid var(--line);border-radius:14px;
   padding:14px 18px;margin-top:14px}
 .orderupload > div{flex:1;min-width:240px}
-.orderupload b{display:block;font-size:13px;color:var(--navy)}
+.orderupload b{display:block;font-size:13px;color:var(--ink,var(--navy))}
 .orderupload .hint{display:block;font-size:12px;color:var(--muted);line-height:1.5}
 .orderupload input[type=file]{font-size:12.5px;max-width:260px}
 
@@ -624,7 +624,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;
   font-weight:600;cursor:pointer}
 .scopetab:hover{border-color:var(--blue);color:var(--text)}
-.scopetab.on{background:var(--navy);border-color:var(--navy);color:#FFFFFF}
+.scopetab.on{background:var(--navy);border-color:var(--ink,var(--navy));color:#FFFFFF}
 .scopetab .scopen{opacity:.72;margin-left:5px;font-variant-numeric:tabular-nums}
 
 table.elements.show-open tbody tr[data-state="ended"],
@@ -672,19 +672,19 @@ table.elements th.idhead,table.elements td.idcell{width:1%;white-space:nowrap;
 /* ---- details grid: one product, laid out as the Details tab ------------- */
 .dtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .dtab{background:var(--card);border:1px solid var(--line);border-radius:999px;
-  padding:6px 12px;font-size:12.5px;color:var(--navy);text-decoration:none;font-weight:500}
-.dtab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  padding:6px 12px;font-size:12.5px;color:var(--ink,var(--navy));text-decoration:none;font-weight:500}
+.dtab.on{background:var(--navy);border-color:var(--ink,var(--navy));color:#fff}
 .sheethead{display:grid;grid-template-columns:2fr repeat(5,minmax(0,1fr));gap:10px;
   background:var(--card);border-radius:14px;padding:14px 18px;margin-bottom:14px;
   box-shadow:0 1px 3px rgba(16,40,70,.08)}
 .sheethead small{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
-.sheethead b{font-size:14px;color:var(--navy);font-weight:600}
+.sheethead b{font-size:14px;color:var(--ink,var(--navy));font-weight:600}
 .detailcard .charthead{justify-content:space-between}
 table.daily.pinned.detailgrid th.pin{min-width:var(--pinw,360px);max-width:var(--pinw,360px);width:var(--pinw,360px)}
 table.detailgrid thead th.pin.colsize{position:sticky;overflow:visible}
 table.detailgrid .colgrip{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:4}
 table.detailgrid .colgrip::after{content:"";position:absolute;top:25%;bottom:25%;left:4px;width:1px;background:rgba(255,255,255,.45)}
-table.detailgrid .colgrip:hover::after,body.colsizing .colgrip::after{background:#fff;width:2px}
+table.detailgrid .colgrip:hover::after,body.colsizing .colgrip::after{background:var(--card,#fff);width:2px}
 body.colsizing{cursor:col-resize;user-select:none}
 table.detailgrid th.pin input{width:100%;min-width:220px;background:var(--fill);
   border:1px solid transparent;border-radius:8px;padding:6px 8px;font:inherit;
@@ -694,7 +694,7 @@ table.detailgrid td input{width:90px;background:var(--fill);border:1px solid tra
 table.detailgrid input:focus{outline:2px solid var(--blue-lt);background:var(--card)}
 table.detailgrid td.sep,table.detailgrid th.sep{border-right:2px solid var(--line)}
 table.detailgrid .mstart{border-left:2px solid var(--line)}
-table.detailgrid td.future{background:#FAFBFC}
+table.detailgrid td.future{background:var(--fill-2,#FAFBFC)}
 table.detailgrid td.partial,table.detailgrid th.partial{color:#98A2B3;font-style:italic}
 table.detailgrid tr.unsoldrow th.pin{color:var(--muted);font-weight:500}
 table.detailgrid tr.totalrow th.pin,table.detailgrid tr.totalrow td{background:var(--fill);
@@ -726,14 +726,14 @@ table.checktable button.x{background:none;border:0;cursor:pointer;color:var(--mu
   .checkform{grid-template-columns:1fr}
   .checkform .f.wide,.checkform .cardfoot{grid-column:auto}
 }
-a.detlink{color:var(--navy);font-weight:600;text-decoration:none}
+a.detlink{color:var(--ink,var(--navy));font-weight:600;text-decoration:none}
 a.detlink:hover{text-decoration:underline}
 
 /* ---- adtini-style order and product headers ------------------------------ */
 .titlebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding-right:72px}
 .titlebar .crumbs{margin:0}
 .statusbadge{display:inline-flex;align-items:center;gap:6px;background:#CFE6FB;
-  color:var(--navy);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}
+  color:var(--ink,var(--navy));border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}
 .statusbadge::before{content:"";width:8px;height:8px;border-radius:50%;background:#5AA9E6}
 .titlebar .asof{color:var(--muted);font-size:12px}
 .infocard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 18px;
@@ -761,8 +761,8 @@ table.elements.show-all tbody tr{display:table-row}
 :root{--adt-navy:#03294D;--adt-gold:#F7C873;--adt-blue:#1B5FC1}
 .titlebar{padding-right:0;margin:0 0 12px}
 .titlebar .crumbs{font-size:11.5px}
-.titlebar .crumbs a,.titlebar .crumbs .crumbc{color:#1A2330;text-decoration:underline;font-weight:600}
-.statusbadge{background:#BFE0FB;color:#0B2440;font-weight:500;font-size:12.5px;padding:5px 14px}
+.titlebar .crumbs a,.titlebar .crumbs .crumbc{color:var(--text,#1A2330);text-decoration:underline;font-weight:600}
+.statusbadge{background:#BFE0FB;color:var(--text,#0B2440);font-weight:500;font-size:12.5px;padding:5px 14px}
 .statusbadge::before{background:#1C7ED6}
 .tbright{margin-left:auto}
 .pillbtn{background:var(--adt-blue);color:#fff;text-decoration:none;font-size:12px;
@@ -782,35 +782,35 @@ table.elements.show-all tbody tr{display:table-row}
 .tabbody{padding:14px 12px 16px}
 
 .tabbody .infocard{grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 18px;
-  border:1px solid #E4E4E4;border-radius:8px;box-shadow:0 1px 3px rgba(16,40,70,.10);
+  border:1px solid var(--line,#E4E4E4);border-radius:8px;box-shadow:0 1px 3px rgba(16,40,70,.10);
   padding:16px 10px 20px;margin-bottom:14px}
-.tabbody .infocard small{font-size:12.5px;color:#383838;margin-bottom:6px}
-.tabbody .infocard b{font-size:15.5px;font-weight:600;color:#1A1A1A}
+.tabbody .infocard small{font-size:12.5px;color:var(--text,#383838);margin-bottom:6px}
+.tabbody .infocard b{font-size:15.5px;font-weight:600;color:var(--text,#1A1A1A)}
 
-.tabbody .tablecard{box-shadow:0 1px 3px rgba(16,40,70,.10);border:1px solid #E4E4E4;border-radius:8px}
+.tabbody .tablecard{box-shadow:0 1px 3px rgba(16,40,70,.10);border:1px solid var(--line,#E4E4E4);border-radius:8px}
 .tabbody .cardhead{padding:0 10px}
 .tabbody .cardhead h3{font-size:14px;font-weight:600;margin:12px 0 10px}
 .tabbody thead th{background:var(--adt-navy);font-weight:500;font-size:12px;padding:9px 8px}
 .tabbody tbody td{font-size:12.5px;padding:8px 8px}
-.tabbody a.detlink{color:#1A2330;font-weight:500;text-decoration:underline}
+.tabbody a.detlink{color:var(--text,#1A2330);font-weight:500;text-decoration:underline}
 
 /* Current / All, adtini's segmented toggle */
-.tabbody .scopetabs{gap:0;border:1px solid #9AA5B5;border-radius:999px;overflow:hidden;margin-left:12px}
+.tabbody .scopetabs{gap:0;border:1px solid var(--line,#9AA5B5);border-radius:999px;overflow:hidden;margin-left:12px}
 .tabbody .cardhead .scopetabs{margin-left:12px;margin-right:auto}
-.tabbody .scopetab{border:0;border-radius:0;background:#fff;color:#1A2330;font-size:12px;
+.tabbody .scopetab{border:0;border-radius:0;background:var(--card,#fff);color:var(--text,#1A2330);font-size:12px;
   font-weight:500;padding:5px 14px}
-.tabbody .scopetab + .scopetab{border-left:1px solid #9AA5B5}
-.tabbody .scopetab.on{background:#DCE3F0;color:#1A2330}
+.tabbody .scopetab + .scopetab{border-left:1px solid var(--line,#9AA5B5)}
+.tabbody .scopetab.on{background:#DCE3F0;color:var(--text,#1A2330)}
 .tabbody .scopetab.on::before{content:"\2713";margin-right:6px}
 
 /* Expands read as adtini's navy-titled cards */
-.tabbody details.drawer{border:1px solid #E4E4E4;border-radius:8px;overflow:hidden;
+.tabbody details.drawer{border:1px solid var(--line,#E4E4E4);border-radius:8px;overflow:hidden;
   box-shadow:0 1px 3px rgba(16,40,70,.10);margin:14px 0 0}
 .tabbody details.drawer > summary{background:var(--adt-navy);padding:10px 12px}
 .tabbody details.drawer > summary b{color:#fff;font-size:13px;font-weight:500}
 .tabbody details.drawer > summary:hover b{color:#fff}
 .tabbody details.drawer > summary::before{color:#fff}
-.tabbody .drawerbody{background:#fff;border-top:0;padding:12px}
+.tabbody .drawerbody{background:var(--card,#fff);border-top:0;padding:12px}
 .tabbody .prodgrid{margin-bottom:14px}
 .tabbody .gridsave{display:flex;justify-content:flex-end;margin:0 0 12px}
 .tabbody .buildsplit{margin:0 0 12px}
@@ -869,7 +869,7 @@ table.detailgrid th.pin .stratcell .setupflag{order:3;margin-top:0}
 table.detailgrid th.pin .stratcell .targettip,table.detailgrid th.pin .stratcell .servegap{flex:0 0 auto}
 .servegap{position:relative;flex:0 0 auto;color:#B3261E;font-size:14px;line-height:1;cursor:help}
 .servegap .tipbox{display:none;position:absolute;left:20px;top:-4px;z-index:20;white-space:nowrap;
-  background:#fff;color:#B3261E;border:1px solid #F0C4C4;border-radius:8px;padding:5px 9px;
+  background:var(--card,#fff);color:#B3261E;border:1px solid #F0C4C4;border-radius:8px;padding:5px 9px;
   font-size:11.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .servegap:hover .tipbox,.servegap:focus .tipbox{display:block}
 table.detailgrid th.pin .feednames{margin-top:4px;font-size:10.5px;font-weight:400;color:var(--muted);
@@ -882,7 +882,7 @@ table.detailgrid th.pin .stratname{flex:1 1 auto;min-width:0}
   border:1px solid var(--line)}
 .targettip.has{background:var(--adt-blue);color:#fff;border-color:var(--adt-blue)}
 .targettip .tipbox{display:none;position:absolute;left:24px;top:-6px;z-index:20;width:240px;
-  background:#fff;color:var(--text);border:1px solid var(--line);border-radius:8px;
+  background:var(--card,#fff);color:var(--text);border:1px solid var(--line);border-radius:8px;
   box-shadow:0 6px 20px rgba(3,41,77,.18);padding:10px 12px;font:500 12px/1.45 Poppins,-apple-system,"Segoe UI",sans-serif;
   font-style:normal;text-align:left;white-space:normal}
 .targettip:hover .tipbox,.targettip:focus .tipbox{display:block}
@@ -944,10 +944,10 @@ table.daily.pinned.detailgrid thead tr:not(.addhead) th.colhot{background:#1C4A7
 table.overview.satable{min-width:0;width:100%}
 .saflag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;
   background:#FBEBC2;color:#7A4C09}
-.saflag.low_ecpm{background:#E3EEFB;color:#03294D}
+.saflag.low_ecpm{background:#E3EEFB;color:var(--text,#03294D)}
 /* Home and My Day */
 .hometiles{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 22px}
-.hometile{flex:1 1 200px;max-width:280px;background:#fff;border:1px solid var(--line,#E3E8EF);border-radius:12px;
+.hometile{flex:1 1 200px;max-width:280px;background:var(--card,#fff);border:1px solid var(--line,#E3E8EF);border-radius:12px;
   padding:16px 18px;display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none}
 .hometile b{font-size:16px}
 .hometile span{font-size:13px;color:var(--muted)}
@@ -958,7 +958,7 @@ table.overview.satable{min-width:0;width:100%}
 .daytabs a{padding:6px 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:13px}
 .daytabs a.on{background:var(--navy,#0F2A47);color:#fff}
 .partnerchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.pchip{font-size:12px;padding:4px 9px;border-radius:999px;background:#EEF2F7}
+.pchip{font-size:12px;padding:4px 9px;border-radius:999px;background:var(--fill-2,#EEF2F7)}
 .pchip.none{background:#FBEFE0;color:#7A4A09}
 .pchip i{font-style:normal;opacity:.75}
 .linkform{display:inline-block;margin:4px 0 0 4px}
@@ -975,7 +975,7 @@ table.notestable td.notebody{white-space:pre-wrap;width:60%}
 /* A sold row matched to its DSP line: the line name leads, the strategy is an icon. */
 .stratcell .stricon{flex:0 0 26px;width:26px;height:26px;border-radius:8px;border:0;padding:0;
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
-  background:var(--fill);color:var(--navy)}
+  background:var(--fill);color:var(--ink,var(--navy))}
 .stratcell .stricon:hover,.stratcell.editing .stricon{background:var(--adt-blue);color:#fff}
 .stratcell .feedmain{flex:1 1 0;min-width:0;display:flex;flex-direction:column;
   font-size:12.5px;font-weight:700;color:var(--text);line-height:1.3}
@@ -986,7 +986,7 @@ table.detailgrid th.pin .stratcell.matched:not(.editing){flex-wrap:nowrap}
 .stratcell.matched .feedmain span{max-width:none}
 .cpmflag{position:relative;flex:0 0 auto;display:inline-flex;color:#B26A00;cursor:help}
 .cpmflag .tipbox{display:none;position:absolute;left:20px;top:-4px;z-index:20;white-space:nowrap;
-  background:#fff;color:#8A5300;border:1px solid #F1D9A6;border-radius:8px;padding:5px 9px;
+  background:var(--card,#fff);color:#8A5300;border:1px solid #F1D9A6;border-radius:8px;padding:5px 9px;
   font-size:11.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .cpmflag:hover .tipbox,.cpmflag:focus .tipbox{display:block}
 .stratcell .strdel{flex:0 0 auto;order:5;border:0;background:none;color:#8A94A6;font-size:16px;line-height:1;padding:0 2px;cursor:pointer}
@@ -1033,7 +1033,7 @@ td.moncell input.prorated{border-color:var(--accent,#2b59c3)}
 .pinmenu{max-height:70vh;overflow-y:auto}
 .pinhead{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 12px 4px}
 .pinempty{font-size:13px;color:var(--muted);padding:8px 12px 10px}
-.tip{position:fixed;z-index:200;max-width:320px;background:#f1efea;color:#2b2b2b;border:1px solid #cfcac0;
+.tip{position:fixed;z-index:200;max-width:320px;background:var(--fill-2,#f1efea);color:var(--text,#2b2b2b);border:1px solid var(--line,#cfcac0);
   border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.12);pointer-events:none}
 [data-tip]{cursor:help}
 td.elname .prodpick{display:block;margin-top:4px;font-size:11.5px;max-width:260px;padding:3px 6px;border-radius:6px}
@@ -1061,11 +1061,11 @@ table.satable td.donecell{text-align:left;white-space:normal;min-width:340px}
 button.recpush{background:#03294D;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer}
 button.recpush:hover{background:#1C4A7A}
 button.recpush:disabled{background:#5B7896;cursor:default}
-button.recdrop{background:none;color:#03294D;border:1px solid #C9D3DE;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
-button.recdrop:hover{background:#F2F5F9}
+button.recdrop{background:none;color:var(--text,#03294D);border:1px solid var(--line,#C9D3DE);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+button.recdrop:hover{background:var(--fill-2,#F2F5F9)}
 button.recdrop:disabled{color:#8A9BB0;cursor:default}
 table.overview td.team,table.overview th.team{white-space:nowrap;width:1%;padding-right:4px}
-table.overview td.team .ini{display:inline-block;min-width:26px;padding:1px 5px;margin-right:4px;border-radius:10px;border:2px solid var(--line,#D0D5DD);background:#fff;font-size:11px;font-weight:600;text-align:center}
+table.overview td.team .ini{display:inline-block;min-width:26px;padding:1px 5px;margin-right:4px;border-radius:10px;border:2px solid var(--line,#D0D5DD);background:var(--card,#fff);font-size:11px;font-weight:600;text-align:center}
 table.detailgrid th.prodcell .liid{display:block;margin-top:6px;font-size:10.5px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 /* Summary rows under each product read as notes on the total, not rows of their own. */
 table.daily.pinned.detailgrid tr.ontrack th.pin,table.daily.pinned.detailgrid tr.cumrow th.pin{font-weight:500;font-size:11px;color:var(--muted);padding-top:4px;padding-bottom:4px}
@@ -1079,7 +1079,7 @@ table.detailgrid th.prodcell .addstrat summary{list-style:none;width:24px;height
 table.detailgrid th.prodcell .addstrat summary::-webkit-details-marker{display:none}
 table.detailgrid th.prodcell .addstrat[open] summary,table.detailgrid th.prodcell .addstrat summary:hover{background:var(--adt-blue);color:#fff;border-color:var(--adt-blue)}
 table.detailgrid th.prodcell .addform{position:absolute;left:calc(50% + 18px);top:-8px;z-index:30;width:240px;display:flex;flex-direction:column;gap:8px;
-  background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 20px rgba(3,41,77,.18);text-align:left}
+  background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 20px rgba(3,41,77,.18);text-align:left}
 table.detailgrid th.prodcell .addform select{width:100%}
 table.detailgrid th.prodcell .addform .btn{align-self:flex-end}
 table.daily.pinned.detailgrid tbody th.prodcell:focus-within{z-index:7}
@@ -1088,20 +1088,20 @@ table.daily.pinned.detailgrid tbody th.prodcell:has(details[open]){z-index:20}
 .hctag{position:relative;display:inline-block;margin-left:8px;padding:1px 6px;border-radius:999px;
   background:#E8F1FB;color:#1F4E8C;font-size:10.5px;font-weight:700;cursor:help;white-space:nowrap}
 .hctag .tipbox{display:none;position:absolute;right:0;top:18px;z-index:20;width:240px;white-space:normal;
-  text-align:left;background:#fff;color:var(--ink,#1a1a1a);border:1px solid #D6E2F0;border-radius:8px;
+  text-align:left;background:var(--card,#fff);color:var(--ink,#1a1a1a);border:1px solid var(--line,#D6E2F0);border-radius:8px;
   padding:6px 9px;font-size:11.5px;font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .hctag:hover .tipbox,.hctag:focus .tipbox{display:block}
 .dspicon { width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px; }
 .brktag{position:relative;display:inline-block;margin-left:8px;padding:1px 6px;border-radius:999px;
-  background:#EEF1F5;color:#3A4A5E;font-size:10.5px;font-weight:600;cursor:help;white-space:nowrap}
-.brktag .tipbox{display:none;position:fixed;z-index:50;min-width:260px;width:max-content;max-width:min(440px,calc(100vw - 16px));background:#fff;color:var(--ink,#1a1a1a);
-  border:1px solid #D6E2F0;border-radius:8px;padding:6px 9px;font-size:11.5px;font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  background:var(--fill-2,#EEF1F5);color:#3A4A5E;font-size:10.5px;font-weight:600;cursor:help;white-space:nowrap}
+.brktag .tipbox{display:none;position:fixed;z-index:50;min-width:260px;width:max-content;max-width:min(440px,calc(100vw - 16px));background:var(--card,#fff);color:var(--ink,#1a1a1a);
+  border:1px solid var(--line,#D6E2F0);border-radius:8px;padding:6px 9px;font-size:11.5px;font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .brktag:hover .tipbox,.brktag:focus .tipbox{display:block}
 .brktag .tipbox .bgrid{display:grid;grid-template-columns:minmax(0,max-content) auto auto auto;column-gap:14px;white-space:normal}
 .brktag .tipbox .bgrid>span{padding:3px 0;border-bottom:1px solid #EEF1F5;font-size:11.5px;font-weight:500}
 .brktag .tipbox .bn{max-width:240px;overflow-wrap:anywhere}
 .brktag .tipbox .bv{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.brktag .tipbox .bh{font-weight:700 !important;border-bottom:1px solid #D6E2F0 !important}
+.brktag .tipbox .bh{font-weight:700 !important;border-bottom:1px solid var(--line,#D6E2F0) !important}
 .brktag .tipbox .bgrid>span.on{font-weight:700}
 table.daily.pinned.detailgrid tr.cumrow.first.noterow > *{border-top:2px solid var(--navy)}
 table.daily.pinned.detailgrid tr.noterow th.pin{font-weight:600;font-size:12px}
@@ -1113,7 +1113,7 @@ table.overview th.meterhead{min-width:190px}
 
 /* Strategy row flagged paused: italic, shouldn't be serving */
 .stratcell .strpause{flex:0 0 auto;order:4;border:0;background:none;color:#B0B7C3;padding:0 2px;cursor:pointer;line-height:1}
-.stratcell .strpause:hover{color:#475467}
+.stratcell .strpause:hover{color:var(--text,#475467)}
 .stratcell .strpause.on{color:#B54708}
 tr.pausedrow th.pin,tr.pausedrow td{font-style:italic;color:#667085}
 tr.pausedrow input{font-style:italic;color:#667085}

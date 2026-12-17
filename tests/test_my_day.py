@@ -132,7 +132,7 @@ def test_home_lists_todays_buyers_and_the_rail_goes_there(site):
     body = client.get("/home").get_data(as_text=True)
     assert "My Day" in body
     overview = client.get("/").get_data(as_text=True)
-    assert 'href="/home" title="Home"' in overview
+    assert 'href="/home"' in overview and '>Home</span>' in overview
 
 
 def test_the_schedule_can_be_replaced_from_the_data_page(site):

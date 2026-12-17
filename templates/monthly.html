@@ -21,12 +21,12 @@
 .mi-search input::placeholder{color:var(--muted)}
 .mi-count{font-size:12px;font-weight:600;color:var(--muted);background:var(--fill);border-radius:999px;padding:6px 11px}
 .mi-tabs{display:flex;gap:4px;flex-wrap:wrap}
-.mi-tabs a{padding:5px 11px;border-radius:999px;background:#eef1f6;color:#123a63;font-size:12.5px;font-weight:600;text-decoration:none}
+.mi-tabs a{padding:5px 11px;border-radius:999px;background:var(--fill-2,#eef1f6);color:var(--ink,#123a63);font-size:12.5px;font-weight:600;text-decoration:none}
 .mi-tabs a.on{background:#123a63;color:#fff}
-.mi-wrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid #dde3ec;border-radius:8px}
+.mi-wrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid var(--line,#dde3ec);border-radius:8px}
 table.mi{border-collapse:collapse;width:100%;font-size:12px}
 table.mi th{position:sticky;top:0;z-index:3;background:#123a63;color:#fff;text-align:left;padding:6px 6px;cursor:pointer;white-space:nowrap}
-table.mi td{padding:3px 6px;border-top:1px solid #eef1f6;white-space:nowrap;width:1%}
+table.mi td{padding:3px 6px;border-top:1px solid var(--line,#eef1f6);white-space:nowrap;width:1%}
 table.mi td.pp{white-space:normal;min-width:70px}
 table.mi td.pp .pill-prod{margin:1px 2px 1px 0;padding:2px 6px}
 table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
@@ -35,15 +35,15 @@ table.mi td.nt .nr{display:flex;align-items:flex-start;gap:2px;width:210px}
 table.mi td.nt .nb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.mi td.nt.open .nb{white-space:normal}
 table.mi td.nt.edit .nr{display:none}
-table.mi td.nt .more{display:none;flex:none;border:0;background:#eef1f6;color:#123a63;border-radius:4px;font-size:10.5px;font-weight:700;padding:0 4px;cursor:pointer}
+table.mi td.nt .more{display:none;flex:none;border:0;background:var(--fill-2,#eef1f6);color:var(--ink,#123a63);border-radius:4px;font-size:10.5px;font-weight:700;padding:0 4px;cursor:pointer}
 table.mi td.nt.long .more{display:inline-block}
 table.mi td.nt .pen{flex:none}
-table.mi td.nt .auto{color:#5b6b7f;font-size:11.5px}
+table.mi td.nt .auto{color:var(--muted,#5b6b7f);font-size:11.5px}
 table.mi td.nt.open .txt{white-space:pre-wrap}
 table.mi td.nt .auto+.txt:not(:empty)::before{content:"; "}
 table.mi td.nt .pen{border:0;background:none;cursor:pointer;padding:0 2px;color:#8a97a8;vertical-align:-2px}
-table.mi td.nt .pen:hover{color:#123a63}
-table.mi td.nt textarea{display:none;width:100%;min-width:170px;height:22px;min-height:22px;field-sizing:content;border:1px solid #c5cfdc;background:#fff;font:inherit;line-height:1.3;resize:vertical;padding:2px 4px;border-radius:4px}
+table.mi td.nt .pen:hover{color:var(--ink,#123a63)}
+table.mi td.nt textarea{display:none;width:100%;min-width:170px;height:22px;min-height:22px;field-sizing:content;border:1px solid #c5cfdc;background:var(--card,#fff);font:inherit;line-height:1.3;resize:vertical;padding:2px 4px;border-radius:4px}
 table.mi td.nt.edit textarea{display:block}
 table.mi td.nt.edit .pen{display:none}
 table.mi td.nt .txt.saved{background:#e6f6ec}
@@ -53,10 +53,10 @@ table.mi .oid.ad{color:#7a3fd1;font-weight:600}
 table.mi td.wr{white-space:normal;width:auto;min-width:170px}
 .p.off{color:#4285F4;font-weight:700}.p.mid{color:#9900FF;font-weight:700}.p.far{color:#EA4335;font-weight:700}
 .mi-stats{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
-.mi-stat{border:1px solid #dde3ec;border-radius:8px;padding:8px 14px;min-width:110px;background:#fff}
+.mi-stat{border:1px solid var(--line,#dde3ec);border-radius:8px;padding:8px 14px;min-width:110px;background:var(--card,#fff)}
 .mi-stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
-.mi-stat span{font-size:11.5px;color:#5b6b7f;font-weight:600}
-.mi-stat[data-flag]{cursor:pointer}.mi-stat.on{border-color:#123a63;box-shadow:inset 0 0 0 1px #123a63}
+.mi-stat span{font-size:11.5px;color:var(--muted,#5b6b7f);font-weight:600}
+.mi-stat[data-flag]{cursor:pointer}.mi-stat.on{border-color:var(--ink,#123a63);box-shadow:inset 0 0 0 1px #123a63}
 .mi-stat.off b{color:#4285F4}.mi-stat.mid b{color:#9900FF}.mi-stat.far b{color:#EA4335}
 </style>
 
