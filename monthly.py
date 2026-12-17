@@ -260,6 +260,7 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
             DailyDelivery.data_source, DailyDelivery.campaign_id,
             DailyDelivery.client_name, DailyDelivery.campaign_name,
             DailyDelivery.order_level_name, func.sum(DailyDelivery.impressions),
+            func.sum(DailyDelivery.cost),
         )
         .where(DailyDelivery.date >= first, DailyDelivery.date <= through)
         .where(or_(DailyDelivery.external_order_id.in_(list(by_order)),
@@ -276,13 +277,36 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         key = (_key(row.partner), _key(row.client), row.paid_media)
         if key not in best or row.monthly_goal > best[key].monthly_goal:
             best[key] = row
+    # PPC spend no shown line claims (a renewal whose RZ campaign still
+    # carries the old line id: PR by the Book "#51956 PPC - 123362", line
+    # now 129839) goes to the client's PPC row, like Laura's SPEND tab.
+    import products as _products
+
+    ppc_rows: dict[tuple, ReportRow] = {}
+    for row in rows:
+        if row.is_money and any(_products.abbreviation(p).upper() == "PPC" for p in row.products):
+            key = (_key(row.partner), _key(row.client))
+            if key not in ppc_rows or row.monthly_goal > ppc_rows[key].monthly_goal:
+                ppc_rows[key] = row
+    ppc_extra: dict[tuple, float] = {}
     extra: dict[tuple, float] = {}
 
     def add(key, imps):
         extra[key] = extra.get(key, 0.0) + imps
 
     for (order_id, line_id, source, campaign, client_name, campaign_name, order_name,
-         imps) in session.execute(stmt):
+         imps, cost) in session.execute(stmt):
+        src = (source or "").lower()
+        if (src.startswith("google ads") and "youtube" not in src
+                and "performance max" not in src and cost):
+            if not (join and (source, campaign) in join.shared):
+                target = join.resolve(order_id, line_id, source, campaign) if join else None
+                order = by_name.get(_key(client_name)) or by_order.get(order_id)
+                test = any((n or "").strip().lower().startswith("test_")
+                           for n in (campaign_name, order_name))
+                if target not in shown and order is not None and not test:
+                    k = (_key(order.client.market or ""), _key(order.client.name))
+                    ppc_extra[k] = ppc_extra.get(k, 0.0) + float(cost)
         if not imps:
             continue
         test = any((n or "").strip().lower().startswith("test_")
@@ -315,6 +339,10 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         if order is None:
             continue
         add((_key(order.client.market or ""), _key(order.client.name), youtube), float(imps))
+    for key, cost in ppc_extra.items():
+        row = ppc_rows.get(key)
+        if row is not None:
+            row.monthly_serve += cost
     if not extra:
         return
     for key, imps in extra.items():
