@@ -221,19 +221,20 @@ table.daily td.muted{color:var(--muted)}
   text-align:right;margin:0 4px}
 
 /* ---- pacing meters ------------------------------------------------------ */
-/* The bar fills to how much of the goal has run; the tick is where it should
-   be by now. Neither alone answers the question - a bar at 60% is early or
-   late depending on the date. */
+/* Centered on pace: the bar runs right of the line when ahead, left when
+   behind, full at 100% off (kiri 12/17: the old tick read the same on every row). */
 .meter{position:relative;display:flex;align-items:center;gap:9px;min-width:190px}
 .mtrack{position:relative;flex:1;height:8px;border-radius:999px;background:#E6E9ED;
   overflow:visible}
-.mfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--blue)}
+.mfill{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--blue)}
+.mfill.ahead{border-radius:0 999px 999px 0}
+.mfill.behind{border-radius:999px 0 0 999px}
 .mfill.on-pace{background:#3B6FD8}
 .mfill.under{background:#D9922B}
 .mfill.over{background:#D9922B}
 .mfill.unknown{background:#BFC6CF}
 /* The target. Dark and full height so it reads against any fill colour. */
-.mmark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--navy);
+.mmark{position:absolute;z-index:1;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--navy);
   border-radius:1px;transform:translateX(-1px)}
 .mval{flex:0 0 auto;min-width:62px;justify-content:flex-end;background:none;padding:0;
   font-size:12px;font-variant-numeric:tabular-nums}
