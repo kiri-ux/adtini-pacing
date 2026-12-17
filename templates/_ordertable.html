@@ -6,7 +6,7 @@
     <thead>
       <tr>
         <th class="rowacts"></th>
-        <th class="team">Buyer</th><th>Partner</th><th>Client</th><th>Order ID</th><th>Products</th>
+        <th class="team">Buyer</th><th>Partner</th><th>Client</th><th>Products</th>
         <th class="num grp">Monthly Serve / Goal</th><th class="meterhead">Monthly Pacing</th>
         <th class="num grp">Total Serve / Goal</th><th class="meterhead">Total Pacing</th>
         <th class="num grp">Avg Daily Serve / Needed</th><th class="num">CTR (7d)</th><th class="num">Days Left</th><th>Start Date</th><th>End Date</th>
@@ -35,11 +35,11 @@
         <td class="clip" title="{{ r.client.market or '' }}">{{ r.client.market or '—' }}</td>
         <td class="lnk clip" title="{{ r.client.name }}"><a
           href="{{ url_for('order_detail', order_id=r.order.id) }}">{{ r.client.name }}</a>
-          {%- if r.paused %} <span class="pausedflag" tabindex="0" aria-label="Paused: {{ r.paused|join(', ') }}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F5C518"/><rect x="5.3" y="4.5" width="1.8" height="7" rx=".6" fill="#3A2E00"/><rect x="8.9" y="4.5" width="1.8" height="7" rx=".6" fill="#3A2E00"/></svg><span class="tipbox">Paused: {{ r.paused|join(', ') }}</span></span>{% endif %}</td>
-        <td class="num orderid">{{ r.order.external_order_id or '—' }}</td>
-        <td class="pillcell"><div class="pills">
+          {%- if r.paused %} <span class="pausedflag" tabindex="0" aria-label="Paused: {{ r.paused|join(', ') }}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F5C518"/><rect x="5.3" y="4.5" width="1.8" height="7" rx=".6" fill="#3A2E00"/><rect x="8.9" y="4.5" width="1.8" height="7" rx=".6" fill="#3A2E00"/></svg><span class="tipbox">Paused: {{ r.paused|join(', ') }}</span></span>{% endif %}
+          <div class="sub">{{ r.order.external_order_id or '—' }}</div></td>
+                <td class="pillcell"><div class="pills">
           {% for p in r.products[:5] %}
-            <span class="pill-prod" style="background:{{ p.hex }};color:{{ p.text_hex }}">{{ p.code }}
+            <span class="pill-prod" style="--pc:{{ p.hex }}">{{ p.code }}
               <i class="pdot {{ p.health }}"></i>
               <span class="mtip"><b>{{ p.name }}</b><br>
                 Served: {{ p.served|metric(t) }}<br>
@@ -69,7 +69,7 @@
         <td class="num"{% if le %} data-tip="{{ le.body }}{% if le.author %} · {{ le.author }}{% endif %}"{% endif %}>{{ le.date.strftime('%-m/%-d') if le else '—' }}</td>{% endif %}
       </tr>
     {% else %}
-      <tr><td colspan="{{ 16 if last_edits is defined else 15 }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
+      <tr><td colspan="{{ 15 if last_edits is defined else 14 }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
         <a href="/data">Data</a> page.{% endif %}</td></tr>
     {% endfor %}
     </tbody>
@@ -77,7 +77,7 @@
     <tfoot>
       <tr class="totalrow">
         <td class="rowacts"></td>
-        <td colspan="5">Pacing total &middot; {{ rows|length }} orders on this page</td>
+        <td colspan="4">Pacing total &middot; {{ rows|length }} orders on this page</td>
         <td class="num pair grp">{{ page_total.month_to_date|num }} <i>/ {{ page_total.month_goal|num }}</i></td>
         <td>{{ meter(page_total.month_to_date, page_total.month_on_pace,
                      page_total.month_goal, page_total.month_delivery_ratio,

@@ -5,6 +5,8 @@ shared adtini stylesheet) so the two tools read as one product.
 """
 from __future__ import annotations
 
+import collections
+
 import datetime as dt
 from collections import defaultdict
 import functools
@@ -665,6 +667,7 @@ def overview():
             hidden=hidden,
             page_total=views.page_total(window),
             total_rows=total_rows,
+            health_counts=collections.Counter(r.health for r in rows),
             page=page,
             pages=pages,
             per_page=per_page,

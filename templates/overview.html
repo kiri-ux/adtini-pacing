@@ -3,9 +3,20 @@
 {% set nav = 'overview' %}
 {% block heading %}Pacing{% endblock %}
 
+{% block mainclass %}maincard{% endblock %}
 {% block body %}
-<p class="crumbs">Paced through <span class="crumbc">{{ as_of.strftime('%-d %b %Y') }}</span>
-  &middot; {{ total_rows }} orders{% if pages > 1 %} &middot; page {{ page }} of {{ pages }}{% endif %}</p>
+{% set hc = health_counts %}{% set onp = ((hc['on-pace'] / total_rows * 100)|round|int) if total_rows else 0 %}
+<div class="statsrow">
+  <span class="stile" data-tip="Orders on this view"><span class="sic"><svg viewBox="0 0 24 24"><path d="M4 5h16v3H4zm0 5.5h16v3H4zM4 16h16v3H4z"/></svg></span>
+    <span class="stx"><b>{{ total_rows }}</b><small>Orders</small></span></span>
+  <span class="stile" data-tip="Up to 10% behind or 50% ahead this month"><span class="sring" style="--p:{{ onp }}"><i>{{ onp }}%</i></span>
+    <span class="stx"><b>{{ hc['on-pace'] }} <em>of {{ total_rows }}</em></b><small>On pace this month</small></span></span>
+  <span class="stile" data-tip="10% or more behind this month"><span class="sic gold"><svg viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="stx"><b>{{ hc['under'] }}</b><small>Behind</small></span></span>
+  <span class="stile" data-tip="50% or more ahead this month"><span class="sic red"><svg viewBox="0 0 24 24"><path d="M12 20V8m0 0-5 5m5-5 5 5M5 4h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="stx"><b>{{ hc['over'] }}</b><small>Ahead</small></span></span>
+  <span class="spill" data-tip="Last day of delivery data"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z"/></svg>Paced through <b>{{ as_of.strftime('%-m/%-d') }}</b></span>
+</div>
 
 <form class="controls" method="get">
   <div class="search">
