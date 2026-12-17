@@ -50,7 +50,7 @@ def test_a_saved_copy_outlives_memory_and_an_edit_drops_it(site):
         pagecache.persist_enabled = False
 
 
-def test_a_saved_copy_from_before_a_deploy_is_not_served(site, monkeypatch):
+def test_a_saved_copy_from_before_a_deploy_is_served_with_a_swap(site, monkeypatch):
     import datetime as dt
     import pagecache
 
@@ -65,7 +65,8 @@ def test_a_saved_copy_from_before_a_deploy_is_not_served(site, monkeypatch):
         pagecache.clear()
         assert pagecache.stale("/orders/7/budgeting?") == b"<p>old code</p>"
         monkeypatch.setattr(pagecache, "STARTED", dt.datetime.utcnow() + dt.timedelta(seconds=5))
-        assert pagecache.stale("/orders/7/budgeting?") is None
+        old = pagecache.stale("/orders/7/budgeting?")
+        assert old.startswith(b"<p>old code</p>") and b"location.reload()" in old
     finally:
         pagecache.persist_enabled = False
 
