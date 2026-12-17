@@ -1,24 +1,18 @@
-{# A pacing meter, centered on "on pace". The bar grows right of the center
-   line when ahead and left of it when behind; its length is how far off,
-   full at 100% off. The number is the sheet's pacing formula. #}
+{# A pacing meter: the bar is how much of the goal has served, coloured by
+   pace; the pill is the sheet's pacing number. Hover for ahead/behind. #}
 {% macro meter(served, expected, goal, ratio, health, is_money) -%}
+{% set fill = ((served / goal) if goal else 0) %}
 {% set off = ((ratio - 1) if ratio is not none else 0) %}
-{% set w = ([off|abs, 1]|min * 50)|round(1) %}
 <div class="meter" role="img"
-  aria-label="{{ '%.0f'|format(served) }} served, {{ '%.0f'|format(expected) }} expected by now, {{ '%.0f'|format(goal) }} goal">
+  aria-label="{{ '%.0f'|format(served) }} of {{ '%.0f'|format(goal) }} served, {{ '%.0f'|format(expected) }} expected by now">
   <span class="mtrack">
-    {% if ratio is not none and w > 0 %}
-      <span class="mfill {{ health }} {{ 'ahead' if off > 0 else 'behind' }}"
-        style="{{ 'left:50%' if off > 0 else 'right:50%' }};width:{{ w }}%"></span>
-    {% endif %}
-    <span class="mmark"></span>
+    <span class="mfill {{ health }}" style="width:{{ [fill * 100, 100]|min|round(1) }}%"></span>
   </span>
   <span class="mval pace pill {{ health }}">{{ (1 - ratio)|pct(2) if ratio is not none else '—' }}</span>
   <span class="mtip">
-    {% if ratio is not none %}<b>{{ '%.0f'|format((off|abs) * 100) }}%</b> {{ 'ahead of' if off > 0 else ('behind' if off < 0 else 'on') }} pace<br>{% endif %}
-    <b>{{ '{:,.0f}'.format(served) if not is_money else '${:,.2f}'.format(served) }}</b> served<br>
-    <b>{{ '{:,.0f}'.format(expected) if not is_money else '${:,.2f}'.format(expected) }}</b> expected by now<br>
-    <b>{{ '{:,.0f}'.format(goal) if not is_money else '${:,.2f}'.format(goal) }}</b> goal
+    {% if ratio is not none %}<b>{{ '%.0f'|format((off|abs) * 100) }}% {{ 'ahead of pace' if off > 0 else ('behind pace' if off < 0 else 'on pace') }}</b><br>{% endif %}
+    {{ '{:,.0f}'.format(served) if not is_money else '${:,.2f}'.format(served) }} served of {{ '{:,.0f}'.format(goal) if not is_money else '${:,.2f}'.format(goal) }} ({{ '%.0f'|format(fill * 100) }}%)<br>
+    {{ '{:,.0f}'.format(expected) if not is_money else '${:,.2f}'.format(expected) }} expected by now
   </span>
 </div>
 {%- endmacro %}
