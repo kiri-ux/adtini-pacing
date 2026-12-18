@@ -187,3 +187,114 @@ const fitList = () => { const el = document.getElementById("ordscroll"); if (!el
   document.documentElement.style.setProperty("--ordtop", Math.max(120, el.getBoundingClientRect().top + window.scrollY + extra) + "px"); };
 window.addEventListener("resize", fitList); new ResizeObserver(fitList).observe(document.body); setTimeout(fitList, 300);
 setTimeout(() => document.body.classList.add("norowanim"), 6000);
+
+// ---- saved views (kiri 12/18): this browser's own one-click lists ----
+(() => {
+  const box = document.getElementById("myviews"), save = document.getElementById("saveview");
+  if (!box || !save) return;
+  const KEY = "pacingViews";
+  const clean = qs => { const p = new URLSearchParams(qs); p.delete("page"); p.sort(); return p.toString(); };
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const store = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  const here = clean(location.search);
+  const draw = () => {
+    box.innerHTML = "";
+    load().forEach((v, i) => {
+      const a = document.createElement("a");
+      a.className = "qv mine" + (clean(v.qs) === here ? " on" : "");
+      a.href = "/" + (v.qs ? "?" + v.qs : "");
+      a.innerHTML = esc(v.name) + '<span class="x" title="Remove">&times;</span>';
+      a.querySelector(".x").addEventListener("click", e => {
+        e.preventDefault(); e.stopPropagation();
+        const all = load(); all.splice(i, 1); store(all); draw();
+      });
+      box.append(a);
+    });
+  };
+  draw();
+  save.addEventListener("click", () => {
+    if (save.querySelector("input")) return;
+    const inp = document.createElement("input");
+    inp.className = "qvname"; inp.placeholder = "Name this view"; inp.maxLength = 30;
+    save.textContent = ""; save.append(inp); inp.focus();
+    let closed = false;
+    const done = keep => {
+      if (closed) return; closed = true;
+      const name = inp.value.trim();
+      save.textContent = "+ Save this view";
+      if (keep && name) { const all = load(); all.push({ name, qs: here }); store(all); draw(); try { window.toast && window.toast("Saved " + name); } catch (e) {} }
+    };
+    inp.addEventListener("click", e => e.stopPropagation());
+    inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); done(true); } if (e.key === "Escape") done(false); });
+    inp.addEventListener("blur", () => done(true));
+  });
+})();
+
+// ---- row hover actions: pin, open in RZ, copy order #, add note ----
+(() => {
+  const table = document.getElementById("ordtable");
+  if (!table) return;
+  const I = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>";
+  const bar = document.createElement("div");
+  bar.className = "racts";
+  bar.innerHTML =
+    '<button type="button" data-a="pin" data-tip="Pin">' + I('<path d="M12 17v5M8 3h8l-1 6 3 3H6l3-3z"/>') + '</button>' +
+    '<a data-a="rz" data-tip="Open in RZ" target="_blank" rel="noopener">' + I('<path d="M14 3h7v7M10 14 21 3M19 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/>') + "</a>" +
+    '<button type="button" data-a="copy" data-tip="Copy order #">' + I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>') + "</button>" +
+    '<a data-a="note" data-tip="Add note">' + I('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>') + "</a>";
+  document.body.append(bar);
+  let row = null, pins = null, hideT;
+  const getPins = () => pins ? Promise.resolve(pins) :
+    fetch("/pins", { credentials: "same-origin" }).then(r => r.json()).then(d => (pins = (d.ids || []).map(String)));
+  const drawPin = () => getPins().then(p => {
+    if (!row) return;
+    const on = p.includes(row.dataset.id);
+    bar.querySelector("[data-a=pin]").dataset.tip = on ? "Unpin" : "Pin";
+    bar.querySelector("[data-a=pin]").classList.toggle("on", on);
+  }).catch(() => {});
+  const place = tr => {
+    const r = tr.getBoundingClientRect(), s = document.getElementById("ordscroll").getBoundingClientRect();
+    bar.style.top = (r.top + r.height / 2) + "px";
+    bar.style.right = Math.max(8, window.innerWidth - s.right + 6) + "px";
+  };
+  const show = tr => {
+    clearTimeout(hideT);
+    if (row && row !== tr) row.classList.remove("hov");
+    row = tr; tr.classList.add("hov");
+    const ord = tr.dataset.ord;
+    const rz = bar.querySelector("[data-a=rz]"), cp = bar.querySelector("[data-a=copy]");
+    rz.hidden = cp.hidden = !ord;
+    if (ord) rz.href = "https://www.reporting.zone/client/iotool/dist/#/items/viewOrder/" + encodeURIComponent(ord);
+    bar.querySelector("[data-a=note]").href = "/orders/" + tr.dataset.id + "#notesdrawer";
+    place(tr); bar.classList.add("show"); drawPin();
+  };
+  const hide = () => { hideT = setTimeout(() => { bar.classList.remove("show"); if (row) row.classList.remove("hov"); row = null; }, 120); };
+  table.addEventListener("mouseover", e => { const tr = e.target.closest("tbody tr[data-id]"); if (tr) show(tr); });
+  table.addEventListener("mouseleave", hide);
+  bar.addEventListener("mouseenter", () => clearTimeout(hideT));
+  bar.addEventListener("mouseleave", hide);
+  document.addEventListener("scroll", () => { if (row) place(row); }, true);
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || !row) return;
+    if (b.dataset.a === "copy") {
+      const o = row.dataset.ord; navigator.clipboard.writeText(o).then(() => { try { window.toast && window.toast("Copied " + o); } catch (e) {} });
+    } else if (b.dataset.a === "pin") {
+      const id = row.dataset.id;
+      getPins().then(p => {
+        const on = !p.includes(id);
+        if (on) p.push(id); else p.splice(p.indexOf(id), 1);
+        const body = new URLSearchParams(); body.set("on", on ? "1" : "0");
+        fetch("/pins/" + encodeURIComponent(id), { method: "POST", body, credentials: "same-origin" });
+        const c = document.getElementById("pincount"); if (c) c.textContent = p.length ? String(p.length) : "";
+        drawPin(); try { window.toast && window.toast(on ? "Pinned" : "Unpinned"); } catch (e) {}
+      });
+    }
+  });
+})();
+
+// ---- sticky client column when the table scrolls sideways ----
+(() => {
+  const sc = document.getElementById("ordscroll");
+  if (!sc || !document.getElementById("ordtable")) return;
+  sc.addEventListener("scroll", () => sc.classList.toggle("sideways", sc.scrollLeft > 0), { passive: true });
+})();

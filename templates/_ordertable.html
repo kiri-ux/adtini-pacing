@@ -1,5 +1,9 @@
 {# The pacing table, shared by the overview and My Day. Needs rows and page_total. #}
 {% from "_meter.html" import meter %}
+{% macro spark(tr, metric, label, fmt) -%}
+  {%- set ch = tr.change(metric) %}{% set lp = tr.last_point(metric) %}
+  <div class="spk{% if ch is not none %} {{ 'up' if ch >= 0 else 'dn' }}{% endif %}"><span class="spl">{{ label }}</span><svg viewBox="0 0 69 18" aria-hidden="true"><polyline points="{{ tr.points(metric) }}"/><circle cx="{{ lp[0] }}" cy="{{ lp[1] }}" r="2.4"/></svg><b>{% if ch is none %}—{% else %}{{ '%+.0f%%'|format(ch) }}{% endif %}</b></div>
+{%- endmacro %}
 <div class="migscroll" id="ordscroll">
   <table id="ordtable" class="mtable overview ordertable">
     <thead>
@@ -8,6 +12,7 @@
         <th class="team">Buyer</th><th>Partner</th><th>Client</th><th>Products</th>
         <th class="meterhead">This month</th>
         <th class="meterhead">Total</th>
+        <th class="trendhead">Last 7 days</th>
         <th class="num grp">Avg Daily Serve / Needed</th><th class="num">CTR (7d)</th><th class="num">Days Left</th><th>Start Date</th><th>End Date</th>
         {%- if last_edits is defined %}<th class="num">Last Edit</th>{% endif %}
       </tr>
@@ -15,7 +20,7 @@
     <tbody>
     {% for r in rows %}
       {% set t = r.total %}
-      <tr>
+      <tr data-id="{{ r.order.id }}" data-ord="{{ r.order.external_order_id or '' }}">
         <td class="rowacts">
           <a href="{{ url_for('order_detail', order_id=r.order.id) }}" title="Order pacing"
             aria-label="Order pacing for {{ r.client.name }}">
@@ -53,6 +58,9 @@
                      t.delivery_ratio, r.total_health, t.is_money) }}
           <div class="msub">{{ t.to_date|metric(t) }} <i>of {{ t.total_target|metric(t) }}</i></div>
           {% if r.partial_history %}<span class="partial" title="{% if r.missing %}No serve on record {{ r.missing[0].strftime('%-m/%-d/%y') }} to {{ r.missing[1].strftime('%-m/%-d/%y') }}.{% else %}This order started before the delivery feed's earliest day, so the total figures are short by whatever ran earlier.{% endif %}">partial</span>{% endif %}</td>
+        {% set tr = r.trend %}{% set mm = 'cost' if t.is_money else 'impressions' %}
+        <td class="trendcell"{% if tr %} data-tt="Last 7 days vs 7 before" data-tip="{{ 'Spend' if t.is_money else 'Imps' }} {{ tr.total(mm)|metric(t) }} · before {{ tr.prior[mm]|metric(t) }}{% if tr.clickable %}\nClicks {{ '{:,.0f}'.format(tr.total('clicks')) }} · before {{ '{:,.0f}'.format(tr.prior['clicks']) }}{% endif %}"{% endif %}>
+          {%- if tr %}{{ spark(tr, mm, 'Spend' if t.is_money else 'Imps') }}{% if tr.clickable %}{{ spark(tr, 'clicks', 'Clicks') }}{% endif %}{% else %}—{% endif %}</td>
         <td class="num pair grp">{{ t.avg_daily|metric(t) }} <i>/ {{ t.daily_needed|metric(t) }}</i></td>
         {% set c = r.ctr %}
         <td class="num ctrcell{% if c and c.sa_under %} saunder{% endif %}"
@@ -68,7 +76,7 @@
         <td class="num"{% if le %} data-tip="{{ le.body }}{% if le.author %} · {{ le.author }}{% endif %}"{% endif %}>{{ le.date.strftime('%-m/%-d') if le else '—' }}</td>{% endif %}
       </tr>
     {% else %}
-      <tr><td colspan="{{ 13 if last_edits is defined else 12 }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
+      <tr><td colspan="{{ 14 if last_edits is defined else 13 }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
         <a href="/data">Data</a> page.{% endif %}</td></tr>
     {% endfor %}
     </tbody>
@@ -84,6 +92,7 @@
         <td class="pacecell totalpace">{{ meter(page_total.to_date, page_total.on_pace, page_total.total_target,
                      page_total.delivery_ratio, page_total.health, false) }}
           <div class="msub">{{ page_total.to_date|num }} <i>of {{ page_total.total_target|num }}</i></div></td>
+        <td></td>
         <td class="num pair grp">{{ page_total.avg_daily|num }} <i>/ {{ page_total.daily_needed|num }}</i></td>
         <td></td>
         <td></td><td></td><td></td>
