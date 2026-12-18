@@ -49,7 +49,8 @@ PATH = (
 # 140572 ran from 11/19, S3 from 11/27: 117k in RZ, 41k stored).
 # Mobile Conquesting is here too: the bot login gets "'name' cannot be
 # selected" from service 96 (kiri's login can), so every MC day failed.
-CATEGORY_SOURCES = ["Adlib Database", "Display Mobile Conquesting**"]
+# StackAdapt drops days too (Lost River Cave DOOH Nov: 25,239 in RZ, 18,768 stored).
+CATEGORY_SOURCES = ["Adlib Database", "Display Mobile Conquesting**", "StackAdapt"]
 CATEGORY_PATH = (
     "/server/api/categories/46/data/20?aggregate=false&daterange={d}%7C{d}"
     "&fields=category_metric_1632,category_metric_309,category_metric_310,category_metric_311"

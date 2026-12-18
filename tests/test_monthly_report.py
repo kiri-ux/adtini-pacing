@@ -557,3 +557,53 @@ def test_ppc_spend_on_an_old_line_goes_to_the_clients_ppc_row(session):
     rows = [r for r in monthly.report(session, NOV) if r.client == "PR by the Book"]
     money = [r for r in rows if r.is_money]
     assert len(money) == 1 and money[0].monthly_serve == 1000
+
+
+def test_order_id_missing_its_last_digit_still_joins_the_line(session):
+    """Wildwood: Meta came in as order 5521 (RZ dropped a digit off 55211),
+    joined a stray copy of line 133912 and the real line read 0."""
+    client = Client(name="Wake Magnet", market="Curtis")
+    session.add(client)
+    session.flush()
+    order = _order(session, client, "55211", start=NOV, end=dt.date(2026, 11, 30),
+                   monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    order.line_items[0].external_id = "133912"
+    adopted = Client(name="Wake Magnet - Wildwood", market="Curtis")
+    session.add(adopted)
+    session.flush()
+    stray = Order(client_id=adopted.id, external_order_id="5521", name="Wake Magnet # 5521",
+                  order_type="Insertion Order", status="Unmatched")
+    session.add(stray)
+    session.flush()
+    session.add(LineItem(order_id=stray.id, external_id="133912", name="Meta", product="Meta"))
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="5521", line_id="133912", client="Wake Magnet - Wildwood", imps=50.0)
+    session.flush()
+    rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
+    assert rows["Wake Magnet"] == 500
+
+
+def test_campaign_name_beats_the_feeds_client_name(session):
+    """Stay Your Way: SA files Wichita's campaign under McPherson's name
+    (one advertiser per domain); the line and RZ say Wichita."""
+    wichita = Client(name="Stay Your Way Greater Wichita", market="Lockwood")
+    mcp = Client(name="Stay Your Way McPherson KS", market="Lockwood")
+    session.add_all([wichita, mcp])
+    session.flush()
+    _order(session, wichita, "53969", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    _order(session, mcp, "53466", start=NOV, end=dt.date(2026, 11, 30),
+           monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="53969", line_id="L53969", client="Stay Your Way McPherson KS",
+               imps=30.0, source="StackAdapt",
+               campaign_name="Stay Your Way Greater Wichita - CTV - 129829")
+    session.flush()
+    rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
+    assert rows == {"Stay Your Way Greater Wichita": 300, "Stay Your Way McPherson KS": 0}
+
+
+def test_pending_cancellation_is_still_live():
+    assert monthly.counts_for_month("IO Live: Pending Cancellation")
+    assert not monthly.is_cancelled("IO Live: Pending Cancellation")
+    assert monthly.is_cancelled("Cancelled") and not monthly.counts_for_month("Cancelled")
