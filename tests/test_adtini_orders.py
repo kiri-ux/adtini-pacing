@@ -45,3 +45,17 @@ def test_launcher_activity(site, monkeypatch):  # noqa: F811
                                            "detail": "3 campaigns"}, headers=h)
     d = c.get("/api/launcher/activity", headers=h).get_json()
     assert d["count"] == 1 and d["events"][0]["user"] == "Laura" and d["events"][0]["lines"] == "141098"
+
+
+def test_slim(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    big = {**ORDER, "notes": "x" * 5000, "products_json": json.dumps([{
+        "product_id": "P9", "product": "Display Ads", "impressions": 100000, "answers": ["y"] * 100,
+        "flights": [{"start": "1/1/27", "end": "1/31/27", "budget": 500, "creatives": ["z"] * 50}]}])}
+    c.post("/api/adtini/orders", data=json.dumps(big), headers={"X-Export-Token": "t"})
+    o = c.get("/api/adtini/orders?slim=1", headers={"X-Export-Token": "t"}).get_json()["orders"][0]
+    assert "notes" not in o and o["legacy_id"] == "56406" and o["updated_at"]
+    assert o["products"] == [{"product_id": "P9", "product": "Display Ads", "impressions": 100000,
+                              "flights": [{"start": "1/1/27", "end": "1/31/27", "budget": 500}]}]

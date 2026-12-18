@@ -2581,6 +2581,11 @@ def adtini_orders_post():
     return _cors(app.make_response(({"ok": True, "saved": saved}, 200)))
 
 
+_ADTINI_SLIM = ("adtini_order", "legacy_id", "event", "partner", "client", "order_status", "start_date", "end_date",
+                "main_buyer", "geo", "conversions", "client_website")
+_ADTINI_SLIM_PRODUCT = ("product", "status", "product_id", "start", "impressions", "monthly_budget")
+
+
 @app.route("/api/adtini/orders")
 def adtini_orders_get():
     """Every adtini order the poller has sent, newest first, for the launcher.
@@ -2590,6 +2595,7 @@ def adtini_orders_get():
     """
     if not _adtini_token_ok():
         abort(403)
+    slim = request.args.get("slim") == "1"
     with session_scope() as db:
         rows = db.query(AdtiniOrder).order_by(AdtiniOrder.updated_at.desc()).all()
         out = []
@@ -2602,6 +2608,14 @@ def adtini_orders_get():
                 except ValueError:
                     prods = []
             rec["products"] = prods or []
+            if slim:
+                # 12/18 launcher out of memory (2 GB): the full payloads parse to ~218 MB there. ?slim=1 sends only
+                # the fields its order list reads.
+                rec = {k: rec.get(k) for k in _ADTINI_SLIM if k in rec} | {
+                    "products": [{k: p.get(k) for k in _ADTINI_SLIM_PRODUCT if k in p}
+                                 | {"flights": [{k: f.get(k) for k in ("start", "end", "budget") if k in f}
+                                                for f in (p.get("flights") or []) if isinstance(f, dict)]}
+                                 for p in rec["products"] if isinstance(p, dict)]}
             rec["updated_at"] = row.updated_at.isoformat() if row.updated_at else None
             rec["first_seen"] = row.first_seen.isoformat() if row.first_seen else None
             out.append(rec)
