@@ -59,8 +59,9 @@
           <div class="msub">{{ t.to_date|metric(t) }} <i>of {{ t.total_target|metric(t) }}</i></div>
           {% if r.partial_history %}<span class="partial" title="{% if r.missing %}No serve on record {{ r.missing[0].strftime('%-m/%-d/%y') }} to {{ r.missing[1].strftime('%-m/%-d/%y') }}.{% else %}This order started before the delivery feed's earliest day, so the total figures are short by whatever ran earlier.{% endif %}">partial</span>{% endif %}</td>
         {% set tr = r.trend %}{% set mm = 'cost' if t.is_money else 'impressions' %}
-        <td class="trendcell"{% if tr %} data-tt="Last 7 days vs 7 before" data-tip="{{ 'Spend' if t.is_money else 'Imps' }} {{ tr.total(mm)|metric(t) }} · before {{ tr.prior[mm]|metric(t) }}{% if tr.clickable %}\nClicks {{ '{:,.0f}'.format(tr.total('clicks')) }} · before {{ '{:,.0f}'.format(tr.prior['clicks']) }}{% endif %}"{% endif %}>
-          {%- if tr %}{{ spark(tr, mm, 'Spend' if t.is_money else 'Imps') }}{% if tr.clickable %}{{ spark(tr, 'clicks', 'Clicks') }}{% endif %}{% else %}—{% endif %}</td>
+        {%- if tr %}{% set rk = tr.rate %}{% set rl = 'CVR' if rk == 'cvr' else 'CTR' %}{% set rn = tr.total(rk) %}{% set rb = tr.before(rk) %}{% endif %}
+        <td class="trendcell"{% if tr %} data-tt="Last 7 days vs 7 before" data-tip="{{ 'Spend' if t.is_money else 'Imps' }} {{ tr.total(mm)|metric(t) }} · before {{ tr.before(mm)|metric(t) }}{% if tr.clickable %}&#10;{{ rl }} {{ '%.2f%%'|format(rn) if rn is not none else '—' }} · before {{ '%.2f%%'|format(rb) if rb is not none else '—' }}{% endif %}"{% endif %}>
+          {%- if tr %}{{ spark(tr, mm, 'Spend' if t.is_money else 'Imps') }}{% if tr.clickable %}{{ spark(tr, rk, rl) }}{% endif %}{% else %}—{% endif %}</td>
         <td class="num pair grp">{{ t.avg_daily|metric(t) }} <i>/ {{ t.daily_needed|metric(t) }}</i></td>
         {% set c = r.ctr %}
         <td class="num ctrcell{% if c and c.sa_under %} saunder{% endif %}"
