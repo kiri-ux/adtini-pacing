@@ -5,6 +5,10 @@
 {% block body %}
 <style>
 #orders .fbar2{gap:8px}
+#orders .mistats{justify-content:flex-start!important;gap:10px}
+#orders .mistats #migstats{margin-left:auto}
+#orders .mistats .ordtabs{margin:0!important}
+#orders form.mimonth{display:inline-flex;margin:0;padding:0;width:auto;border:0;background:none}
 #orders .mi-count{font-size:12px;font-weight:600;color:var(--muted);background:var(--fill);border-radius:999px;padding:6px 11px}
 #orders .dlbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;background:#0066B3;color:#fff!important;font-weight:600;font-size:13px;text-decoration:none!important;white-space:nowrap}
 #orders .dlbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -58,10 +62,17 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
 {% set WORD = {'far': 'Off pace', 'off': 'Off this month', 'mid': 'Mid-month', '': 'On pace'} %}
 <section id="orders" class="panel card">
 {% set mtd = rows and rows[0].mtd %}
-<div class="migbar statsrow"><div class="seg ordtabs">
+<div class="migbar statsrow mistats"><div class="seg ordtabs">
   <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
   <a href="{{ url_for('monthly_page', month=this.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == this }}">This month to date ({{ this.strftime('%b') }})</a>
 </div>
+<form class="fbar2 mimonth" method="get">
+  {% if buyer %}<input type="hidden" name="buyer" value="{{ buyer }}">{% endif %}
+  <select name="month">
+    <option value="{{ month.strftime('%Y-%m') if month in (last, this) else '' }}">Previous months</option>
+    {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
+  </select>
+</form>
 {% if not building %}<span id="migstats">
   <span class="stile"><span class="sic n"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/></svg></span><span class="stx"><b>{{ '{:,}'.format(stats.orders) }}</b><small>Orders &middot; {{ '{:,}'.format(stats.lines) }} lines</small></span></span>
   <a class="stile stlink" data-flag="far" data-tt="Off pace" data-tip="Off pace this month&#10;and off pace overall"><span class="sic far"><svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg></span><span class="stx"><b>{{ stats.far }}</b><small>Off pace</small></span></a>
@@ -71,10 +82,7 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
 </span>{% endif %}</div>
 
 <form class="migbar fbar2" method="get">
-  <select name="month">
-    <option value="{{ month.strftime('%Y-%m') if month in (last, this) else '' }}">Previous months</option>
-    {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
-  </select>
+  <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
   {% if not building %}
   <select name="buyer">
     <option value="">All buyers</option>
