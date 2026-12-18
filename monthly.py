@@ -201,7 +201,7 @@ def report(session, month: dt.date) -> list[ReportRow]:
             continue
         team = team_sheet.team_for(order.client.market, order.buyer, known)
         for li in order.line_items:
-            cancelled = "cancel" in (li.status or "").lower()
+            cancelled = is_cancelled(li.status)
             if not products.is_paced(li.product) or (
                     not cancelled and not counts_for_month(li.status)):
                 continue
@@ -323,7 +323,12 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
                 continue
             if test:
                 add((market, client, paid), -float(imps))
-            elif named is not None and _key(named.client.name) != client:
+            elif (named is not None and _key(named.client.name) != client
+                  and client not in _key(campaign_name)):
+                # The campaign's own name wins over the feed's client field:
+                # StackAdapt has one advertiser per domain, so Stay Your Way
+                # Greater Wichita's SA campaigns came in under McPherson's
+                # client name and 15.6k moved to the wrong client (12/18).
                 # Only to a client with a row this month: a twin order with
                 # no lines in the month (Chappellet vs Chappellete, 12/16)
                 # would swallow the serve.
@@ -363,12 +368,19 @@ def is_test_client(name: str | None, partner: str | None = None) -> bool:
     return False
 
 
+def is_cancelled(item_status: str | None) -> bool:
+    """Cancelled, but not "IO Live: Pending Cancellation", which is still
+    live and on Laura's report (Discount Dock 60k/mo, 12/18)."""
+    status = (item_status or "").strip().lower()
+    return "cancel" in status and "pending cancel" not in status
+
+
 def counts_for_month(item_status: str | None) -> bool:
     """Laura's steps blank the monthly goal of cancelled lines and lines that
     never launched (pending approval / launch); RFP lines were never sold."""
     status = (item_status or "").strip().lower()
     return not (
-        "cancel" in status or status.startswith("rfp")
+        is_cancelled(status) or status.startswith("rfp")
         or "pending approval" in status or "pending launch" in status
     )
 

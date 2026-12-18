@@ -166,8 +166,30 @@ class _Join:
             return None
         return target
 
+    def _clipped(self, order_id, line_item_id):
+        """The line in view whose order id is this one plus a digit.
+
+        rZ reads the order id off "#NNNNN" in the campaign name and can lose
+        its last digit ("Wildwood # 55211 - 133912" came in as 5521), so the
+        delivery joined a stray copy of the line on an "order 5521" and the
+        real line read 0 (Nov, 39,769 short of Laura)."""
+        index = self.__dict__.get("_by_line_orders")
+        if index is None:
+            index = {}
+            for (oid, lid), li in self.by_id.items():
+                if oid and lid:
+                    index.setdefault(lid, []).append((oid, li))
+            self.__dict__["_by_line_orders"] = index
+        hits = [li for oid, li in index.get(line_item_id, ())
+                if len(oid) == len(order_id) + 1 and oid.startswith(order_id)]
+        return hits[0] if len(hits) == 1 else None
+
     def _resolve(self, order_id, line_item_id, data_source, campaign_id, date):
-        target = self.by_id.get((order_id, line_item_id))
+        target = None
+        if order_id and line_item_id and order_id.isdigit():
+            target = self._clipped(order_id, line_item_id)
+        if target is None:
+            target = self.by_id.get((order_id, line_item_id))
         if target is None and order_id not in self.order_ids:
             # Adopted delivery, keyed on its line item id alone.
             target = self.by_id.get((None, line_item_id))
