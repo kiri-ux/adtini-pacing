@@ -145,18 +145,19 @@ body.dark .mipanel .mi-stat{border-color:var(--line)!important}
 /* ---- pacing column widths (kiri 12/18) ---- */
 #ordtable.ordertable td,#ordtable.ordertable th{text-align:left}
 #ordtable.ordertable td.num,#ordtable.ordertable th.num{text-align:right}
-#ordtable.ordertable td:nth-child(3){text-align:left}
-#ordtable.ordertable a{font-weight:500}
+#ordtable.ordertable td:nth-child(n){min-width:0!important;max-width:none!important}
 #ordtable.ordertable th:nth-child(1){width:28px}
-#ordtable.ordertable th:nth-child(2){width:72px}
-#ordtable.ordertable th:nth-child(3){width:150px}
-#ordtable.ordertable td:nth-child(3){max-width:150px!important;overflow:hidden;text-overflow:ellipsis}
-#ordtable.ordertable th:nth-child(4){width:210px}
-#ordtable.ordertable td:nth-child(4){white-space:normal!important;min-width:160px!important;max-width:210px!important}
-#ordtable.ordertable th:nth-child(5){width:150px}
-#ordtable.ordertable td:nth-child(5){white-space:normal!important;max-width:170px!important}
-#ordtable.ordertable td:nth-child(5) .pills{flex-wrap:wrap}
-#ordtable.ordertable td:nth-child(n+6){min-width:0!important;max-width:none!important}
+#ordtable.ordertable th.clienth{width:240px}
+#ordtable.ordertable td.clientcell{white-space:normal!important;min-width:180px!important;max-width:260px!important;text-align:left}
+#ordtable.ordertable th.prodh{width:150px}
+#ordtable.ordertable td.pillcell{white-space:normal!important;max-width:170px!important}
+#ordtable.ordertable td.pillcell .pills{flex-wrap:wrap}
+#ordtable.ordertable th.team{width:72px}
+#ordtable.ordertable th.flighth{width:140px}
+#ordtable.ordertable td.clientcell{font-size:inherit}
+#ordtable.ordertable td.clientcell,#ordtable.ordertable th.clienth{padding-left:10px;padding-right:10px}
+#ordtable.ordertable td.flightcell,#ordtable.ordertable td.team,#ordtable.ordertable td.pacecell{white-space:nowrap!important}
+#ordtable.ordertable a{font-weight:500}
 #ordtable.ordertable th.meterhead{width:190px}
 #ordtable.ordertable th.trendhead{width:150px}
 #ordtable.ordertable th.grp{width:96px}
@@ -224,9 +225,15 @@ body.dark .racts a:hover,body.dark .racts button:hover{background:#2B4A75;color:
 /* ---- sticky header + client column ---- */
 #ordtable thead{position:sticky;top:0;z-index:10}
 #ordtable thead th{position:sticky;top:0;z-index:6;background:var(--th-bg)}
-#ordtable tbody td:nth-child(4),#ordtable thead th:nth-child(4){position:sticky;left:0;z-index:5;background:var(--card,#fff)}
-#ordtable thead th:nth-child(4){z-index:7;background:var(--th-bg)}
-#ordtable tbody tr.hov td:nth-child(4){background:#F4F8FD}
-#ordscroll.sideways #ordtable td:nth-child(4),#ordscroll.sideways #ordtable thead th:nth-child(4){box-shadow:8px 0 10px -8px rgba(16,24,40,.28)}
-body.dark #ordtable tbody td:nth-child(4){background:#222D3F}
-body.dark #ordtable tbody tr.hov td:nth-child(4){background:#2B3850}
+#ordtable tbody td.clientcell,#ordtable thead th.clienth{position:sticky;left:0;z-index:5;background:var(--card,#fff)}
+#ordtable thead th.clienth{z-index:7;background:var(--th-bg)}
+#ordtable tbody tr.hov td.clientcell{background:#F4F8FD}
+#ordscroll.sideways #ordtable td.clientcell,#ordscroll.sideways #ordtable thead th.clienth{box-shadow:8px 0 10px -8px rgba(16,24,40,.28)}
+body.dark #ordtable tbody td.clientcell{background:#222D3F}
+body.dark #ordtable tbody tr.hov td.clientcell{background:#2B3850}
+/* kiri 12/18 "fix white spacing": columns hug their content, the client takes the slack */
+#ordtable.ordertable th:not(.clienth){width:1%!important}
+#ordtable.ordertable th.clienth{width:auto!important}
+#ordtable.ordertable td.pillcell .pills{gap:4px;justify-content:flex-start}
+#ordtable.ordertable td,#ordtable.ordertable th{padding-left:9px;padding-right:9px}
+#ordtable.ordertable td.clientcell{max-width:none!important;width:auto!important}

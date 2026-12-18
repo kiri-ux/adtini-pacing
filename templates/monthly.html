@@ -5,6 +5,10 @@
 {% block body %}
 <style>
 #orders .fbar2{gap:8px}
+#orders .mistats{justify-content:flex-start!important;gap:10px}
+#orders .mistats #migstats{margin-left:auto}
+#orders .mistats .ordtabs{margin:0!important}
+#orders form.mimonth{display:inline-flex;margin:0;padding:0;width:auto;border:0;background:none}
 #orders .mi-count{font-size:12px;font-weight:600;color:var(--muted);background:var(--fill);border-radius:999px;padding:6px 11px}
 #orders .dlbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;background:#0066B3;color:#fff!important;font-weight:600;font-size:13px;text-decoration:none!important;white-space:nowrap}
 #orders .dlbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -34,6 +38,8 @@ table.mi .flt{color:var(--text);font-variant-numeric:tabular-nums}
 table.mi .big{font-weight:600;color:var(--text)}
 table.mi .mtag{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;background:#FDF3DC;color:#8A5A00;margin-right:6px;vertical-align:1px}
 body.dark table.mi .mtag{background:#4A3B17;color:#F1B434}
+table.mi .mtag.imp{background:#E6F0FA;color:#0066B3}
+body.dark table.mi .mtag.imp{background:#1F3A5E;color:#9CC8F2}
 .pct{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--fill);color:var(--text)}
 .pct.far{background:#F9E3E6;color:#A6192E}.pct.off{background:#E6F0FA;color:#0066B3}.pct.mid{background:#F1E6F7;color:#78286E}
 body.dark .pct.far{background:#4A1F27;color:#F08A98}body.dark .pct.off{background:#1F3A5E;color:#9CC8F2}body.dark .pct.mid{background:#3D2240;color:#D9A5DD}
@@ -58,10 +64,17 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
 {% set WORD = {'far': 'Off pace', 'off': 'Off this month', 'mid': 'Mid-month', '': 'On pace'} %}
 <section id="orders" class="panel card">
 {% set mtd = rows and rows[0].mtd %}
-<div class="migbar statsrow"><div class="seg ordtabs">
+<div class="migbar statsrow mistats"><div class="seg ordtabs">
   <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
   <a href="{{ url_for('monthly_page', month=this.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == this }}">This month to date ({{ this.strftime('%b') }})</a>
 </div>
+<form class="fbar2 mimonth" method="get">
+  {% if buyer %}<input type="hidden" name="buyer" value="{{ buyer }}">{% endif %}
+  <select name="month">
+    <option value="{{ month.strftime('%Y-%m') if month in (last, this) else '' }}">Previous months</option>
+    {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
+  </select>
+</form>
 {% if not building %}<span id="migstats">
   <span class="stile"><span class="sic n"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/></svg></span><span class="stx"><b>{{ '{:,}'.format(stats.orders) }}</b><small>Orders &middot; {{ '{:,}'.format(stats.lines) }} lines</small></span></span>
   <a class="stile stlink" data-flag="far" data-tt="Off pace" data-tip="Off pace this month&#10;and off pace overall"><span class="sic far"><svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg></span><span class="stx"><b>{{ stats.far }}</b><small>Off pace</small></span></a>
@@ -71,10 +84,7 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
 </span>{% endif %}</div>
 
 <form class="migbar fbar2" method="get">
-  <select name="month">
-    <option value="{{ month.strftime('%Y-%m') if month in (last, this) else '' }}">Previous months</option>
-    {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
-  </select>
+  <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
   {% if not building %}
   <select name="buyer">
     <option value="">All buyers</option>
@@ -105,7 +115,7 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
       <td class="pp" data-v="{{ r.products|join(' ') }}"><div class="pills">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pchip pill-prod" data-prod="{{ name }}" style="--pc:{{ p.hex }}" data-tip="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" data-tip="{{ name }}">{{ name }}</span>{% endif %}{% endfor %}</div></td>
       <td class="team" data-v="{{ r.buyer }}" data-tip="Buyer: {{ r.buyer }}{% if r.trainer %}&#10;Trainer: {{ r.trainer }}{% endif %}">{% if r.buyer %}<span class="ava" data-name="{{ r.buyer }}">{{ initials(r.buyer) }}</span>{% endif %}{% if r.trainer %}<span class="ava" data-name="{{ r.trainer }}">{{ initials(r.trainer) }}</span>{% endif %}</td>
       <td data-v="{{ r.start.isoformat() if r.start else '' }}"><span class="flt">{{ r.start.strftime('%-m/%-d/%y') if r.start else '—' }} - {{ r.end.strftime('%-m/%-d/%y') if r.end else '—' }}</span></td>
-      <td class="n" data-v="{{ r.monthly_goal }}" data-tt="Goals" data-tip="Total {{ fmt.format(r.total_goal or 0) }}&#10;Monthly {{ fmt.format(r.monthly_goal or 0) }}&#10;Prorated {{ fmt.format(r.prorated_goal or 0) }}{% if mtd %}&#10;On pace to date {{ fmt.format(r.on_pace or 0) }}{% endif %}">{% if money %}<span class="mtag">$</span>{% endif %}<span class="big">{{ fmt.format(r.monthly_goal or 0) }}</span></td>
+      <td class="n" data-v="{{ r.monthly_goal }}" data-tt="Goals" data-tip="Total {{ fmt.format(r.total_goal or 0) }}&#10;Monthly {{ fmt.format(r.monthly_goal or 0) }}&#10;Prorated {{ fmt.format(r.prorated_goal or 0) }}{% if mtd %}&#10;On pace to date {{ fmt.format(r.on_pace or 0) }}{% endif %}"><span class="mtag{{ '' if money else ' imp' }}">{{ '$' if money else '#' }}</span><span class="big">{{ fmt.format(r.monthly_goal or 0) }}</span></td>
       <td class="n" data-v="{{ r.monthly_serve }}">{{ fmt.format(r.monthly_serve or 0) }}</td>
       {% set p = r.pacing %}
       <td class="c p" data-flag="{{ r.flag or 'ok' }}" data-v="{{ p if p is not none else '' }}">{% if p is not none %}<span class="pct {{ r.flag }}">{{ '{:.2%}'.format(p) }}</span>{% else %}—{% endif %}</td>
