@@ -156,11 +156,12 @@ body.dark .mipanel .mi-stat{border-color:var(--line)!important}
 #ordtable.ordertable th:nth-child(5){width:150px}
 #ordtable.ordertable td:nth-child(5){white-space:normal!important;max-width:170px!important}
 #ordtable.ordertable td:nth-child(5) .pills{flex-wrap:wrap}
-#ordtable.ordertable th:nth-child(6),#ordtable.ordertable th:nth-child(7){width:190px}
-#ordtable.ordertable th:nth-child(8){width:150px}
-#ordtable.ordertable th:nth-child(9){width:96px}
-#ordtable.ordertable th:nth-child(10),#ordtable.ordertable th:nth-child(11){width:64px}
-#ordtable.ordertable th:nth-child(12),#ordtable.ordertable th:nth-child(13){width:72px}
+#ordtable.ordertable td:nth-child(n+6){min-width:0!important;max-width:none!important}
+#ordtable.ordertable th.meterhead{width:190px}
+#ordtable.ordertable th.trendhead{width:150px}
+#ordtable.ordertable th.grp{width:96px}
+#ordtable.ordertable th.dayslefth{width:64px}
+#ordtable.ordertable th.dateh{width:72px}
 #ordtable.ordertable td.pacecell{padding-right:14px}
 #ordtable .msub{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #ordtable .msub i{font-style:normal;opacity:.8}

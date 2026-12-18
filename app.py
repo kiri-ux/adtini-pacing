@@ -698,6 +698,7 @@ def overview():
             all_total=all_total,
             show=show,
             quick_counts=quick_counts,
+            hide_total=True,
             view=view,
             page=page,
             pages=pages,
