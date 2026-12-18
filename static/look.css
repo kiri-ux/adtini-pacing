@@ -1,184 +1,16 @@
-/* Launcher look (kiri 12/17): floating navy header, glass rail, raised cards,
-   Vici palette, dark mode. Loaded last, so it wins over adtini.css/pacing.css. */
-:root{
-  --atlas:#002D58;--velocity:#0066B3;--vgold:#F1B434;--cardinal:#A6192E;--plum:#78286E;--teal:#4FD4E0;
-  --navy:#123A63;--navy-2:#0E2E4F;--blue:#1C5BC4;--blue-lt:#2E86DE;--gold:#E9A93C;
-  --fill:#F1F3F7;--line:#E3E7ED;--text:#1A2330;--muted:#667084;--page:#F4F6FA;--card:#FFFFFF;
-  --soft:#EAF2FE;--row-hover:#F6F9FE;
-  --shadow-sm:0 1px 2px rgba(16,24,40,.05);
-  --shadow:0 1px 3px rgba(16,24,40,.06),0 6px 20px rgba(16,24,40,.06);
-  --shadow-lg:0 12px 32px rgba(16,24,40,.16);
-  --ease:cubic-bezier(.2,.8,.2,1);
-  --tip-bg:#16283B;--tip-text:#fff;
-  --gap:6px;--railw:56px;--headh:64px;
-}
-html.dark{
-  --page:#1A2332;--card:#222D3F;--fill:#2B3850;--line:#34425A;--text:#E8ECF3;--muted:#9AA7BB;
-  --navy:#17304F;--ink:#D6E4F7;--navy-2:#2B3850;--soft:#26365A;--row-hover:#283650;--blue:#4C8DF0;
-  --shadow-sm:0 1px 2px rgba(0,0,0,.25);--shadow:0 1px 3px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.22);
-  --shadow-lg:0 14px 36px rgba(0,0,0,.45);--tip-bg:#0F1724;color-scheme:dark;
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-
-/* ---- page ------------------------------------------------------------- */
-body{background:
-  radial-gradient(1200px 500px at 10% -10%,rgba(0,102,179,.14),transparent 60%),
-  radial-gradient(900px 420px at 100% 0,rgba(241,180,52,.10),transparent 60%),
-  linear-gradient(180deg,#EDF2FA 0,var(--page) 420px);background-attachment:fixed;
-  color:var(--text);padding-left:calc(var(--railw) + var(--gap) * 2);padding-top:calc(var(--headh) + var(--gap) * 2);
-  -webkit-font-smoothing:antialiased}
-html.dark body{background:radial-gradient(1200px 500px at 10% -10%,rgba(0,102,179,.20),transparent 60%),
-  linear-gradient(180deg,#1C2840 0,var(--page) 420px);background-attachment:fixed}
-html.railpin body{padding-left:calc(236px + var(--gap) * 2)}
+/* Pacing-only styles on top of launcher.css (the launcher's own stylesheet,
+   copied as is). Dark mode: the launcher uses body.dark, pacing's older css
+   html.dark; look.js sets both. */
+:root{--fill-2:#F7F8FA;--th-bg:#FAFBFC;--row-line:#F1F3F6;--pill-line:#E3E8EF;--navbg:#123A63;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -4px rgba(16,24,40,.10),0 24px 48px -12px rgba(28,91,196,.10);
+  --ease:cubic-bezier(.2,.8,.2,1)}
+body.dark{--ink:#D6E4F7;--fill-2:#26324A;--th-bg:#26324A;--row-line:#34425A;--pill-line:#34425A;--navbg:#17304F}
+html.dark{color-scheme:dark}
 a{color:inherit}
-
-/* ---- floating header ----------------------------------------------------- */
-header.apphead{position:fixed;z-index:55;top:var(--gap);right:var(--gap);
-  left:calc(var(--railw) + var(--gap) * 2);height:var(--headh);border-radius:18px;
-  display:flex;align-items:center;gap:22px;padding:0 22px;color:#fff;
-  background:linear-gradient(100deg,#0E2E4F 0%,#123A63 55%,#1C5BC4 130%);
-  box-shadow:0 8px 28px rgba(14,46,79,.28),inset 0 1px 0 rgba(255,255,255,.08);
-  transition:left .3s var(--ease)}
-html.railpin header.apphead{left:calc(236px + var(--gap) * 2)}
-html.dark header.apphead{background:linear-gradient(100deg,#0B1726,#12263F 60%,#173A6B 130%)}
-.apphead .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
-.apphead .logo{font-weight:800;font-size:21px;letter-spacing:-.03em;line-height:1}
-.apphead .logo i{font-style:normal;color:var(--vgold)}
-.apphead .prodname{font-size:19px;font-weight:400;padding-left:12px;border-left:1px solid rgba(255,255,255,.28);line-height:24px;opacity:.95}
-.apphead nav.views{display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;
-  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
-.apphead nav.views a{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 18px;
-  border-radius:999px;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.82);text-decoration:none;
-  transition:background .2s var(--ease),color .2s}
-.apphead nav.views a:hover{background:rgba(255,255,255,.12);color:#fff}
-.apphead nav.views a.on{background:#fff;color:var(--atlas);box-shadow:0 2px 10px rgba(0,0,0,.18)}
-
-/* ---- glass rail -------------------------------------------------------- */
-nav.rail{top:var(--gap);left:var(--gap);bottom:var(--gap);width:var(--railw);height:auto;border-radius:20px;
-  padding:10px 8px;gap:2px;align-items:stretch;overflow:hidden;z-index:60;
-  background:linear-gradient(180deg,rgba(30,99,201,.92),rgba(21,74,160,.95));
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-  box-shadow:0 12px 36px rgba(16,40,90,.28),inset 0 1px 0 rgba(255,255,255,.18);
-  transition:width .3s var(--ease),box-shadow .3s var(--ease)}
-html.dark nav.rail{background:linear-gradient(180deg,rgba(23,58,107,.94),rgba(16,38,70,.96))}
-nav.rail:hover,html.railpin nav.rail{width:236px;box-shadow:0 22px 60px rgba(16,40,90,.38),inset 0 1px 0 rgba(255,255,255,.18)}
-nav.rail a,nav.rail .ri{position:relative;width:100%;height:40px;flex:none;display:flex;align-items:center;
-  justify-content:flex-start;gap:14px;padding:0 0 0 10px;border-radius:12px;border:0;background:none;
-  color:#E8F0FB;font:500 13.5px/1 Poppins,sans-serif;white-space:nowrap;text-decoration:none;cursor:pointer;
-  transition:background .2s var(--ease),color .2s}
-nav.rail a svg,nav.rail .ri svg{flex:none;width:20px;height:20px;fill:currentColor}
-nav.rail a:hover,nav.rail .ri:hover{background:rgba(255,255,255,.14);color:#fff}
-nav.rail a.here{background:rgba(255,255,255,.22);color:#fff;box-shadow:inset 3px 0 0 var(--vgold),0 4px 14px rgba(0,0,0,.12)}
-nav.rail .rl{opacity:0;transform:translateX(-6px);transition:opacity .2s var(--ease),transform .25s var(--ease)}
-nav.rail:hover .rl,html.railpin nav.rail .rl{opacity:1;transform:none}
-nav.rail a.mark{height:44px;margin-bottom:6px;padding-left:0;background:none;box-shadow:none}
-nav.rail a.mark>svg{box-sizing:content-box;padding:10px;border-radius:12px;background:var(--vgold);fill:#3A2508;width:20px;height:20px}
-nav.rail a.mark .rl{font-weight:800;font-size:16px;color:#fff;display:flex;flex-direction:column;line-height:1.05}
-nav.rail a.mark .rl small{font-weight:500;font-size:11px;opacity:.75}
-nav.rail .rpin{margin-left:auto;margin-right:6px;width:28px;height:28px;border:0;border-radius:8px;background:none;
-  color:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s}
-nav.rail .rpin svg{width:15px;height:15px;fill:currentColor}
-nav.rail:hover .rpin,html.railpin nav.rail .rpin{opacity:1}
-nav.rail .rpin:hover{background:rgba(255,255,255,.14);color:#fff}
-html.railpin nav.rail .rpin{color:var(--vgold)}
-nav.rail .rgrp{height:22px;margin-top:8px;padding-left:12px;font-size:10px;font-weight:700;letter-spacing:1px;
-  text-transform:uppercase;color:rgba(232,240,251,.55);display:flex;align-items:center;white-space:nowrap;position:relative}
-nav.rail .rgrp::before{content:"";position:absolute;left:10px;width:20px;top:50%;height:1px;background:rgba(255,255,255,.2);transition:opacity .2s}
-nav.rail .rgrp{color:transparent;transition:color .2s}
-nav.rail:hover .rgrp,html.railpin nav.rail .rgrp{color:rgba(232,240,251,.55)}
-nav.rail:hover .rgrp::before,html.railpin nav.rail .rgrp::before{opacity:0}
-nav.rail .rbadge{position:absolute;left:26px;top:4px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;
-  background:var(--vgold);color:#3A2508;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 0 0 2px #1C5BC4;transition:left .3s var(--ease),top .3s var(--ease)}
-nav.rail:hover .rbadge,html.railpin nav.rail .rbadge{left:calc(100% - 34px);top:11px;box-shadow:none}
-nav.rail .rbadge:empty{display:none}
-nav.rail .rfoot{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid rgba(255,255,255,.16)}
-nav.rail .ri .sun,html.dark nav.rail .ri .moon{display:none}
-html.dark nav.rail .ri .sun{display:inline}
-nav.rail .ri svg.sun{display:none}html.dark nav.rail .ri svg.sun{display:block}html.dark nav.rail .ri svg.moon{display:none}
-@media (max-width:700px){
-  body{padding-left:var(--gap)!important}
-  nav.rail{display:none}
-  header.apphead{left:var(--gap)!important;gap:10px;padding:0 12px}
-  .apphead .prodname{display:none}
-  .apphead nav.views a{padding:0 10px}
-}
-
-/* ---- embed: inside the launcher, which brings its own header + rail ---- */
-html.embed nav.rail,html.embed header.apphead{display:none}
-html.embed body{padding:var(--gap) 0 0!important;background:transparent}
-
-/* ---- page head = raised card -------------------------------------------- */
-.pagehead{margin:var(--gap) 18px 0 12px;border:0;border-radius:18px;background:var(--card);
-  box-shadow:var(--shadow);padding:16px 24px;min-height:64px;align-items:center}
-.pagehead h2{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
-.pagehead .build{display:none}
-.wrap{padding:18px 18px 70px 12px}
-
-/* ---- cards, tables ----------------------------------------------------- */
-.tablecard,.card,.panel,.tabbody .tablecard{border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;
-  background:var(--card)}
-table.overview thead th,table.ordertable thead th{vertical-align:middle}
-table td,table th{vertical-align:middle}
-table.overview tbody tr{transition:background .15s}
-table.overview tbody tr:hover{background:var(--row-hover)}
-
-/* ---- buttons + inputs ---------------------------------------------------- */
-.btn,button.btn{border-radius:999px!important;font-size:13px;font-weight:600;display:inline-flex;align-items:center;
-  justify-content:center;gap:6px;transition:transform .1s,box-shadow .2s var(--ease),filter .2s}
-.btn:hover{box-shadow:0 4px 14px rgba(28,91,196,.25);filter:brightness(1.05)}
-.btn:active{transform:translateY(1px)}
-.btn.preview,.btn.save{background:linear-gradient(180deg,#2669D6,#1C5BC4)}
-input[type=text],input[type=search],input[type=number],input[type=date],input[type=password],textarea{
-  border-radius:10px;border:1px solid transparent;background:var(--fill);color:var(--text)}
-input:focus,textarea:focus{outline:2px solid var(--blue-lt);outline-offset:-1px}
-
-/* ---- custom dropdown (replaces native selects, look.js) ---------------- */
-.dd{position:relative;display:inline-flex;vertical-align:middle;max-width:100%}
-.dd>select{position:absolute!important;inset:0;opacity:0;pointer-events:none;width:100%!important}
-.dd-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;max-width:100%;
-  padding:0 14px;border:0;border-radius:10px;background:var(--fill);color:var(--text);font:500 13px/1 Poppins,sans-serif;
-  cursor:pointer;white-space:nowrap;transition:box-shadow .2s var(--ease),background .2s}
-.dd-btn span{overflow:hidden;text-overflow:ellipsis}
-.dd-btn::after{content:"";flex:none;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;
-  transform:translateY(-2px) rotate(45deg);opacity:.6;transition:transform .2s var(--ease)}
-.dd.open .dd-btn::after{transform:translateY(2px) rotate(225deg)}
-.dd-btn:hover{box-shadow:inset 0 0 0 1px var(--line)}
-.dd.open .dd-btn,.dd-btn:focus-visible{outline:2px solid var(--blue-lt);outline-offset:-1px}
-.dd-menu{position:fixed;z-index:300;min-width:180px;max-height:320px;overflow:auto;padding:6px;border-radius:14px;
-  background:var(--card);box-shadow:var(--shadow-lg);border:1px solid var(--line);animation:ddin .16s var(--ease)}
-.dd-menu div{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border-radius:9px;font-size:13px;cursor:pointer;white-space:nowrap}
-.dd-menu div:hover,.dd-menu div.hi{background:var(--soft)}
-.dd-menu div.on{font-weight:600;color:var(--blue)}
-.dd-menu div.on::after{content:"";margin-left:auto;width:5px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-1px)}
-.dd-menu div.off{opacity:.45;cursor:default}
-.dd-menu .grp{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);cursor:default;min-height:26px}
-.dd-menu .grp:hover{background:none}
-@keyframes ddin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-
-/* ---- tooltips: dark card, bold first line ------------------------------ */
-.tip{background:var(--tip-bg)!important;color:var(--tip-text)!important;border:0!important;border-radius:12px!important;
-  padding:9px 13px!important;font-size:12.5px!important;line-height:1.45!important;box-shadow:var(--shadow-lg)!important;
-  white-space:pre-line;max-width:320px}
-.tip b{display:block;font-weight:700;margin-bottom:2px}
-.mtip{background:var(--tip-bg)!important;color:#fff!important;border:0!important;border-radius:12px!important;box-shadow:var(--shadow-lg)!important}
-.mtip b{color:#fff}
-
-/* ---- toasts ------------------------------------------------------------ */
-#toasts{position:fixed;top:calc(var(--headh) + var(--gap) * 2 + 8px);right:18px;z-index:400;display:flex;flex-direction:column;gap:10px;pointer-events:none}
-html.embed #toasts{top:12px}
-.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;min-width:260px;max-width:400px;padding:12px 14px 12px 16px;
-  border-radius:14px;background:var(--card);color:var(--text);box-shadow:var(--shadow-lg);border-left:4px solid var(--velocity);
-  font-size:13px;line-height:1.4;animation:toastin .35s var(--ease) both}
-.toast.err{border-left-color:var(--cardinal)}
-.toast button{margin-left:auto;flex:none;width:26px;height:26px;border:0;border-radius:8px;background:none;color:var(--muted);
-  font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.toast button:hover{background:var(--fill);color:var(--text)}
-.toast.out{animation:toastout .25s var(--ease) both}
-@keyframes toastin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-@keyframes toastout{to{opacity:0;transform:translateX(24px)}}
-p.flash[data-toast]{display:none}
-
+.pwrap{padding:14px 26px 70px}
+body.embed nav.rail,body.embed header,body.embed nav.sub{display:none!important}
+body.embed{padding-left:0!important}
+body.embed .pwrap{padding:12px 12px 60px}
 /* ---- skeleton --------------------------------------------------------- */
 .skel{display:block;height:12px;border-radius:6px;margin:9px 0;
   background:linear-gradient(90deg,var(--fill) 25%,color-mix(in srgb,var(--fill) 55%,var(--card)) 37%,var(--fill) 63%);
@@ -200,14 +32,6 @@ html.dark .totalpace .mval.pill.under,html.dark .totalpace .mval.pill.over,html.
 html.dark a:not(.btn){color:inherit}
 html.dark .muted,html.dark small{color:var(--muted)}
 
-/* filter bar = card, so filled fields read */
-form.controls{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;gap:10px;align-items:center}
-form.controls .search{background:var(--fill);border-radius:10px}
-form.controls .search input{background:transparent}
-.crumbs{margin:2px 0 12px 4px}
-html.dark table.overview thead th,html.dark table.ordertable thead th{background:#1B2B45;color:#D6E4F7}
-html.dark table.overview td.team .ini{background:var(--card);color:var(--text)}
-html.dark .tablecard thead{background:#1B2B45}
 html.dark .mmark{background:#D6E4F7}
 html.dark{--fill-2:#26324A}
 html.dark .statusbadge{background:#1F3358;color:#CFE0F7}
@@ -227,38 +51,6 @@ html.dark .mi-stat.off b{color:#7FB0FF}html.dark .mi-stat.mid b{color:#C58BFF}ht
 .mi-search input,.mi-search input:focus{background:transparent!important;outline:0}
 html.embed .wrap{padding:14px 12px 60px}
 
-/* ===== exact launcher pass (kiri 12/17: "exact to the launcher") ===== */
-:root{--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -4px rgba(16,24,40,.10),0 24px 48px -12px rgba(28,91,196,.10);
-  --row-hover:#F6F9FE;--th-bg:#FAFBFC;--row-line:#F1F3F6;--pill-line:#E3E8EF}
-html.dark{--th-bg:#26324A;--row-line:#2E3B52;--pill-line:#34425A}
-body{background:radial-gradient(1200px 500px at 10% -10%,rgba(46,134,222,.16),transparent 60%),
-  radial-gradient(900px 420px at 100% 0,rgba(233,169,60,.12),transparent 60%),
-  linear-gradient(180deg,#EEF3FB 0,#F4F5F7 420px);background-attachment:fixed}
-html.dark body{background:radial-gradient(1200px 500px at 10% -10%,rgba(46,134,222,.18),transparent 60%),
-  linear-gradient(180deg,#1C2840 0,var(--page) 420px);background-attachment:fixed}
-
-/* page title: plain, on the page (no card) */
-.pagehead{background:none!important;box-shadow:none!important;padding:10px 6px 0!important;min-height:0;margin:4px 18px 0 12px}
-.pagehead h2{font-size:24px;font-weight:800;letter-spacing:-.025em}
-.crumbs{margin:6px 0 14px 2px;font-size:12.5px}
-
-/* tables: light header, airy rows */
-.tablecard,.dailygrid,.tabbody .tablecard{border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--card)!important;padding:6px 10px}
-.scroller{padding-bottom:6px}
-thead th,table.daily thead th,.tabbody thead th,table.overview thead th,table.ordertable thead th{
-  background:var(--th-bg)!important;color:var(--muted)!important;font-size:11.5px!important;font-weight:600!important;
-  text-transform:uppercase;letter-spacing:.04em;padding:12px 8px!important;border-bottom:1px solid var(--line)!important;vertical-align:middle}
-thead th a{color:inherit}
-thead tr th:first-child{border-top-left-radius:10px}
-thead tr th:last-child{border-top-right-radius:10px}
-tbody td{border-bottom:1px solid var(--row-line)!important;padding:12px 8px;font-size:13px;color:var(--text)}
-tbody tr{transition:background .15s var(--ease)}
-tbody tr:hover td{background:var(--row-hover)}
-table.overview tfoot td{background:var(--th-bg)!important;border-top:1px solid var(--line)}
-td.lnk a,table.overview td a{text-decoration:none;font-weight:600;color:var(--text)}
-td.lnk a:hover,table.overview td a:hover{color:var(--blue);text-decoration:underline}
-html.dark table.overview thead th,html.dark table.ordertable thead th,html.dark .tablecard thead{background:var(--th-bg)!important;color:var(--muted)!important}
-
 /* pacing bar: plain progress */
 .mtrack{height:8px;border-radius:999px;background:#EDF0F5;overflow:hidden}
 html.dark .mtrack{background:var(--fill)}
@@ -269,30 +61,11 @@ html.dark .mtrack{background:var(--fill)}
 .mmark{display:none!important}
 .mval.pill{border-radius:999px!important;padding:3px 10px!important;font-weight:600}
 
-/* filter bar like the launcher's: no box, white pills with a hairline */
-form.controls{background:none;box-shadow:none;padding:0;margin-bottom:14px;gap:8px}
-form.controls .search{background:var(--card);border:1px solid var(--pill-line);border-radius:12px;height:41px;display:flex;align-items:center}
-form.controls .search input{height:39px;background:transparent!important}
-.controls .filtersel,.controls .dd{min-width:0!important}
-.dd-btn.haslbl,form.controls .dd-btn{background:var(--card);border:1px solid var(--pill-line);border-radius:999px;min-height:32px;height:32px;
-  padding:0 10px 0 12px;font-weight:600;color:var(--ink,var(--navy))}
-.dd-btn .dd-lbl{font-style:normal;font-weight:500;color:var(--muted);margin-right:-4px}
-.dd-btn:hover{box-shadow:0 1px 2px rgba(16,24,40,.06)}
-form.controls .endedbox{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--pill-line);
-  border-radius:999px;background:var(--card);font-size:13px;font-weight:500;cursor:pointer}
-form.controls .btn-cat{height:38px;padding:0 18px;border-radius:999px;border:1px solid #1C5BC4;color:#fff;font-weight:600;
-  background:linear-gradient(180deg,#2669D6,#1C5BC4);box-shadow:0 1px 2px rgba(28,91,196,.25),0 4px 12px rgba(28,91,196,.18)}
 /* pager as launcher segmented pills */
 .pager{display:flex;align-items:center;gap:14px;margin:14px 2px;font-size:13px;color:var(--muted)}
 .pager .perpage{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--fill)}
 .pager .perpage a{padding:4px 12px;border-radius:999px;color:var(--muted);font-weight:600;text-decoration:none}
 .pager .perpage a.on{background:var(--card);color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.05)}
-/* buyer initials = launcher avatars */
-table.overview td.team .ini{border:0!important;background:#E6EEF8!important;color:#123A63;border-radius:999px;width:28px;height:28px;
-  display:inline-flex!important;align-items:center;justify-content:center;padding:0!important;font-size:10.5px;font-weight:700;
-  box-shadow:inset 0 0 0 2px var(--c,transparent)}
-html.dark table.overview td.team .ini{background:#2B3850!important;color:#D6E4F7}
-
 /* order page: launcher segmented tabs + light drawer heads */
 .pagetabs{background:var(--fill)!important;border-radius:999px!important;padding:4px;gap:2px;display:inline-flex!important;width:auto;margin:0 0 14px!important}
 .pagetabs button{flex:0 0 auto!important;padding:7px 18px!important;border:0!important;border-radius:999px;color:var(--muted)!important;
@@ -317,73 +90,54 @@ table.daily.pinned thead th.pin,table.daily.pinned thead th.pin0{background:var(
 .adtcard{background:none!important;box-shadow:none!important;border-radius:0!important}
 html.dark details.subdrawer > summary{color:var(--text)}
 
-/* ===== launcher page frame (12/17 pass 2) ===== */
-/* page title = navy pill, like the launcher's "Orders" */
-.pagehead{padding:4px 0 0!important;margin:2px 18px 12px 12px!important}
-.pagehead h2{display:inline-flex;align-items:center;height:34px;padding:0 15px;border-radius:999px;background:#123A63;color:#fff!important;
-  font-size:13px!important;font-weight:600!important;letter-spacing:0!important;line-height:1}
-html.dark .pagehead h2{background:#2B4A75}
-/* one big white card holds the whole page, like the launcher */
-.wrap.maincard{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px 22px 22px;margin:0 18px 70px 12px}
-.wrap.maincard .tablecard,.wrap.maincard .dailygrid{box-shadow:none!important;padding:0!important;border-radius:10px!important;background:transparent!important}
-.wrap.maincard form.controls{margin-bottom:16px}
-/* stats band */
-.statsrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F5F8FC;border:1px solid #E8EDF4;border-radius:16px;padding:10px 12px;margin-bottom:16px}
-html.dark .statsrow{background:var(--fill);border-color:var(--line)}
-.stile{display:inline-flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;padding:6px 14px 6px 6px;background:var(--card);
-  border:1px solid #E3E8EF;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-html.dark .stile{border-color:var(--line)}
-.stile .sic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#E8F0FB;color:#1C5BC4}
-.stile .sic svg{width:18px;height:18px;fill:currentColor}
-.stile .sic.gold{background:#FDF3DC;color:#B7791F}
-.stile .sic.red{background:#F9E3E6;color:#A6192E}
-html.dark .stile .sic{background:#2B3850}
-.stx{display:flex;flex-direction:column;justify-content:center;line-height:1.15}
-.stx b{font-size:15px;font-weight:700;color:var(--ink,#123A63)}
-.stx b em{font-style:normal;font-weight:500;font-size:12px;color:var(--muted)}
-.stx small{font-size:11.5px;color:var(--muted)}
-.sring{--p:0;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-  background:conic-gradient(#F1B434 calc(var(--p)*1%),#EDF0F5 0)}
-.sring i{width:26px;height:26px;border-radius:50%;background:var(--card);display:inline-flex;align-items:center;justify-content:center;
-  font-style:normal;font-size:8.5px;font-weight:700;color:var(--ink,#123A63)}
-html.dark .sring{background:conic-gradient(#F1B434 calc(var(--p)*1%),var(--fill) 0)}
-.statsrow .spill{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;
-  background:var(--card);border:1px solid #E3E8EF;font-size:12.5px;color:var(--text)}
-.statsrow .spill svg{width:14px;height:14px;fill:#1C5BC4}
-.statsrow .spill b{font-weight:600}
-html.dark .statsrow .spill{border-color:var(--line)}
-/* table text: regular weight like the launcher */
-tbody td{color:#1A2330;padding:10px 8px}
-html.dark tbody td{color:var(--text)}
-td.lnk a,table.overview td a{font-weight:400!important;color:inherit}
-td.lnk .sub,table.overview td .sub{font-size:11.5px;color:#667084;margin-top:1px}
-html.dark td .sub{color:var(--muted)!important}
-table.overview td.num,table.overview td.pair{font-weight:400}
-/* product chips = launcher pchip tints */
-.pill-prod{background:color-mix(in srgb,var(--pc,#4A6F94) 15%,#fff)!important;color:color-mix(in srgb,var(--pc,#4A6F94) 62%,#000)!important;
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,#4A6F94) 28%,transparent);font-size:11.5px!important;font-weight:700!important;
-  padding:3px 9px!important;border-radius:999px!important;border:0!important}
-html.dark .pill-prod{background:color-mix(in srgb,var(--pc,#4A6F94) 24%,var(--card))!important;color:color-mix(in srgb,var(--pc,#4A6F94) 40%,#fff)!important}
-/* buyer avatars = launcher .ava */
-table.overview td.team .ini{width:28px;height:28px;border-radius:50%;font-size:11px;font-weight:700;background:var(--c,#E6EEF8)!important;color:#16283B;
-  box-shadow:0 0 0 2px var(--card),0 0 0 4px color-mix(in srgb,var(--c,#B9C7D9) 40%,transparent),0 2px 6px rgba(16,24,40,.2)!important}
-table.overview td.team .ini.dk{color:#fff}
-html.dark table.overview td.team .ini{background:var(--c,#2B3850)!important}
-table.overview td.team .ini+.ini{margin-left:6px}
-/* pacing % = launcher status pill */
-.mval.pill{font-size:12.5px!important;font-weight:500!important;padding:4px 12px!important}
-/* fit the grid in the card like the launcher (no sideways scroll at 1440) */
-table.overview{min-width:0!important;width:100%}
-table.overview thead th{white-space:normal!important;line-height:1.25}
-table.overview th.meterhead{min-width:0!important}
-table.overview .meter{min-width:0;gap:7px}
-table.overview .mtrack{flex:0 0 52px;width:52px}
-table.overview .mval{min-width:0}
-table.overview .pills{min-width:0}
-table.overview td,table.overview thead th{padding:10px 5px!important}
-table.overview td.rowacts,table.overview th.rowacts{padding-left:8px!important;width:28px}
-table.overview td.clip{max-width:150px}
-html.dark table.overview td.team .ini{color:#16283B!important}
-html.dark table.overview td.team .ini.dk,table.overview td.team .ini.dk{color:#fff!important}
-html.dark .pill-prod{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,#4A6F94) 45%,#9AA7BB)}
+
+/* ---- pacing grid inside the launcher's #ordtable ---- */
+#orders form.fbar2{padding:0}
+#ordtable a{text-decoration:none;color:inherit}
+#ordtable a:hover{color:var(--blue);text-decoration:underline}
+#ordtable td,#ordtable th{white-space:nowrap!important;min-width:0!important;max-width:none!important;text-align:left;padding:10px 5px}
+#ordtable td.num,#ordtable th.num{text-align:right}
+#ordtable th{white-space:normal!important;line-height:1.25}
+#ordtable td.clip{max-width:170px!important;overflow:hidden;text-overflow:ellipsis}
+#ordtable td.lnk{white-space:normal!important;min-width:120px!important;max-width:190px!important}
+#ordtable td.rowacts,#ordtable th.rowacts{width:28px;padding-left:8px}
+#ordtable td.rowacts svg{width:16px;height:16px;color:var(--blue)}
+#ordtable td.team .ava+.ava{margin-left:6px}
+#ordtable{min-width:0!important;width:100%}
+#ordtable th.meterhead{min-width:0!important}
+#ordtable .meter{min-width:0;gap:7px}
+#ordtable .mtrack{flex:0 0 52px;width:52px}
+#ordtable .mval{min-width:0}
+#ordtable .pills{min-width:0;gap:4px}
+#ordtable .pchip .pdot{margin-left:2px}
+#ordtable tfoot td{background:#FAFBFC;font-weight:600}
+body.dark #ordtable tfoot td{background:var(--fill)}
+#orders .pager{margin:14px 0 0}
+#orders .crumbs{margin:0 0 12px}
+#orders .note{margin-top:12px}
+
+/* other tables: same light header as the launcher's order list */
+/* tables: light header, airy rows */
+.tablecard,.dailygrid,.tabbody .tablecard{border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--card)!important;padding:6px 10px}
+.scroller{padding-bottom:6px}
+thead th,table.daily thead th,.tabbody thead th,table.overview thead th,table.ordertable thead th{
+  background:var(--th-bg)!important;color:var(--muted)!important;font-size:11.5px!important;font-weight:600!important;
+  text-transform:uppercase;letter-spacing:.04em;padding:12px 8px!important;border-bottom:1px solid var(--line)!important;vertical-align:middle}
+thead th a{color:inherit}
+thead tr th:first-child{border-top-left-radius:10px}
+thead tr th:last-child{border-top-right-radius:10px}
+tbody td{border-bottom:1px solid var(--row-line)!important;padding:12px 8px;font-size:13px;color:var(--text)}
+tbody tr{transition:background .15s var(--ease)}
+tbody tr:hover td{background:var(--row-hover)}
+table.overview tfoot td{background:var(--th-bg)!important;border-top:1px solid var(--line)}
+td.lnk a,table.overview td a{text-decoration:none;font-weight:600;color:var(--text)}
+td.lnk a:hover,table.overview td a:hover{color:var(--blue);text-decoration:underline}
+body.dark table.overview thead th,body.dark table.ordertable thead th,body.dark .tablecard thead{background:var(--th-bg)!important;color:var(--muted)!important}
+
+body.dark nav.sub a.on{background:#2B4A75;border-color:#2B4A75;color:#fff}
 thead tr.addhead th{background:transparent!important;border-bottom:0!important;padding:4px 6px!important}
+/* monthly report table: launcher light header */
+table.mi th{background:#FAFBFC!important;color:var(--muted)!important;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:10px 6px!important;border-bottom:1px solid var(--line)}
+body.dark table.mi th{background:var(--fill)!important}
+.mipanel .mi-stat{box-shadow:none!important;border:1px solid #E3E8EF!important;background:var(--card)!important}
+body.dark .mipanel .mi-stat{border-color:var(--line)!important}

@@ -3,54 +3,38 @@
 {% set nav = 'overview' %}
 {% block heading %}Pacing{% endblock %}
 
-{% block mainclass %}maincard{% endblock %}
 {% block body %}
-{% set hc = health_counts %}{% set onp = ((hc['on-pace'] / total_rows * 100)|round|int) if total_rows else 0 %}
-<div class="statsrow">
-  <span class="stile" data-tip="Orders on this view"><span class="sic"><svg viewBox="0 0 24 24"><path d="M4 5h16v3H4zm0 5.5h16v3H4zM4 16h16v3H4z"/></svg></span>
-    <span class="stx"><b>{{ total_rows }}</b><small>Orders</small></span></span>
-  <span class="stile" data-tip="Up to 10% behind or 50% ahead this month"><span class="sring" style="--p:{{ onp }}"><i>{{ onp }}%</i></span>
-    <span class="stx"><b>{{ hc['on-pace'] }} <em>of {{ total_rows }}</em></b><small>On pace this month</small></span></span>
-  <span class="stile" data-tip="10% or more behind this month"><span class="sic gold"><svg viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="stx"><b>{{ hc['under'] }}</b><small>Behind</small></span></span>
-  <span class="stile" data-tip="50% or more ahead this month"><span class="sic red"><svg viewBox="0 0 24 24"><path d="M12 20V8m0 0-5 5m5-5 5 5M5 4h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="stx"><b>{{ hc['over'] }}</b><small>Ahead</small></span></span>
-  <span class="spill" data-tip="Last day of delivery data"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z"/></svg>Paced through <b>{{ as_of.strftime('%-m/%-d') }}</b></span>
-</div>
+{% set hc = health_counts %}{% set onp = (hc['on-pace'] / total_rows) if total_rows else 0 %}{% set C = 94.25 %}
+<section id="orders" class="panel card">
+<div class="migbar statsrow"><span id="migstats">
+  <span class="stile tip" data-tt="Orders" data-tip="Orders in this view"><span class="sic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h10"/></svg></span><span class="stx"><b>{{ '{:,}'.format(total_rows) }}</b><small>Orders</small></span></span>
+  <span class="stile tip" data-tt="On pace this month" data-tip="Up to 10% behind or 50% ahead"><svg class="sring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="val" stroke-dasharray="{{ '%.1f'|format(onp * C) }} {{ C }}"/><text x="18" y="21.5">{{ (onp * 100)|round|int }}%</text></svg><span class="stx"><b>{{ '{:,}'.format(hc['on-pace']) }} <i>of {{ '{:,}'.format(total_rows) }}</i></b><small>On pace this month</small></span></span>
+  <span class="stile tip" data-tt="Behind" data-tip="10% or more behind this month"><span class="sic"><svg viewBox="0 0 24 24"><path d="M12 5v12M7 12l5 5 5-5"/></svg></span><span class="stx"><b>{{ '{:,}'.format(hc['under']) }}</b><small>Behind</small></span></span>
+  <span class="stile tip" data-tt="Ahead" data-tip="50% or more ahead this month"><span class="sic"><svg viewBox="0 0 24 24"><path d="M12 19V7M7 12l5-5 5 5"/></svg></span><span class="stx"><b>{{ '{:,}'.format(hc['over']) }}</b><small>Ahead</small></span></span>
+</span><span id="ordsrc" style="margin-left:auto"><span class="spill tip" data-tt="Delivery data" data-tip="Last day of delivery data"><span class="slogo adt">adtini<i>.</i></span>{{ as_of.strftime('%-m/%-d') }}<a class="syncbtn" href="{{ request.full_path }}" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></a></span></span></div>
 
-<form class="controls" method="get">
-  <div class="search">
-    <span>&#9906;</span>
-    <input type="text" name="q" value="{{ args.get('q','') }}" placeholder="Client or order">
-  </div>
-  <select name="buyer" class="filtersel" data-label="Buyer">
+<form class="migbar fbar2" method="get">
+  <label class="fsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" id="search" name="q" value="{{ args.get('q','') }}" placeholder="Search client, order"></label>
+  <select name="buyer" data-lab="Buyer">
     <option value="">All</option>
-    {% for b in options.buyers %}
-      <option value="{{ b }}" {% if args.get('buyer')==b %}selected{% endif %}>{{ b }}</option>
-    {% endfor %}
+    {% for b in options.buyers %}<option value="{{ b }}" {% if args.get('buyer')==b %}selected{% endif %}>{{ b }}</option>{% endfor %}
   </select>
-  <select name="market" class="filtersel" data-label="Partner">
+  <select name="market" data-lab="Partner">
     <option value="">All</option>
-    {% for m in options.markets %}
-      <option value="{{ m }}" {% if args.get('market')==m %}selected{% endif %}>{{ m }}</option>
-    {% endfor %}
+    {% for m in options.markets %}<option value="{{ m }}" {% if args.get('market')==m %}selected{% endif %}>{{ m }}</option>{% endfor %}
   </select>
-  <select name="pacing_type" class="filtersel" data-label="Type">
+  <select name="pacing_type" data-lab="Type">
     <option value="">All</option>
-    {% for t in pacing_types %}
-      <option value="{{ t }}" {% if args.get('pacing_type')==t %}selected{% endif %}>{{ t|capitalize }}</option>
-    {% endfor %}
+    {% for t in pacing_types %}<option value="{{ t }}" {% if args.get('pacing_type')==t %}selected{% endif %}>{{ t|capitalize }}</option>{% endfor %}
   </select>
-  <select name="needs" class="filtersel" data-label="Sold terms">
+  <select name="needs" data-lab="Sold terms">
     <option value="">Any</option>
     <option value="0" {% if args.get('needs')=='0' %}selected{% endif %}>Entered</option>
     <option value="1" {% if args.get('needs')=='1' %}selected{% endif %}>Needs terms</option>
   </select>
-  <label class="endedbox"><input type="checkbox" name="ended" value="1"
-    {% if args.get('ended')=='1' %}checked{% endif %}> Include ended</label>
-  <label class="endedbox"><input type="checkbox" name="allorders" value="1"
-    {% if args.get('allorders')=='1' %}checked{% endif %}> All order types</label>
-  <button class="btn-cat" type="submit">Apply</button>
+  <label class="fchip{% if args.get('ended')=='1' %} fon{% endif %}"><input type="checkbox" name="ended" value="1"{% if args.get('ended')=='1' %} checked{% endif %}>Include ended</label>
+  <label class="fchip{% if args.get('allorders')=='1' %} fon{% endif %}"><input type="checkbox" name="allorders" value="1"{% if args.get('allorders')=='1' %} checked{% endif %}>All order types</label>
+  {% if args.get('rows') %}<input type="hidden" name="rows" value="{{ args.get('rows') }}">{% endif %}
 </form>
 
 {% if hidden %}
@@ -85,6 +69,7 @@
   </span>
   {% endif %}
 </div>
+</section>
 
 <p class="note">Pacing is what has served against what should have served by
   now, so 100% is on pace. The bar is how much of the goal has served. Up to 10%
