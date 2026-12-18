@@ -1218,6 +1218,10 @@ def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrS
 
 TREND_DAYS = 7
 
+# Rates the trend shows in place of a raw count: (numerator, denominator).
+# kiri 12/18: CTR instead of clicks; Performance Max shows conversion rate.
+TREND_RATES = {"ctr": ("clicks", "impressions"), "cvr": ("conversions", "clicks")}
+
 
 @dataclass
 class Trend:
@@ -1228,20 +1232,44 @@ class Trend:
     impressions: list = field(default_factory=list)
     clicks: list = field(default_factory=list)
     cost: list = field(default_factory=list)
-    prior: dict = field(default_factory=dict)  # metric -> total of the span before
+    conversions: list = field(default_factory=list)
+    prior: dict = field(default_factory=dict)  # count -> total of the span before
     clickable: bool = False
+    pmax: bool = False
 
-    def total(self, metric: str) -> float:
+    @property
+    def rate(self) -> str:
+        return "cvr" if self.pmax else "ctr"
+
+    def series(self, metric: str) -> list:
+        if metric in TREND_RATES:
+            top, bottom = TREND_RATES[metric]
+            return [t / b * 100 if b else 0.0
+                    for t, b in zip(getattr(self, top), getattr(self, bottom))]
+        return getattr(self, metric)
+
+    def total(self, metric: str) -> float | None:
+        if metric in TREND_RATES:
+            top, bottom = TREND_RATES[metric]
+            b = sum(getattr(self, bottom))
+            return sum(getattr(self, top)) / b * 100 if b else None
         return sum(getattr(self, metric))
 
+    def before(self, metric: str) -> float | None:
+        if metric in TREND_RATES:
+            top, bottom = TREND_RATES[metric]
+            b = self.prior.get(bottom) or 0.0
+            return (self.prior.get(top) or 0.0) / b * 100 if b else None
+        return self.prior.get(metric) or 0.0
+
     def change(self, metric: str) -> float | None:
-        before = self.prior.get(metric) or 0.0
-        if not before:
+        now, before = self.total(metric), self.before(metric)
+        if now is None or not before:
             return None
-        return (self.total(metric) - before) / before * 100
+        return (now - before) / before * 100
 
     def points(self, metric: str, width: float = 64, height: float = 18) -> str:
-        values = getattr(self, metric)
+        values = self.series(metric)
         if not values:
             return ""
         top = max(values) or 1.0
@@ -1280,6 +1308,7 @@ def trend_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, Tr
             func.sum(DailyDelivery.impressions),
             func.sum(DailyDelivery.clicks),
             func.sum(DailyDelivery.cost),
+            func.sum(DailyDelivery.conversions),
         )
         .where(join.where(), DailyDelivery.date >= prior_from, DailyDelivery.date <= as_of)
         .group_by(
@@ -1293,7 +1322,7 @@ def trend_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, Tr
     )
     line_of = {li.id: li for li in line_items}
     out: dict[int, Trend] = {}
-    for day, order_id, li_id, source, campaign, feed, imps, clicks, cost in session.execute(stmt):
+    for day, order_id, li_id, source, campaign, feed, imps, clicks, cost, convs in session.execute(stmt):
         target = join.resolve(order_id, li_id, source, campaign, day)
         if target is None or target not in line_of:
             continue
@@ -1303,13 +1332,18 @@ def trend_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, Tr
             t = out[li.order_id] = Trend(
                 days=days, impressions=[0.0] * TREND_DAYS,
                 clicks=[0.0] * TREND_DAYS, cost=[0.0] * TREND_DAYS,
-                prior={"impressions": 0.0, "clicks": 0.0, "cost": 0.0},
+                conversions=[0.0] * TREND_DAYS,
+                prior={"impressions": 0.0, "clicks": 0.0, "cost": 0.0, "conversions": 0.0},
             )
+        found = products.lookup(li.product)
+        if found and found.name.startswith("Performance Max"):
+            t.pmax = True
         counts_clicks = not (no_ctr(li.product) or no_ctr(feed, feed=True))
         values = {
             "impressions": float(imps or 0),
             "clicks": float(clicks or 0) if counts_clicks else 0.0,
             "cost": float(cost or 0),
+            "conversions": float(convs or 0),
         }
         if counts_clicks:
             t.clickable = True
