@@ -6,8 +6,8 @@
       <tr>
         <th class="rowacts"></th>
         <th class="team">Buyer</th><th>Partner</th><th>Client</th><th>Products</th>
-        <th class="num grp">Monthly Serve / Goal</th><th class="meterhead">Monthly Pacing</th>
-        <th class="num grp">Total Serve / Goal</th><th class="meterhead">Total Pacing</th>
+        <th class="meterhead">This month</th>
+        <th class="meterhead">Total</th>
         <th class="num grp">Avg Daily Serve / Needed</th><th class="num">CTR (7d)</th><th class="num">Days Left</th><th>Start Date</th><th>End Date</th>
         {%- if last_edits is defined %}<th class="num">Last Edit</th>{% endif %}
       </tr>
@@ -46,12 +46,12 @@
           {% endfor %}
           {% if r.products|length > 5 %}<span class="pill-more">+{{ r.products|length - 5 }}</span>{% endif %}
         </div></td>
-        <td class="num pair grp">{{ t.month_to_date|metric(t) }} <i>/ {{ t.month_goal|metric(t) }}</i></td>
-        <td>{{ meter(t.month_to_date, t.month_on_pace, t.month_goal,
-                     t.month_delivery_ratio, r.health, t.is_money) }}</td>
-        <td class="num pair grp">{{ t.to_date|metric(t) }} <i>/ {{ t.total_target|metric(t) }}</i></td>
-        <td class="totalpace">{{ meter(t.to_date, t.on_pace, t.total_target,
+        <td class="pacecell">{{ meter(t.month_to_date, t.month_on_pace, t.month_goal,
+                     t.month_delivery_ratio, r.health, t.is_money) }}
+          <div class="msub">{{ t.month_to_date|metric(t) }} <i>of {{ t.month_goal|metric(t) }}</i></div></td>
+        <td class="pacecell totalpace">{{ meter(t.to_date, t.on_pace, t.total_target,
                      t.delivery_ratio, r.total_health, t.is_money) }}
+          <div class="msub">{{ t.to_date|metric(t) }} <i>of {{ t.total_target|metric(t) }}</i></div>
           {% if r.partial_history %}<span class="partial" title="{% if r.missing %}No serve on record {{ r.missing[0].strftime('%-m/%-d/%y') }} to {{ r.missing[1].strftime('%-m/%-d/%y') }}.{% else %}This order started before the delivery feed's earliest day, so the total figures are short by whatever ran earlier.{% endif %}">partial</span>{% endif %}</td>
         <td class="num pair grp">{{ t.avg_daily|metric(t) }} <i>/ {{ t.daily_needed|metric(t) }}</i></td>
         {% set c = r.ctr %}
@@ -68,7 +68,7 @@
         <td class="num"{% if le %} data-tip="{{ le.body }}{% if le.author %} · {{ le.author }}{% endif %}"{% endif %}>{{ le.date.strftime('%-m/%-d') if le else '—' }}</td>{% endif %}
       </tr>
     {% else %}
-      <tr><td colspan="{{ 15 if last_edits is defined else 14 }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
+      <tr><td colspan="{{ 13 if last_edits is defined else 12 }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
         <a href="/data">Data</a> page.{% endif %}</td></tr>
     {% endfor %}
     </tbody>
@@ -77,13 +77,13 @@
       <tr class="totalrow">
         <td class="rowacts"></td>
         <td colspan="4">Pacing total &middot; {{ rows|length }} orders on this page</td>
-        <td class="num pair grp">{{ page_total.month_to_date|num }} <i>/ {{ page_total.month_goal|num }}</i></td>
-        <td>{{ meter(page_total.month_to_date, page_total.month_on_pace,
+        <td class="pacecell">{{ meter(page_total.month_to_date, page_total.month_on_pace,
                      page_total.month_goal, page_total.month_delivery_ratio,
-                     page_total.month_health, false) }}</td>
-        <td class="num pair grp">{{ page_total.to_date|num }} <i>/ {{ page_total.total_target|num }}</i></td>
-        <td class="totalpace">{{ meter(page_total.to_date, page_total.on_pace, page_total.total_target,
-                     page_total.delivery_ratio, page_total.health, false) }}</td>
+                     page_total.month_health, false) }}
+          <div class="msub">{{ page_total.month_to_date|num }} <i>of {{ page_total.month_goal|num }}</i></div></td>
+        <td class="pacecell totalpace">{{ meter(page_total.to_date, page_total.on_pace, page_total.total_target,
+                     page_total.delivery_ratio, page_total.health, false) }}
+          <div class="msub">{{ page_total.to_date|num }} <i>of {{ page_total.total_target|num }}</i></div></td>
         <td class="num pair grp">{{ page_total.avg_daily|num }} <i>/ {{ page_total.daily_needed|num }}</i></td>
         <td></td>
         <td></td><td></td><td></td>
