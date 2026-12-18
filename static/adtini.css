@@ -151,7 +151,7 @@ h3.products{display:flex;align-items:center;gap:10px}
 .scroller{overflow-x:auto;padding-bottom:12px}
 table{border-collapse:collapse;width:100%;min-width:1080px}
 thead th{
-  background:var(--navy);color:#fff;text-align:left;
+  background:var(--navbg,#123A63);color:#fff;text-align:left;
   font-size:12.5px;font-weight:600;padding:13px 8px;white-space:nowrap;
 }
 thead th:first-child,tbody td:first-child{padding-left:14px}
@@ -206,7 +206,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
 .ptabs{display:flex;margin:10px 0 0;border-radius:10px 10px 0 0;overflow:hidden;width:max-content}
 .ptabs button{
   font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
-  background:var(--navy);color:#fff;border:0;padding:11px 30px;
+  background:var(--navbg,#123A63);color:#fff;border:0;padding:11px 30px;
   border-bottom:3px solid transparent;
 }
 .ptabs button.on{border-bottom-color:var(--gold)}
@@ -229,7 +229,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
 .btn.kbexpand:disabled{opacity:.6;cursor:default}
 .btn.gemini{background:var(--gold)}
 .btn.claude{background:#D2691E}
-.btn.adtini{background:var(--navy)}
+.btn.adtini{background:var(--navbg,#123A63)}
 .spark{color:var(--gold);font-size:15px}
 
 /* history table inside a product row */
@@ -267,7 +267,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
   max-width:1180px;box-shadow:0 18px 50px rgba(11,36,64,.35);
 }
 .sheet > .top{
-  background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:13px 16px;
+  background:var(--navbg,#123A63);color:#fff;display:flex;align-items:center;gap:12px;padding:13px 16px;
 }
 .sheet > .top .x{
   background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;opacity:.9;
@@ -648,7 +648,7 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
 }
 .btn2:hover{background:var(--fill)}
 .btn2:disabled{color:var(--muted);cursor:default}
-.qacts .btn{background:var(--navy)}
+.qacts .btn{background:var(--navbg,#123A63)}
 .qacts .hint{color:var(--muted)}
 .sharein{
   font-family:inherit;font-size:12px;background:var(--card);border:1px solid var(--line);

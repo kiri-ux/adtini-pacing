@@ -2,8 +2,8 @@
 {% block title %} · My Day{% endblock %}
 {% block heading %}My Day{% endblock %}
 
-{% block mainclass %}maincard{% endblock %}
 {% block body %}
+<section id="orders" class="panel card">
 <form class="controls" method="get">
   <select name="buyer" class="filtersel" onchange="this.form.submit()">
     <option value="">Pick a buyer</option>
@@ -42,6 +42,7 @@
 {% set empty_text = "No live orders for these partners." if partners else "Nothing on the schedule for this day." %}
 {% include "_ordertable.html" %}
 {% endif %}
+</section>
 {% endblock %}
 
 {% block scripts %}<script src="/static/tips.js" defer></script>{% endblock %}

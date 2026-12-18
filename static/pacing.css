@@ -110,7 +110,7 @@ table.elements tr.totalrow td{background:var(--fill);font-weight:600;
 .dailygrid > summary{padding:14px 18px;font-size:13.5px;color:var(--ink,var(--navy))}
 .dailygrid > *:not(summary){margin:0}
 table.daily{min-width:0;font-size:12px}
-table.daily thead th{background:var(--navy);font-size:11px;padding:9px 7px;
+table.daily thead th{background:var(--navbg,#123A63);font-size:11px;padding:9px 7px;
   text-align:right;white-space:nowrap}
 table.daily thead th:first-child{text-align:left}
 table.daily td{padding:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -233,7 +233,7 @@ table.daily td.muted{color:var(--muted)}
 .mfill.over{background:#D9922B}
 .mfill.unknown{background:#BFC6CF}
 /* The target. Dark and full height so it reads against any fill colour. */
-.mmark{position:absolute;z-index:1;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--navy);
+.mmark{position:absolute;z-index:1;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--navbg,#123A63);
   border-radius:1px;transform:translateX(-1px)}
 .mval{flex:0 0 auto;min-width:62px;justify-content:flex-end;background:none;padding:0;
   font-size:12px;font-variant-numeric:tabular-nums}
@@ -252,7 +252,7 @@ table.overview th.meterhead{min-width:200px}
    on the body, because every table these sit in scrolls and a box that
    scrolls on one axis clips on both. */
 .mtip{position:absolute;top:calc(100% + 7px);left:0;z-index:20;
-  background:var(--navy);color:#fff;border-radius:8px;padding:8px 10px;
+  background:var(--navbg,#123A63);color:#fff;border-radius:8px;padding:8px 10px;
   font-size:11.5px;line-height:1.55;white-space:nowrap;pointer-events:none;
   opacity:0;visibility:hidden;transition:opacity .12s;
   box-shadow:0 6px 18px rgba(11,36,64,.28)}
@@ -488,7 +488,7 @@ tr.gridstrategy td{color:var(--muted)}
 .rangepick{font-size:12px;font-weight:600;color:var(--muted);text-decoration:none;
   padding:5px 11px;border-radius:999px;background:var(--fill)}
 .rangepick:hover{color:var(--text)}
-.rangepick.on{background:var(--navy);color:#fff}
+.rangepick.on{background:var(--navbg,#123A63);color:#fff}
 
 /* The row labels stay put while the days scroll under them. Unpinned, a
    scrolled grid showed numbers with nothing saying which row they were. */
@@ -499,7 +499,7 @@ table.daily.pinned th.pin{position:sticky;left:0;z-index:2;text-align:left;
   box-shadow:1px 0 0 var(--line)}
 table.daily.pinned td{padding-left:14px;padding-right:14px}
 table.daily.pinned thead th.num{padding-left:14px;padding-right:14px}
-table.daily.pinned thead th.pin{z-index:3;background:var(--navy);color:#fff}
+table.daily.pinned thead th.pin{z-index:3;background:var(--navbg,#123A63);color:#fff}
 .gridscroll{overflow-x:auto}
 
 /* Product, then its targeting under it. */
@@ -517,7 +517,7 @@ tr.gridnotes th.pin,tr.gridnotes td{border-top:2px solid var(--line)}
 .logwrap.floating{position:fixed;right:22px;top:96px;z-index:60}
 .notebtn{white-space:nowrap}
 .logwrap.floating .notebtn{width:52px;height:52px;border:0;border-radius:50%;
-  background:var(--navy);color:#fff;cursor:pointer;font-size:20px;line-height:1;
+  background:var(--navbg,#123A63);color:#fff;cursor:pointer;font-size:20px;line-height:1;
   box-shadow:0 8px 24px rgba(12,24,40,.3);padding:0}
 .logwrap.floating .notebtn:hover{background:var(--rail)}
 .noteicon{display:block}
@@ -563,7 +563,7 @@ tr.gridnotes th.pin,tr.gridnotes td{border-top:2px solid var(--line)}
 .pager .perpage a{padding:3px 8px;border-radius:999px;text-decoration:none;
   color:var(--muted);font-weight:600}
 .pager .perpage a:hover{color:var(--text);background:var(--fill)}
-.pager .perpage a.on{background:var(--navy);color:#fff}
+.pager .perpage a.on{background:var(--navbg,#123A63);color:#fff}
 
 /* The grid holds the whole flight; the range buttons hide columns. */
 .gridscroll.range-month .gcell:not(.in-month){display:none}
@@ -590,7 +590,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   font-weight:600;color:var(--muted);background:var(--fill);border-radius:999px;
   padding:5px 11px}
 .metricpick button:hover{color:var(--text)}
-.metricpick button.on{background:var(--navy);color:#fff}
+.metricpick button.on{background:var(--navbg,#123A63);color:#fff}
 
 /* A manual load for one order's delivery, beside the delivery it loads. */
 .orderupload{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
@@ -623,7 +623,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;
   font-weight:600;cursor:pointer}
 .scopetab:hover{border-color:var(--blue);color:var(--text)}
-.scopetab.on{background:var(--navy);border-color:var(--ink,var(--navy));color:#FFFFFF}
+.scopetab.on{background:var(--navbg,#123A63);border-color:var(--ink,var(--navy));color:#FFFFFF}
 .scopetab .scopen{opacity:.72;margin-left:5px;font-variant-numeric:tabular-nums}
 
 table.elements.show-open tbody tr[data-state="ended"],
@@ -672,7 +672,7 @@ table.elements th.idhead,table.elements td.idcell{width:1%;white-space:nowrap;
 .dtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .dtab{background:var(--card);border:1px solid var(--line);border-radius:999px;
   padding:6px 12px;font-size:12.5px;color:var(--ink,var(--navy));text-decoration:none;font-weight:500}
-.dtab.on{background:var(--navy);border-color:var(--ink,var(--navy));color:#fff}
+.dtab.on{background:var(--navbg,#123A63);border-color:var(--ink,var(--navy));color:#fff}
 .sheethead{display:grid;grid-template-columns:2fr repeat(5,minmax(0,1fr));gap:10px;
   background:var(--card);border-radius:14px;padding:14px 18px;margin-bottom:14px;
   box-shadow:0 1px 3px rgba(16,40,70,.08)}
@@ -854,7 +854,7 @@ table.detailgrid th.pin.hastargets select{border-left:3px solid var(--adt-blue)}
 table.daily.pinned th.pin0{position:sticky;left:0;z-index:2;background:var(--card);
   min-width:84px;max-width:84px;text-align:left;vertical-align:top;padding:12px 10px;
   border-right:1px solid var(--line)}
-table.daily.pinned thead th.pin0{z-index:3;background:var(--navy);color:#fff;vertical-align:middle}
+table.daily.pinned thead th.pin0{z-index:3;background:var(--navbg,#123A63);color:#fff;vertical-align:middle}
 table.daily.pinned.detailgrid th.pin{left:84px}
 table.detailgrid tr.prodstart > *{border-top:2px solid var(--navy)}
 table.detailgrid tbody:first-of-type tr:first-child > *{border-top:0}
@@ -1005,7 +1005,7 @@ table.detailgrid td:has(> input) .clicksub{text-align:right}
 .liveonly table.detailgrid tbody[data-live="0"]{display:none}
 .pausedflag{position:relative;display:inline-flex;vertical-align:-2px;margin-left:4px;cursor:help}
 .pausedflag .tipbox{display:none;position:absolute;left:18px;top:-4px;z-index:20;white-space:nowrap;
-  background:var(--navy);color:#fff;font-size:11.5px;font-weight:500;padding:5px 8px;border-radius:6px}
+  background:var(--navbg,#123A63);color:#fff;font-size:11.5px;font-weight:500;padding:5px 8px;border-radius:6px}
 .pausedflag:hover .tipbox,.pausedflag:focus .tipbox{display:block}
 td.lnk.clip:has(.pausedflag){overflow:visible}
 /* Overflow stays visible for the tip, so the name clips itself and the flag sits after it. */

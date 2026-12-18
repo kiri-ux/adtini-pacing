@@ -1,8 +1,7 @@
 {# The pacing table, shared by the overview and My Day. Needs rows and page_total. #}
 {% from "_meter.html" import meter %}
-<div class="tablecard">
- <div class="scroller">
-  <table class="overview ordertable">
+<div class="migscroll" id="ordscroll">
+  <table id="ordtable" class="mtable overview ordertable">
     <thead>
       <tr>
         <th class="rowacts"></th>
@@ -29,8 +28,8 @@
         {%- if tm and tm.buyer %}{% set _ = tip.append('Buyer: ' ~ tm.buyer.name) %}{% endif %}
         {%- if tm and tm.paid_media %}{% set _ = tip.append('Paid media: ' ~ tm.paid_media.name) %}{% endif %}
         <td class="team"{% if tip %} data-tip="{{ tip|join(' · ') }}"{% endif %}>
-          {%- if tm and tm.buyer %}<span class="ini"{% if tm.buyer.color %} style="--c:{{ tm.buyer.color }}"{% endif %}>{{ tm.buyer.initials }}</span>{% endif -%}
-          {%- if tm and tm.paid_media %}<span class="ini"{% if tm.paid_media.color %} style="--c:{{ tm.paid_media.color }}"{% endif %}>{{ tm.paid_media.initials }}</span>{% endif -%}
+          {%- if tm and tm.buyer %}<span class="ava" data-name="{{ tm.buyer.name }}">{{ tm.buyer.initials }}</span>{% endif -%}
+          {%- if tm and tm.paid_media %}<span class="ava" data-name="{{ tm.paid_media.name }}">{{ tm.paid_media.initials }}</span>{% endif -%}
           {%- if not tip %}—{% endif %}</td>
         <td class="clip" title="{{ r.client.market or '' }}">{{ r.client.market or '—' }}</td>
         <td class="lnk clip" title="{{ r.client.name }}"><a
@@ -39,7 +38,7 @@
           <div class="sub">{{ r.order.external_order_id or '—' }}</div></td>
                 <td class="pillcell"><div class="pills">
           {% for p in r.products[:5] %}
-            <span class="pill-prod" style="--pc:{{ p.hex }}">{{ p.code }}
+            <span class="pchip pill-prod" data-prod="{{ p.name }}" style="--pc:{{ p.hex }}">{{ p.code }}
               <i class="pdot {{ p.health }}"></i>
               <span class="mtip"><b>{{ p.name }}</b><br>
                 Served: {{ p.served|metric(t) }}<br>
@@ -93,6 +92,5 @@
     </tfoot>
     {% endif %}
   </table>
- </div>
 </div>
 

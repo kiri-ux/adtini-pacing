@@ -2,12 +2,13 @@
 {% block title %} · Pinned{% endblock %}
 {% block heading %}Pinned{% endblock %}
 
-{% block mainclass %}maincard{% endblock %}
 {% block body %}
+<section id="orders" class="panel card">
 <p class="crumbs">{{ rows|length }} orders
   {% if as_of %}&middot; Paced through <span class="crumbc">{{ as_of.strftime('%-d %b %Y') }}</span>{% endif %}</p>
 {% set empty_text = "No pinned orders. Use the star on an order." %}
 {% include "_ordertable.html" %}
+</section>
 {% endblock %}
 
 {% block scripts %}<script src="/static/tips.js" defer></script>{% endblock %}
