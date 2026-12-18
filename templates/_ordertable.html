@@ -11,9 +11,9 @@
         <th class="rowacts"></th>
         <th class="team">Buyer</th><th>Partner</th><th>Client</th><th>Products</th>
         <th class="meterhead">This month</th>
-        <th class="meterhead">Total</th>
+        {%- if not hide_total %}<th class="meterhead">Total</th>{% endif %}
         <th class="trendhead">Last 7 days</th>
-        <th class="num grp">Avg Daily Serve / Needed</th><th class="num">CTR (7d)</th><th class="num">Days Left</th><th>Start Date</th><th>End Date</th>
+        <th class="num grp">Avg Daily Serve / Needed</th><th class="num dayslefth">Days Left</th><th class="dateh">Start Date</th><th class="dateh">End Date</th>
         {%- if last_edits is defined %}<th class="num">Last Edit</th>{% endif %}
       </tr>
     </thead>
@@ -54,22 +54,17 @@
         <td class="pacecell">{{ meter(t.month_to_date, t.month_on_pace, t.month_goal,
                      t.month_delivery_ratio, r.health, t.is_money) }}
           <div class="msub">{{ t.month_to_date|metric(t) }} <i>of {{ t.month_goal|metric(t) }}</i></div></td>
+        {%- if not hide_total %}
         <td class="pacecell totalpace">{{ meter(t.to_date, t.on_pace, t.total_target,
                      t.delivery_ratio, r.total_health, t.is_money) }}
           <div class="msub">{{ t.to_date|metric(t) }} <i>of {{ t.total_target|metric(t) }}</i></div>
           {% if r.partial_history %}<span class="partial" title="{% if r.missing %}No serve on record {{ r.missing[0].strftime('%-m/%-d/%y') }} to {{ r.missing[1].strftime('%-m/%-d/%y') }}.{% else %}This order started before the delivery feed's earliest day, so the total figures are short by whatever ran earlier.{% endif %}">partial</span>{% endif %}</td>
+        {%- endif %}
         {% set tr = r.trend %}{% set mm = 'cost' if t.is_money else 'impressions' %}
         {%- if tr %}{% set rk = tr.rate %}{% set rl = 'CVR' if rk == 'cvr' else 'CTR' %}{% set rn = tr.total(rk) %}{% set rb = tr.before(rk) %}{% endif %}
         <td class="trendcell"{% if tr %} data-tt="Last 7 days vs 7 before" data-tip="{{ 'Spend' if t.is_money else 'Imps' }} {{ tr.total(mm)|metric(t) }} · before {{ tr.before(mm)|metric(t) }}{% if tr.clickable %}&#10;{{ rl }} {{ '%.2f%%'|format(rn) if rn is not none else '—' }} · before {{ '%.2f%%'|format(rb) if rb is not none else '—' }}{% endif %}"{% endif %}>
           {%- if tr %}{{ spark(tr, mm, 'Spend' if t.is_money else 'Imps') }}{% if tr.clickable %}{{ spark(tr, rk, rl) }}{% endif %}{% else %}—{% endif %}</td>
         <td class="num pair grp">{{ t.avg_daily|metric(t) }} <i>/ {{ t.daily_needed|metric(t) }}</i></td>
-        {% set c = r.ctr %}
-        <td class="num ctrcell{% if c and c.sa_under %} saunder{% endif %}"
-          {%- if c and (c.last7 is not none or c.both) %} data-tip="Last 7 days {{ '%.2f%%'|format(c.last7) if c.last7 is not none else '—' }} · Prior 7 days {{ '%.2f%%'|format(c.prior7) if c.prior7 is not none else '—' }}
-          {%- if c.both %} · Lifetime AdLib {{ '%.2f%%'|format(c.adlib_ctr) }} · StackAdapt {{ '%.2f%%'|format(c.stackadapt_ctr) }}{% endif %}"{% endif %}>
-          {%- if c and c.last7 is not none %}{{ '%.2f%%'|format(c.last7) }}
-            {%- if c.change is not none %}<div class="ctrchg {{ 'up' if c.change > 0 else ('down' if c.change < 0 else '') }}">{{ '%+.2f'|format(c.change) }}</div>{% endif %}
-          {%- else %}—{% endif %}</td>
         <td class="num">{{ t.days_left if t.flight_days else '—' }}</td>
         <td class="nowrap">{{ r.order.start_date.strftime('%-m/%-d/%y') if r.order.start_date else '—' }}</td>
         <td class="nowrap">{{ r.order.end_date.strftime('%-m/%-d/%y') if r.order.end_date else '—' }}</td>
@@ -77,7 +72,7 @@
         <td class="num"{% if le %} data-tip="{{ le.body }}{% if le.author %} · {{ le.author }}{% endif %}"{% endif %}>{{ le.date.strftime('%-m/%-d') if le else '—' }}</td>{% endif %}
       </tr>
     {% else %}
-      <tr><td colspan="{{ 14 if last_edits is defined else 13 }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
+      <tr><td colspan="{{ (13 if last_edits is defined else 12) - (1 if hide_total else 0) }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
         <a href="/data">Data</a> page.{% endif %}</td></tr>
     {% endfor %}
     </tbody>
@@ -90,12 +85,13 @@
                      page_total.month_goal, page_total.month_delivery_ratio,
                      page_total.month_health, false) }}
           <div class="msub">{{ page_total.month_to_date|num }} <i>of {{ page_total.month_goal|num }}</i></div></td>
+        {%- if not hide_total %}
         <td class="pacecell totalpace">{{ meter(page_total.to_date, page_total.on_pace, page_total.total_target,
                      page_total.delivery_ratio, page_total.health, false) }}
           <div class="msub">{{ page_total.to_date|num }} <i>of {{ page_total.total_target|num }}</i></div></td>
+        {%- endif %}
         <td></td>
         <td class="num pair grp">{{ page_total.avg_daily|num }} <i>/ {{ page_total.daily_needed|num }}</i></td>
-        <td></td>
         <td></td><td></td><td></td>
         {%- if last_edits is defined %}<td></td>{% endif %}
       </tr>
