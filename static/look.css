@@ -141,3 +141,24 @@ table.mi th{background:#FAFBFC!important;color:var(--muted)!important;font-size:
 body.dark table.mi th{background:var(--fill)!important}
 .mipanel .mi-stat{box-shadow:none!important;border:1px solid #E3E8EF!important;background:var(--card)!important}
 body.dark .mipanel .mi-stat{border-color:var(--line)!important}
+
+/* ---- pacing column widths (kiri 12/18) ---- */
+#ordtable.ordertable td,#ordtable.ordertable th{text-align:left}
+#ordtable.ordertable td.num,#ordtable.ordertable th.num{text-align:right}
+#ordtable.ordertable td:nth-child(3){text-align:left}
+#ordtable.ordertable a{font-weight:500}
+#ordtable.ordertable th:nth-child(1){width:28px}
+#ordtable.ordertable th:nth-child(2){width:72px}
+#ordtable.ordertable th:nth-child(3){width:150px}
+#ordtable.ordertable td:nth-child(3){max-width:150px!important;overflow:hidden;text-overflow:ellipsis}
+#ordtable.ordertable th:nth-child(4){width:210px}
+#ordtable.ordertable td:nth-child(4){white-space:normal!important;min-width:160px!important;max-width:210px!important}
+#ordtable.ordertable th:nth-child(5){width:150px}
+#ordtable.ordertable td:nth-child(5){white-space:normal!important;max-width:170px!important}
+#ordtable.ordertable td:nth-child(5) .pills{flex-wrap:wrap}
+#ordtable.ordertable th:nth-child(6),#ordtable.ordertable th:nth-child(8){width:150px}
+#ordtable.ordertable th:nth-child(7),#ordtable.ordertable th:nth-child(9){width:150px}
+#ordtable.ordertable th:nth-child(10){width:120px}
+#ordtable.ordertable th:nth-child(11),#ordtable.ordertable th:nth-child(12){width:56px}
+#ordtable.ordertable th:nth-child(13),#ordtable.ordertable th:nth-child(14){width:72px}
+#ordtable.ordertable td:nth-child(6),#ordtable.ordertable td:nth-child(8){padding-right:12px}

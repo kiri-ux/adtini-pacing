@@ -130,7 +130,18 @@ def is_paced(name: str | None) -> bool:
     be noticed, not be silently dropped for not being in the sheet yet.
     """
     product = lookup(name)
-    return product.paced if product else True
+    if product:
+        return product.paced
+    # kiri 12/18: billing add-ons and non-media services never pace, whatever
+    # the feed calls them ("Additional Billing", "WVID Feed", "SEO+", ...).
+    return not NOT_PACED.search(name or "")
+
+
+NOT_PACED = re.compile(
+    r"additional billing|billing|live ?chat|visitor id|\bwvid\b|\bseo\b|search engine optim"
+    r"|reputation|\borm\b",
+    re.I,
+)
 
 
 # The prefix a strategy label carries, mapped onto the product it names.
