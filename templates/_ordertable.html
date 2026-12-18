@@ -9,11 +9,11 @@
     <thead>
       <tr>
         <th class="rowacts"></th>
-        <th class="team">Buyer</th><th>Partner</th><th>Client</th><th>Products</th>
+        <th class="clienth">Client</th><th class="prodh">Products</th><th class="team">Team</th><th class="flighth">Flight</th>
         <th class="meterhead">This month</th>
         {%- if not hide_total %}<th class="meterhead">Total</th>{% endif %}
         <th class="trendhead">Last 7 days</th>
-        <th class="num grp">Avg Daily Serve / Needed</th><th class="num dayslefth">Days Left</th><th class="dateh">Start Date</th><th class="dateh">End Date</th>
+        <th class="num grp">Avg Daily Serve / Needed</th><th class="num dayslefth">Days Left</th>
         {%- if last_edits is defined %}<th class="num">Last Edit</th>{% endif %}
       </tr>
     </thead>
@@ -28,20 +28,11 @@
               fill="none" stroke="currentColor" stroke-width="2"/>
               <path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
         </td>
-        {% set tm = r.team %}
-        {%- set tip = [] %}
-        {%- if tm and tm.buyer %}{% set _ = tip.append('Buyer: ' ~ tm.buyer.name) %}{% endif %}
-        {%- if tm and tm.paid_media %}{% set _ = tip.append('Paid media: ' ~ tm.paid_media.name) %}{% endif %}
-        <td class="team"{% if tip %} data-tip="{{ tip|join(' · ') }}"{% endif %}>
-          {%- if tm and tm.buyer %}<span class="ava" data-name="{{ tm.buyer.name }}">{{ tm.buyer.initials }}</span>{% endif -%}
-          {%- if tm and tm.paid_media %}<span class="ava" data-name="{{ tm.paid_media.name }}">{{ tm.paid_media.initials }}</span>{% endif -%}
-          {%- if not tip %}—{% endif %}</td>
-        <td class="clip" title="{{ r.client.market or '' }}">{{ r.client.market or '—' }}</td>
-        <td class="lnk clip" title="{{ r.client.name }}"><a
+        <td class="lnk clientcell" title="{{ r.client.name }}"><a
           href="{{ url_for('order_detail', order_id=r.order.id) }}">{{ r.client.name }}</a>
           {%- if r.paused %} <span class="pausedflag" tabindex="0" aria-label="Paused: {{ r.paused|join(', ') }}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F5C518"/><rect x="5.3" y="4.5" width="1.8" height="7" rx=".6" fill="#3A2E00"/><rect x="8.9" y="4.5" width="1.8" height="7" rx=".6" fill="#3A2E00"/></svg><span class="tipbox">Paused: {{ r.paused|join(', ') }}</span></span>{% endif %}
-          <div class="sub">{{ r.order.external_order_id or '—' }}</div></td>
-                <td class="pillcell"><div class="pills">
+          <div class="sub">{% if r.client.market %}{{ r.client.market }} &middot; {% endif %}{{ r.order.external_order_id or '—' }}</div></td>
+        <td class="pillcell"><div class="pills">
           {% for p in r.products[:5] %}
             <span class="pchip pill-prod" data-prod="{{ p.name }}" style="--pc:{{ p.hex }}">{{ p.code }}
               <i class="pdot {{ p.health }}"></i>
@@ -51,6 +42,15 @@
           {% endfor %}
           {% if r.products|length > 5 %}<span class="pill-more">+{{ r.products|length - 5 }}</span>{% endif %}
         </div></td>
+        {% set tm = r.team %}
+        {%- set tip = [] %}
+        {%- if tm and tm.buyer %}{% set _ = tip.append('Buyer: ' ~ tm.buyer.name) %}{% endif %}
+        {%- if tm and tm.paid_media %}{% set _ = tip.append('Paid media: ' ~ tm.paid_media.name) %}{% endif %}
+        <td class="team"{% if tip %} data-tip="{{ tip|join(' · ') }}"{% endif %}>
+          {%- if tm and tm.buyer %}<span class="ava" data-name="{{ tm.buyer.name }}">{{ tm.buyer.initials }}</span>{% endif -%}
+          {%- if tm and tm.paid_media %}<span class="ava" data-name="{{ tm.paid_media.name }}">{{ tm.paid_media.initials }}</span>{% endif -%}
+          {%- if not tip %}—{% endif %}</td>
+        <td class="nowrap flightcell">{{ r.order.start_date.strftime('%-m/%-d/%y') if r.order.start_date else '—' }} - {{ r.order.end_date.strftime('%-m/%-d/%y') if r.order.end_date else '—' }}</td>
         <td class="pacecell">{{ meter(t.month_to_date, t.month_on_pace, t.month_goal,
                      t.month_delivery_ratio, r.health, t.is_money) }}
           <div class="msub">{{ t.month_to_date|metric(t) }} <i>of {{ t.month_goal|metric(t) }}</i></div></td>
@@ -66,13 +66,11 @@
           {%- if tr %}{{ spark(tr, mm, 'Spend' if t.is_money else 'Imps') }}{% if tr.clickable %}{{ spark(tr, rk, rl) }}{% endif %}{% else %}—{% endif %}</td>
         <td class="num pair grp">{{ t.avg_daily|metric(t) }} <i>/ {{ t.daily_needed|metric(t) }}</i></td>
         <td class="num">{{ t.days_left if t.flight_days else '—' }}</td>
-        <td class="nowrap">{{ r.order.start_date.strftime('%-m/%-d/%y') if r.order.start_date else '—' }}</td>
-        <td class="nowrap">{{ r.order.end_date.strftime('%-m/%-d/%y') if r.order.end_date else '—' }}</td>
         {%- if last_edits is defined %}{% set le = last_edits.get(r.order.id) %}
         <td class="num"{% if le %} data-tip="{{ le.body }}{% if le.author %} · {{ le.author }}{% endif %}"{% endif %}>{{ le.date.strftime('%-m/%-d') if le else '—' }}</td>{% endif %}
       </tr>
     {% else %}
-      <tr><td colspan="{{ (13 if last_edits is defined else 12) - (1 if hide_total else 0) }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
+      <tr><td colspan="{{ (11 if last_edits is defined else 10) - (1 if hide_total else 0) }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
         <a href="/data">Data</a> page.{% endif %}</td></tr>
     {% endfor %}
     </tbody>
@@ -92,7 +90,7 @@
         {%- endif %}
         <td></td>
         <td class="num pair grp">{{ page_total.avg_daily|num }} <i>/ {{ page_total.daily_needed|num }}</i></td>
-        <td></td><td></td><td></td>
+        <td></td>
         {%- if last_edits is defined %}<td></td>{% endif %}
       </tr>
     </tfoot>

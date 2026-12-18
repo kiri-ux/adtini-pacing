@@ -38,6 +38,8 @@ table.mi .flt{color:var(--text);font-variant-numeric:tabular-nums}
 table.mi .big{font-weight:600;color:var(--text)}
 table.mi .mtag{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;background:#FDF3DC;color:#8A5A00;margin-right:6px;vertical-align:1px}
 body.dark table.mi .mtag{background:#4A3B17;color:#F1B434}
+table.mi .mtag.imp{background:#E6F0FA;color:#0066B3}
+body.dark table.mi .mtag.imp{background:#1F3A5E;color:#9CC8F2}
 .pct{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--fill);color:var(--text)}
 .pct.far{background:#F9E3E6;color:#A6192E}.pct.off{background:#E6F0FA;color:#0066B3}.pct.mid{background:#F1E6F7;color:#78286E}
 body.dark .pct.far{background:#4A1F27;color:#F08A98}body.dark .pct.off{background:#1F3A5E;color:#9CC8F2}body.dark .pct.mid{background:#3D2240;color:#D9A5DD}
@@ -113,7 +115,7 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
       <td class="pp" data-v="{{ r.products|join(' ') }}"><div class="pills">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pchip pill-prod" data-prod="{{ name }}" style="--pc:{{ p.hex }}" data-tip="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" data-tip="{{ name }}">{{ name }}</span>{% endif %}{% endfor %}</div></td>
       <td class="team" data-v="{{ r.buyer }}" data-tip="Buyer: {{ r.buyer }}{% if r.trainer %}&#10;Trainer: {{ r.trainer }}{% endif %}">{% if r.buyer %}<span class="ava" data-name="{{ r.buyer }}">{{ initials(r.buyer) }}</span>{% endif %}{% if r.trainer %}<span class="ava" data-name="{{ r.trainer }}">{{ initials(r.trainer) }}</span>{% endif %}</td>
       <td data-v="{{ r.start.isoformat() if r.start else '' }}"><span class="flt">{{ r.start.strftime('%-m/%-d/%y') if r.start else '—' }} - {{ r.end.strftime('%-m/%-d/%y') if r.end else '—' }}</span></td>
-      <td class="n" data-v="{{ r.monthly_goal }}" data-tt="Goals" data-tip="Total {{ fmt.format(r.total_goal or 0) }}&#10;Monthly {{ fmt.format(r.monthly_goal or 0) }}&#10;Prorated {{ fmt.format(r.prorated_goal or 0) }}{% if mtd %}&#10;On pace to date {{ fmt.format(r.on_pace or 0) }}{% endif %}">{% if money %}<span class="mtag">$</span>{% endif %}<span class="big">{{ fmt.format(r.monthly_goal or 0) }}</span></td>
+      <td class="n" data-v="{{ r.monthly_goal }}" data-tt="Goals" data-tip="Total {{ fmt.format(r.total_goal or 0) }}&#10;Monthly {{ fmt.format(r.monthly_goal or 0) }}&#10;Prorated {{ fmt.format(r.prorated_goal or 0) }}{% if mtd %}&#10;On pace to date {{ fmt.format(r.on_pace or 0) }}{% endif %}"><span class="mtag{{ '' if money else ' imp' }}">{{ '$' if money else '#' }}</span><span class="big">{{ fmt.format(r.monthly_goal or 0) }}</span></td>
       <td class="n" data-v="{{ r.monthly_serve }}">{{ fmt.format(r.monthly_serve or 0) }}</td>
       {% set p = r.pacing %}
       <td class="c p" data-flag="{{ r.flag or 'ok' }}" data-v="{{ p if p is not none else '' }}">{% if p is not none %}<span class="pct {{ r.flag }}">{{ '{:.2%}'.format(p) }}</span>{% else %}—{% endif %}</td>
