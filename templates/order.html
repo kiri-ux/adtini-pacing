@@ -494,4 +494,8 @@
 <script src="/static/budgeting.js" defer></script>
 <script src="/static/split.js" defer></script>
 <script src="/static/colsize.js" defer></script>
-<script src="/static/dayadd.js" defer></script>{% endblock %}
+<script src="/static/dayadd.js" defer></script>
+<script>
+if (location.hash === '#notesdrawer') { var nd = document.getElementById('notesdrawer'); if (nd) { nd.open = true; setTimeout(function () { nd.scrollIntoView({ block: 'start' }); var f = nd.querySelector('textarea, input[type=text]'); if (f) f.focus(); }, 50); } }
+</script>{% endblock %}
+

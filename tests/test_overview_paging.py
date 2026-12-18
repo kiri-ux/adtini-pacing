@@ -152,3 +152,15 @@ def test_a_search_looks_at_every_order(site):
     client = site.app.test_client()
     body = client.get("/?q=Acme").get_data(as_text=True)
     assert 'class="on">All (' in body
+
+
+def test_rows_carry_a_seven_day_trend(site):
+    body = site.app.test_client().get("/?show=all").get_data(as_text=True)
+    assert "Last 7 days" in body
+    assert 'class="trendcell"' in body
+
+
+def test_quick_views_filter_the_list(site):
+    client = site.app.test_client()
+    body = client.get("/?show=all&view=ending").get_data(as_text=True)
+    assert 'class="qv on"' in body

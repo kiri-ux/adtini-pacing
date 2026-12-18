@@ -1216,6 +1216,113 @@ def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrS
     return out
 
 
+TREND_DAYS = 7
+
+
+@dataclass
+class Trend:
+    """An order's last TREND_DAYS days, one value a day, and the same span
+    before it for the change."""
+
+    days: list = field(default_factory=list)
+    impressions: list = field(default_factory=list)
+    clicks: list = field(default_factory=list)
+    cost: list = field(default_factory=list)
+    prior: dict = field(default_factory=dict)  # metric -> total of the span before
+    clickable: bool = False
+
+    def total(self, metric: str) -> float:
+        return sum(getattr(self, metric))
+
+    def change(self, metric: str) -> float | None:
+        before = self.prior.get(metric) or 0.0
+        if not before:
+            return None
+        return (self.total(metric) - before) / before * 100
+
+    def points(self, metric: str, width: float = 64, height: float = 18) -> str:
+        values = getattr(self, metric)
+        if not values:
+            return ""
+        top = max(values) or 1.0
+        step = width / max(1, len(values) - 1)
+        pad = 2.5
+        return " ".join(
+            f"{i * step + pad:.1f},{pad + (height - 2 * pad) * (1 - v / top):.1f}"
+            for i, v in enumerate(values)
+        )
+
+    def last_point(self, metric: str, width: float = 64, height: float = 18) -> tuple[str, str]:
+        pts = self.points(metric, width, height).split(" ")
+        return tuple(pts[-1].split(",")) if pts and pts[0] else ("0", "0")
+
+
+@timing.timed("trend")
+def trend_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, Trend]:
+    """Daily impressions, clicks and cost per order over the last TREND_DAYS
+    days, plus the span before for the change. Called with one page of
+    orders, so it stays a small query."""
+    line_items = [li for o in orders for li in o.line_items if products.is_paced(li.product)]
+    join = _delivery_join(session, line_items)
+    if not join:
+        return {}
+    start = as_of - dt.timedelta(days=TREND_DAYS - 1)
+    prior_from = start - dt.timedelta(days=TREND_DAYS)
+    days = [start + dt.timedelta(days=i) for i in range(TREND_DAYS)]
+    stmt = (
+        select(
+            DailyDelivery.date,
+            DailyDelivery.external_order_id,
+            DailyDelivery.external_line_item_id,
+            DailyDelivery.data_source,
+            DailyDelivery.campaign_id,
+            DailyDelivery.product,
+            func.sum(DailyDelivery.impressions),
+            func.sum(DailyDelivery.clicks),
+            func.sum(DailyDelivery.cost),
+        )
+        .where(join.where(), DailyDelivery.date >= prior_from, DailyDelivery.date <= as_of)
+        .group_by(
+            DailyDelivery.date,
+            DailyDelivery.external_order_id,
+            DailyDelivery.external_line_item_id,
+            DailyDelivery.data_source,
+            DailyDelivery.campaign_id,
+            DailyDelivery.product,
+        )
+    )
+    line_of = {li.id: li for li in line_items}
+    out: dict[int, Trend] = {}
+    for day, order_id, li_id, source, campaign, feed, imps, clicks, cost in session.execute(stmt):
+        target = join.resolve(order_id, li_id, source, campaign, day)
+        if target is None or target not in line_of:
+            continue
+        li = line_of[target]
+        t = out.get(li.order_id)
+        if t is None:
+            t = out[li.order_id] = Trend(
+                days=days, impressions=[0.0] * TREND_DAYS,
+                clicks=[0.0] * TREND_DAYS, cost=[0.0] * TREND_DAYS,
+                prior={"impressions": 0.0, "clicks": 0.0, "cost": 0.0},
+            )
+        counts_clicks = not (no_ctr(li.product) or no_ctr(feed, feed=True))
+        values = {
+            "impressions": float(imps or 0),
+            "clicks": float(clicks or 0) if counts_clicks else 0.0,
+            "cost": float(cost or 0),
+        }
+        if counts_clicks:
+            t.clickable = True
+        if day < start:
+            for k, v in values.items():
+                t.prior[k] += v
+        else:
+            i = (day - start).days
+            for k, v in values.items():
+                getattr(t, k)[i] += v
+    return out
+
+
 MISSING_SERVE_DAYS = 14
 
 
@@ -1244,6 +1351,7 @@ class OverviewRow:
     # Products on this order whose status is paused.
     paused: list[str] = field(default_factory=list)
     ctr: "CtrStats | None" = None
+    trend: "Trend | None" = None
     team: "team_sheet.Team | None" = None
     # (line start, last day with no serve) for the line missing the most
     # days of serve at its start, when one is.

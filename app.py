@@ -646,6 +646,21 @@ def overview():
             per_page = PAGE_SIZE
         # kiri 12/18: lines that need action come first. The tiles count
         # everything; the tab or tile picks which rows show.
+        # Quick views (kiri 12/18): one-click lists over the filtered rows.
+        month_start = as_of.replace(day=1)
+        next_month = (month_start + dt.timedelta(days=32)).replace(day=1)
+
+        def in_month(day):
+            return day is not None and month_start <= day < next_month
+
+        quick = {
+            "ending": lambda r: in_month(r.order.end_date),
+            "new": lambda r: in_month(r.order.start_date),
+        }
+        quick_counts = {k: sum(1 for r in rows if f(r)) for k, f in quick.items()}
+        view = request.args.get("view")
+        if view in quick:
+            rows = [r for r in rows if quick[view](r)]
         health_counts = collections.Counter(r.health for r in rows)
         all_total = len(rows)
         # A search finds the order wherever it stands.
@@ -658,6 +673,8 @@ def overview():
         pages = max(1, -(-total_rows // per_page))
         page = min(page, pages)
         window = rows[(page - 1) * per_page : page * per_page]
+        # Only the page on screen: a day-by-day query over every order is slow.
+        _add_trends(db, window, as_of)
 
         # A search that matched orders the filters then dropped says so.
         # Silently returning fewer rows than exist is how an order somebody
@@ -680,6 +697,8 @@ def overview():
             health_counts=health_counts,
             all_total=all_total,
             show=show,
+            quick_counts=quick_counts,
+            view=view,
             page=page,
             pages=pages,
             per_page=per_page,
@@ -711,6 +730,14 @@ GOAL_FIELDS = {
     "click": ("monthly_spend", "total_spend", "goal_cpc"),
     "event": ("client_monthly_budget", "client_total_budget", "goal_cpe"),
 }
+
+
+def _add_trends(db, rows, as_of) -> None:
+    if not rows or as_of is None:
+        return
+    trends = views.trend_by_order(db, [r.order for r in rows], as_of)
+    for r in rows:
+        r.trend = trends.get(r.order.id)
 
 
 def _chosen_pacing_type(chosen: str, current: str | None) -> str | None:
@@ -1808,6 +1835,7 @@ def pinned():
         order = {oid: i for i, oid in enumerate(ids)}
         rows.sort(key=lambda r: order.get(r.order.id, len(order)))
         as_of = rows[0].as_of if rows else views.latest_delivery_date(db)
+        _add_trends(db, rows, as_of)
         # The last change on each order: an SA push or a note someone wrote.
         last_edits = {}
         if ids:
@@ -1886,6 +1914,7 @@ def _my_day_page():
             shown = {r.client.market for r in rows if r.client.market}
             partners = sorted(set(partners) | shown, key=str.lower)
         as_of = rows[0].as_of if rows else views.latest_delivery_date(db)
+        _add_trends(db, rows, as_of)
         return render_template(
             "my_day.html",
             nav="myday",

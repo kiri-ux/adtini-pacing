@@ -13,7 +13,13 @@
   <a class="stile tip stlink{{ ' on' if show == 'ahead' }}" data-tt="Ahead" data-tip="50% or more ahead this month\nClick to show only these" href="{{ url_for('overview', **dict(args, show=('action' if show == 'ahead' else 'ahead'), page=1)) }}"><span class="sic ahead"><svg viewBox="0 0 24 24"><path d="M12 19V7M7 12l5-5 5 5"/></svg></span><span class="stx"><b>{{ '{:,}'.format(hc['over']) }}</b><small>Ahead</small></span></a>
 </span><span id="ordsrc" style="margin-left:auto"><span class="spill tip" data-tt="Delivery data" data-tip="Last day of delivery data"><span class="slogo adt">adtini<i>.</i></span>{{ as_of.strftime('%-m/%-d') }}<a class="syncbtn" href="{{ request.full_path }}" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></a></span></span></div>
 
+{% macro qv(key, label) -%}
+<a class="qv{{ ' on' if view == key }}" href="{{ url_for('overview', **dict(args, view=(None if view == key else key), page=1)) }}">{{ label }} <span class="n">{{ quick_counts[key] }}</span></a>
+{%- endmacro %}
+<div class="qviews" id="qviews"><span class="vlab">Views</span>{{ qv('ending', 'Ending this month') }}{{ qv('new', 'New this month') }}<span id="myviews"></span><span class="qv save" id="saveview" role="button" tabindex="0">+ Save this view</span></div>
+
 <form class="migbar fbar2" method="get">
+  {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
   <label class="fsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" id="search" name="q" value="{{ args.get('q','') }}" placeholder="Search client, order"></label>
   <select name="buyer" data-lab="Buyer">
     <option value="">All</option>
