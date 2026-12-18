@@ -4,126 +4,114 @@
 
 {% block body %}
 <style>
-.mi-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
-.mi-bar form{margin:0;padding:0;width:auto;display:flex;gap:0}
-.mi-bar select{appearance:none;-webkit-appearance:none;width:auto;height:38px;min-height:0;box-sizing:border-box;border:1px solid var(--line);
-  border-radius:999px;background-color:var(--card);color:var(--ink,var(--navy));font:600 13px/1 inherit;font-family:inherit;
-  padding:0 34px 0 16px;line-height:36px;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.05);
-  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
-  background-position:calc(100% - 18px) 15px,calc(100% - 13px) 15px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
-.mi-bar select:hover,.mi-search:hover{border-color:#c9d3e0}
-.mi-bar select:focus{outline:2px solid var(--blue-lt);outline-offset:1px}
-.mi-search{display:flex;align-items:center;gap:8px;min-width:280px;height:38px;box-sizing:border-box;padding:0 14px;
-  border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);
-  box-shadow:0 1px 2px rgba(16,24,40,.05);cursor:text}
-.mi-search:focus-within{outline:2px solid var(--blue-lt);outline-offset:1px;color:var(--ink,var(--navy))}
-.mi-search input{flex:1;border:0;outline:0;background:transparent;font:13px inherit;font-family:inherit;color:var(--text);padding:0;height:36px}
-.mi-search input::placeholder{color:var(--muted)}
-.mi-count{font-size:12px;font-weight:600;color:var(--muted);background:var(--fill);border-radius:999px;padding:6px 11px}
-.mi-tabs{display:flex;gap:4px;flex-wrap:wrap}
-.mi-tabs a{padding:5px 11px;border-radius:999px;background:var(--fill-2,#eef1f6);color:var(--ink,#123a63);font-size:12.5px;font-weight:600;text-decoration:none}
-.mi-tabs a.on{background:#123a63;color:#fff}
-.mi-wrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid var(--line,#dde3ec);border-radius:8px}
-table.mi{border-collapse:collapse;width:100%;font-size:12px}
-table.mi th{position:sticky;top:0;z-index:3;background:#123a63;color:#fff;text-align:left;padding:6px 6px;cursor:pointer;white-space:nowrap}
-table.mi td{padding:3px 6px;border-top:1px solid var(--line,#eef1f6);white-space:nowrap;width:1%}
-table.mi td.pp{white-space:normal;min-width:70px}
-table.mi td.pp .pill-prod{margin:1px 2px 1px 0;padding:2px 6px}
-table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
-table.mi td.nt{white-space:normal}
-table.mi td.nt .nr{display:flex;align-items:flex-start;gap:2px;width:210px}
-table.mi td.nt .nb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-table.mi td.nt.open .nb{white-space:normal}
+#orders .fbar2{gap:8px}
+#orders .mi-count{font-size:12px;font-weight:600;color:var(--muted);background:var(--fill);border-radius:999px;padding:6px 11px}
+#orders .dlbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;background:#0066B3;color:#fff!important;font-weight:600;font-size:13px;text-decoration:none!important;white-space:nowrap}
+#orders .dlbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#orders .stile.stlink{cursor:pointer}
+.sic.far{background:#F9E3E6;color:#A6192E}.sic.off{background:#E6F0FA;color:#0066B3}.sic.mid{background:#F1E6F7;color:#78286E}.sic.ok{background:#E3F4EA;color:#1E7B46}.sic.n{background:var(--fill);color:var(--navy)}
+body.dark .sic.far{background:#4A1F27;color:#F08A98}body.dark .sic.off{background:#1F3A5E;color:#9CC8F2}body.dark .sic.mid{background:#3D2240;color:#D9A5DD}body.dark .sic.ok{background:#1E3A2A;color:#8FD9AE}
+.miscroll{overflow:auto;max-height:calc(100vh - 330px);min-height:240px;border-radius:12px}
+table.mi{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+table.mi thead th{position:sticky;top:0;z-index:4;background:var(--th-bg);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+table.mi thead th:hover{color:var(--navy)}
+table.mi td{padding:10px;border-bottom:1px solid var(--row-line);vertical-align:middle;white-space:nowrap}
+table.mi tbody tr:hover td{background:#F4F8FD}
+body.dark table.mi tbody tr:hover td{background:#2B3850}
+table.mi th.n,table.mi td.n{text-align:right;font-variant-numeric:tabular-nums}
+table.mi th.c,table.mi td.c{text-align:center}
+table.mi td.cl,table.mi th.cl{position:sticky;left:0;z-index:2;background:var(--card,#fff);min-width:220px;max-width:280px;white-space:normal}
+table.mi th.cl{z-index:5;background:var(--th-bg)}
+body.dark table.mi td.cl{background:#222D3F}
+.miscroll.sideways table.mi .cl{box-shadow:8px 0 10px -8px rgba(16,24,40,.28)}
+table.mi .cn{font-weight:500;color:var(--text);line-height:1.3}
+table.mi .sub{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+table.mi .sub .ad{color:#78286E;font-weight:600}
+table.mi td.pp .pills{display:flex;flex-wrap:wrap;gap:4px;max-width:150px}
+table.mi td.team{white-space:nowrap}
+table.mi td.team .ava{margin-right:-4px}
+table.mi .flt{color:var(--text);font-variant-numeric:tabular-nums}
+table.mi .big{font-weight:600;color:var(--text)}
+table.mi .mtag{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;background:#FDF3DC;color:#8A5A00;margin-right:6px;vertical-align:1px}
+body.dark table.mi .mtag{background:#4A3B17;color:#F1B434}
+.pct{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--fill);color:var(--text)}
+.pct.far{background:#F9E3E6;color:#A6192E}.pct.off{background:#E6F0FA;color:#0066B3}.pct.mid{background:#F1E6F7;color:#78286E}
+body.dark .pct.far{background:#4A1F27;color:#F08A98}body.dark .pct.off{background:#1F3A5E;color:#9CC8F2}body.dark .pct.mid{background:#3D2240;color:#D9A5DD}
+.stw{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.stw i{width:8px;height:8px;border-radius:50%;background:#1E7B46}
+.stw.far{color:#A6192E}.stw.far i{background:#A6192E}.stw.off{color:#0066B3}.stw.off i{background:#0066B3}.stw.mid{color:#78286E}.stw.mid i{background:#78286E}
+body.dark .stw.far{color:#F08A98}body.dark .stw.far i{background:#F08A98}body.dark .stw.off{color:#9CC8F2}body.dark .stw.off i{background:#9CC8F2}body.dark .stw.mid{color:#D9A5DD}body.dark .stw.mid i{background:#D9A5DD}body.dark .stw{color:#9AA7BB}body.dark .stw i{background:#8FD9AE}
+table.mi td.nt{white-space:normal;min-width:180px;max-width:260px}
+table.mi td.nt .nr{display:flex;align-items:center;gap:4px}
+table.mi td.nt .nb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:var(--text);font-size:12.5px}
 table.mi td.nt.edit .nr{display:none}
-table.mi td.nt .more{display:none;flex:none;border:0;background:var(--fill-2,#eef1f6);color:var(--ink,#123a63);border-radius:4px;font-size:10.5px;font-weight:700;padding:0 4px;cursor:pointer}
-table.mi td.nt.long .more{display:inline-block}
-table.mi td.nt .pen{flex:none}
-table.mi td.nt .auto{color:var(--muted,#5b6b7f);font-size:11.5px}
-table.mi td.nt.open .txt{white-space:pre-wrap}
+table.mi td.nt .auto{color:var(--muted)}
 table.mi td.nt .auto+.txt:not(:empty)::before{content:"; "}
-table.mi td.nt .pen{border:0;background:none;cursor:pointer;padding:0 2px;color:#8a97a8;vertical-align:-2px}
-table.mi td.nt .pen:hover{color:var(--ink,#123a63)}
-table.mi td.nt textarea{display:none;width:100%;min-width:170px;height:22px;min-height:22px;field-sizing:content;border:1px solid #c5cfdc;background:var(--card,#fff);font:inherit;line-height:1.3;resize:vertical;padding:2px 4px;border-radius:4px}
+table.mi td.nt .pen{flex:none;border:0;background:none;cursor:pointer;padding:2px;color:var(--muted);opacity:0;transition:opacity .15s;display:inline-flex}
+table.mi tr:hover td.nt .pen{opacity:1}
+table.mi td.nt .pen:hover{color:#0066B3}
+table.mi td.nt textarea{display:none;width:100%;min-height:30px;field-sizing:content;border:1px solid #B9D3EE;background:var(--card,#fff);font:inherit;font-size:12.5px;line-height:1.35;resize:vertical;padding:5px 8px;border-radius:8px}
 table.mi td.nt.edit textarea{display:block}
-table.mi td.nt.edit .pen{display:none}
-table.mi td.nt .txt.saved{background:#e6f6ec}
-table.mi td.ids{white-space:normal;min-width:44px}
-table.mi .oid{display:block;position:relative;width:max-content;cursor:default}
-table.mi .oid.ad{color:#7a3fd1;font-weight:600}
-table.mi td.wr{white-space:normal;width:auto;min-width:170px}
-.p.off{color:#4285F4;font-weight:700}.p.mid{color:#9900FF;font-weight:700}.p.far{color:#EA4335;font-weight:700}
-.mi-stats{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
-.mi-stat{border:1px solid var(--line,#dde3ec);border-radius:8px;padding:8px 14px;min-width:110px;background:var(--card,#fff)}
-.mi-stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
-.mi-stat span{font-size:11.5px;color:var(--muted,#5b6b7f);font-weight:600}
-.mi-stat[data-flag]{cursor:pointer}.mi-stat.on{border-color:var(--ink,#123a63);box-shadow:inset 0 0 0 1px #123a63}
-.mi-stat.off b{color:#4285F4}.mi-stat.mid b{color:#9900FF}.mi-stat.far b{color:#EA4335}
+table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
 </style>
-<section class="panel card mipanel">
-
-<div class="mi-bar">
-  <div class="mi-tabs">
-    <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
-    <a href="{{ url_for('monthly_page', month=this.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == this }}">This month to date ({{ this.strftime('%b') }})</a>
-  </div>
-  <form method="get">
-    {% if buyer %}<input type="hidden" name="buyer" value="{{ buyer }}">{% endif %}
-    <select name="month" onchange="if(this.value)this.form.submit()">
-      <option value="">Previous months</option>
-      {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
-    </select>
-  </form>
-  {% if not building %}
-  <form method="get">
-    <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
-    <select name="buyer" onchange="this.form.submit()">
-      <option value="">All buyers</option>
-      {% for b in buyers %}<option value="{{ b }}" {% if b == buyer %}selected{% endif %}>{{ b }}</option>{% endfor %}
-    </select>
-  </form>
-  <label class="mi-search"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="mi-q" type="search" placeholder="Search client, partner, buyer"></label>
-  <span id="mi-count" class="mi-count">{{ '{:,}'.format(rows|length) }} rows</span>
-  <a class="btn" style="margin-left:auto" href="{{ url_for('export_monthly_impressions', month=month.strftime('%Y-%m'), buyer=buyer or None) }}">Download .xlsx</a>
-  {% endif %}
-</div>
-
+{% macro initials(n) -%}{{ (n.split()|map('first')|join)[:2]|upper }}{%- endmacro %}
+{% set WORD = {'far': 'Off pace', 'off': 'Off this month', 'mid': 'Mid-month', '': 'On pace'} %}
+<section id="orders" class="panel card">
 {% set mtd = rows and rows[0].mtd %}
+<div class="migbar statsrow"><div class="seg ordtabs">
+  <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
+  <a href="{{ url_for('monthly_page', month=this.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == this }}">This month to date ({{ this.strftime('%b') }})</a>
+</div>
+{% if not building %}<span id="migstats">
+  <span class="stile"><span class="sic n"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/></svg></span><span class="stx"><b>{{ '{:,}'.format(stats.orders) }}</b><small>Orders &middot; {{ '{:,}'.format(stats.lines) }} lines</small></span></span>
+  <a class="stile stlink" data-flag="far" data-tt="Off pace" data-tip="Off pace this month&#10;and off pace overall"><span class="sic far"><svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg></span><span class="stx"><b>{{ stats.far }}</b><small>Off pace</small></span></a>
+  <a class="stile stlink" data-flag="off" data-tt="Off this month" data-tip="Off pace this month&#10;on track overall"><span class="sic off"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="stx"><b>{{ stats.off }}</b><small>Off this month</small></span></a>
+  <a class="stile stlink" data-flag="mid" data-tt="Mid-month" data-tip="Launched or ended mid-month"><span class="sic mid"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="stx"><b>{{ stats.mid }}</b><small>Mid-month</small></span></a>
+  <a class="stile stlink" data-flag="ok" data-tt="On pace"><span class="sic ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="stx"><b>{{ stats.ok }}</b><small>On pace</small></span></a>
+</span>{% endif %}</div>
+
+<form class="migbar fbar2" method="get">
+  <select name="month">
+    <option value="{{ month.strftime('%Y-%m') if month in (last, this) else '' }}">Previous months</option>
+    {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
+  </select>
+  {% if not building %}
+  <select name="buyer">
+    <option value="">All buyers</option>
+    {% for b in buyers %}<option value="{{ b }}" {% if b == buyer %}selected{% endif %}>{{ b }}</option>{% endfor %}
+  </select>
+  <span id="mi-count" class="mi-count">{{ '{:,}'.format(rows|length) }} rows</span>
+  <label class="fsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="mi-q" type="search" placeholder="Search client, partner, buyer" onkeydown="if(event.key==='Enter')event.preventDefault()"></label>
+  <a class="dlbtn" href="{{ url_for('export_monthly_impressions', month=month.strftime('%Y-%m'), buyer=buyer or None) }}"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download .xlsx</a>
+  {% endif %}
+</form>
+
 {% if building %}
 <p>Building {{ month.strftime('%B %Y') }}…</p>
 <meta http-equiv="refresh" content="10">
 {% else %}
-<div class="mi-stats">
-  <div class="mi-stat"><b>{{ '{:,}'.format(stats.orders) }}</b><span>Orders</span></div>
-  <div class="mi-stat"><b>{{ '{:,}'.format(stats.lines) }}</b><span>Lines</span></div>
-  <div class="mi-stat far" data-flag="far"><b>{{ stats.far }}</b><span>Off pace, line off overall</span></div>
-  <div class="mi-stat off" data-flag="off"><b>{{ stats.off }}</b><span>Off pace, line on track overall</span></div>
-  <div class="mi-stat mid" data-flag="mid"><b>{{ stats.mid }}</b><span>Mid-month</span></div>
-  <div class="mi-stat" data-flag="ok"><b>{{ stats.ok }}</b><span>On pace</span></div>
-</div>
-<div class="mi-wrap">
+<div class="miscroll" id="miscroll">
 <table class="mi" id="mi">
   <thead><tr>
-    <th>Partner</th><th>Client</th><th>Products</th><th>Trainer</th><th>Buyer</th>
-    <th>Order ID</th><th>Start</th><th>End</th>
-    <th>Total Goal</th><th>Monthly Goal</th><th class="muted">Prorated Goal</th>{% if mtd %}<th>On Pace</th>{% endif %}<th>Monthly Serve</th><th>Pacing</th><th>Notes</th>
+    <th class="cl">Client</th><th>Products</th><th>Team</th><th>Flight</th>
+    <th class="n">Monthly goal</th><th class="n">{{ 'Served to date' if mtd else 'Served' }}</th><th class="c">Pacing</th><th>Status</th><th>Notes</th>
   </tr></thead>
   <tbody>
   {% for r in rows %}
-    {% set money = r.is_money %}
+    {% set money = r.is_money %}{% set fmt = '${:,.0f}' if money else '{:,.0f}' %}
+    {% set rz = (r.rz_ids or '').split(', ')|select|list %}{% set ad = (r.adtini_ids or '').split(', ')|select|list %}
     <tr class="{{ 'noted' if r.note }}">
-      <td class="wr">{{ r.partner }}</td><td class="wr">{{ r.client }}</td>
-      <td class="pp" data-v="{{ r.products|join(' ') }}">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pchip pill-prod" data-prod="{{ name }}" style="--pc:{{ p.hex }}" title="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" title="{{ name }}">{{ name }}</span>{% endif %} {% endfor %}</td>
-      <td>{{ r.trainer or '' }}</td><td>{{ r.buyer }}</td>
-      <td class="ids">{% for i in (r.rz_ids or '').split(', ') if i %}<span class="oid" data-tip="Reporting Zone">{{ i }}</span>{% endfor %}{% for i in (r.adtini_ids or '').split(', ') if i %}<span class="oid ad" data-tip="adtini">{{ i }}</span>{% endfor %}</td>
-      <td data-v="{{ r.start.isoformat() if r.start else '' }}">{{ r.start.strftime('%-m/%-d/%y') if r.start else '' }}</td>
-      <td data-v="{{ r.end.isoformat() if r.end else '' }}">{{ r.end.strftime('%-m/%-d/%y') if r.end else '' }}</td>
-      {% for v in ((r.total_goal, r.monthly_goal, r.prorated_goal, r.on_pace, r.monthly_serve) if mtd else (r.total_goal, r.monthly_goal, r.prorated_goal, r.monthly_serve)) %}
-      <td class="n" data-v="{{ v }}">{{ ('${:,.2f}' if money else '{:,.0f}').format(v or 0) }}</td>
-      {% endfor %}
+      <td class="cl" data-v="{{ r.client }}"><div class="cn">{{ r.client }}</div><div class="sub">{% set bits = ([r.partner] if r.partner else []) + rz %}{{ bits|join(' · ') }}{% for i in ad %}{% if bits or not loop.first %} &middot; {% endif %}<span class="ad" data-tip="adtini">{{ i }}</span>{% endfor %}</div></td>
+      <td class="pp" data-v="{{ r.products|join(' ') }}"><div class="pills">{% for name in r.products %}{% set p = pill(name) %}{% if p %}<span class="pchip pill-prod" data-prod="{{ name }}" style="--pc:{{ p.hex }}" data-tip="{{ name }}">{{ p.abbreviation }}</span>{% else %}<span class="pill-prod" data-tip="{{ name }}">{{ name }}</span>{% endif %}{% endfor %}</div></td>
+      <td class="team" data-v="{{ r.buyer }}" data-tip="Buyer: {{ r.buyer }}{% if r.trainer %}&#10;Trainer: {{ r.trainer }}{% endif %}">{% if r.buyer %}<span class="ava" data-name="{{ r.buyer }}">{{ initials(r.buyer) }}</span>{% endif %}{% if r.trainer %}<span class="ava" data-name="{{ r.trainer }}">{{ initials(r.trainer) }}</span>{% endif %}</td>
+      <td data-v="{{ r.start.isoformat() if r.start else '' }}"><span class="flt">{{ r.start.strftime('%-m/%-d/%y') if r.start else '—' }} - {{ r.end.strftime('%-m/%-d/%y') if r.end else '—' }}</span></td>
+      <td class="n" data-v="{{ r.monthly_goal }}" data-tt="Goals" data-tip="Total {{ fmt.format(r.total_goal or 0) }}&#10;Monthly {{ fmt.format(r.monthly_goal or 0) }}&#10;Prorated {{ fmt.format(r.prorated_goal or 0) }}{% if mtd %}&#10;On pace to date {{ fmt.format(r.on_pace or 0) }}{% endif %}">{% if money %}<span class="mtag">$</span>{% endif %}<span class="big">{{ fmt.format(r.monthly_goal or 0) }}</span></td>
+      <td class="n" data-v="{{ r.monthly_serve }}">{{ fmt.format(r.monthly_serve or 0) }}</td>
       {% set p = r.pacing %}
-      <td class="n p {{ r.flag }}" data-flag="{{ r.flag or 'ok' }}" data-v="{{ p if p is not none else '' }}">{{ '{:.2%}'.format(p) if p is not none else '' }}</td>
+      <td class="c p" data-flag="{{ r.flag or 'ok' }}" data-v="{{ p if p is not none else '' }}">{% if p is not none %}<span class="pct {{ r.flag }}">{{ '{:.2%}'.format(p) }}</span>{% else %}—{% endif %}</td>
+      <td data-v="{{ r.flag or 'z' }}"><span class="stw {{ r.flag }}"><i></i>{{ WORD[r.flag or ''] }}</span></td>
       {% set k = row_key(r) %}
-      <td class="nt"><div class="nr"><span class="nb">{% if r.note %}<span class="auto">{{ r.note }}</span>{% endif %}<span class="txt">{{ notes.get(k, '') }}</span></span><button type="button" class="more" aria-label="Show full note">more</button><button type="button" class="pen" aria-label="Edit note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div><textarea rows="1" data-k="{{ k }}">{{ notes.get(k, '') }}</textarea></td>
+      <td class="nt"><div class="nr"><span class="nb"{% if r.note or notes.get(k) %} data-tip="{{ r.note or '' }}{% if r.note and notes.get(k) %}; {% endif %}{{ notes.get(k, '') }}"{% endif %}>{% if r.note %}<span class="auto">{{ r.note }}</span>{% endif %}<span class="txt">{{ notes.get(k, '') }}</span></span><button type="button" class="pen" aria-label="Edit note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div><textarea rows="1" data-k="{{ k }}">{{ notes.get(k, '') }}</textarea></td>
     </tr>
   {% endfor %}
   </tbody>
@@ -133,12 +121,10 @@ table.mi td.wr{white-space:normal;width:auto;min-width:170px}
 (function(){
   var t=document.getElementById('mi'), q=document.getElementById('mi-q'), c=document.getElementById('mi-count');
   var body=t.tBodies[0];
-  function longs(){document.querySelectorAll('#mi td.nt').forEach(function(td){
-    var nb=td.querySelector('.nb'); td.classList.toggle('long',td.classList.contains('open')||nb.scrollWidth>nb.clientWidth+1);});}
-  longs();
+  function longs(){}
+  var sc=document.getElementById('miscroll');
+  sc.addEventListener('scroll',function(){sc.classList.toggle('sideways',sc.scrollLeft>0)},{passive:true});
   body.addEventListener('click',function(e){
-    var m=e.target.closest('.more');
-    if(m){var t=m.closest('td');t.classList.toggle('open');m.textContent=t.classList.contains('open')?'less':'more';return;}
     var b=e.target.closest('.pen'); if(!b)return;
     var td=b.closest('td'); td.classList.add('edit');
     var a=td.querySelector('textarea'); a.focus(); a.setSelectionRange(a.value.length,a.value.length);
@@ -153,7 +139,7 @@ table.mi td.wr{white-space:normal;width:auto;min-width:170px}
     var td=a.closest('td'), txt=td.querySelector('.txt');
     td.classList.remove('edit');
     if(a.value===txt.textContent)return;
-    txt.textContent=a.value; longs();
+    txt.textContent=a.value; var nb=td.querySelector('.nb'); nb.dataset.tip=nb.textContent;
     fetch('{{ url_for('monthly_note') }}',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({month:'{{ month.strftime('%Y-%m') }}',key:a.dataset.k,body:a.value})})
       .then(function(r){if(r.ok){txt.classList.add('saved');setTimeout(function(){txt.classList.remove('saved')},1500);}else{txt.style.color='#b42318';}});
@@ -167,10 +153,10 @@ table.mi td.wr{white-space:normal;width:auto;min-width:170px}
     c.textContent=n.toLocaleString()+' rows';
   }
   q.addEventListener('input',apply);
-  document.querySelectorAll('.mi-stat[data-flag]').forEach(function(b){
+  document.querySelectorAll('.stile[data-flag]').forEach(function(b){
     b.addEventListener('click',function(){
       flag=flag===b.dataset.flag?'':b.dataset.flag;
-      document.querySelectorAll('.mi-stat').forEach(function(x){x.classList.toggle('on',x===b&&!!flag);});
+      document.querySelectorAll('.stile[data-flag]').forEach(function(x){x.classList.toggle('on',x===b&&!!flag);});
       apply();
     });
   });
