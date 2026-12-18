@@ -90,14 +90,14 @@ def _rows(body):
 
 
 def test_the_default_page_is_fifty_rows(site):
-    body = site.app.test_client().get("/").get_data(as_text=True)
+    body = site.app.test_client().get("/?show=all").get_data(as_text=True)
     assert _window(body) == (1, 50, 120)
 
 
 def test_the_page_size_can_be_changed(site):
     client = site.app.test_client()
     for size, expected in ((25, (1, 25, 120)), (100, (1, 100, 120))):
-        body = client.get(f"/?rows={size}").get_data(as_text=True)
+        body = client.get(f"/?show=all&rows={size}").get_data(as_text=True)
         assert _window(body) == expected
 
 
@@ -106,17 +106,17 @@ def test_the_window_matches_the_page_size(site):
     rows the page was not showing."""
     client = site.app.test_client()
 
-    body = client.get("/?rows=25&page=3").get_data(as_text=True)
+    body = client.get("/?show=all&rows=25&page=3").get_data(as_text=True)
     assert _window(body) == (51, 75, 120)
 
-    body = client.get("/?rows=100&page=2").get_data(as_text=True)
+    body = client.get("/?show=all&rows=100&page=2").get_data(as_text=True)
     assert _window(body) == (101, 120, 120)
 
 
 def test_an_unknown_page_size_falls_back(site):
     client = site.app.test_client()
     for bad in ("999", "0", "-5", "lots"):
-        assert _window(client.get(f"/?rows={bad}").get_data(as_text=True)) == (
+        assert _window(client.get(f"/?show=all&rows={bad}").get_data(as_text=True)) == (
             1, 50, 120
         )
 
@@ -124,8 +124,8 @@ def test_an_unknown_page_size_falls_back(site):
 def test_a_smaller_page_sends_less_to_the_browser(site):
     """Which is what capping the rows actually buys."""
     client = site.app.test_client()
-    small = len(client.get("/?rows=25").get_data())
-    large = len(client.get("/?rows=100").get_data())
+    small = len(client.get("/?show=all&rows=25").get_data())
+    large = len(client.get("/?show=all&rows=100").get_data())
     assert small < large / 2
 
 
@@ -137,4 +137,18 @@ def test_every_live_order_is_still_counted(site):
     """
     client = site.app.test_client()
     for size in (25, 50, 100, 250):
-        assert _window(client.get(f"/?rows={size}").get_data(as_text=True))[2] == 120
+        assert _window(client.get(f"/?show=all&rows={size}").get_data(as_text=True))[2] == 120
+
+
+def test_the_list_opens_on_orders_that_need_action(site):
+    """Behind or ahead goes first; on pace waits under All."""
+    client = site.app.test_client()
+    body = client.get("/").get_data(as_text=True)
+    assert "Needs action (" in body and "All (120)" in body
+    assert _window(client.get("/?show=all").get_data(as_text=True))[2] == 120
+
+
+def test_a_search_looks_at_every_order(site):
+    client = site.app.test_client()
+    body = client.get("/?q=Acme").get_data(as_text=True)
+    assert 'class="on">All (' in body

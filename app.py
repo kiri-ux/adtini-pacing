@@ -644,6 +644,16 @@ def overview():
             per_page = PAGE_SIZE
         if per_page not in PAGE_SIZES:
             per_page = PAGE_SIZE
+        # kiri 12/18: lines that need action come first. The tiles count
+        # everything; the tab or tile picks which rows show.
+        health_counts = collections.Counter(r.health for r in rows)
+        all_total = len(rows)
+        # A search finds the order wherever it stands.
+        show = request.args.get("show") or ("all" if request.args.get("q") else "action")
+        rows_all = rows
+        keep = {"action": ("under", "over"), "behind": ("under",), "ahead": ("over",)}.get(show)
+        if keep:
+            rows = [r for r in rows if r.health in keep]
         total_rows = len(rows)
         pages = max(1, -(-total_rows // per_page))
         page = min(page, pages)
@@ -655,7 +665,7 @@ def overview():
         hidden = views.hidden_matches(
             db,
             request.args.get("q") or "",
-            shown={r.order.id for r in rows},
+            shown={r.order.id for r in rows_all},
             as_of=as_of,
             include_ended=request.args.get("ended") == "1",
             include_non_io=request.args.get("allorders") == "1",
@@ -667,7 +677,9 @@ def overview():
             hidden=hidden,
             page_total=views.page_total(window),
             total_rows=total_rows,
-            health_counts=collections.Counter(r.health for r in rows),
+            health_counts=health_counts,
+            all_total=all_total,
+            show=show,
             page=page,
             pages=pages,
             per_page=per_page,
