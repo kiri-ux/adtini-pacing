@@ -161,34 +161,71 @@ def _first_name(name: str | None) -> str:
     return (name or "").split(" ")[0] if name else ""
 
 
+def is_report_order(order) -> bool:
+    """Insertion Orders, plus orders RZ still types "Request for Proposal"
+    after they went live (status IO ...). Laura's file has those: Redding Kia
+    55012, Park at Sorrento 56343, Novel Dental 54141 (kiri 12/21)."""
+    from orderbook import PACEABLE_ORDER_TYPE
+
+    kind = (order.order_type or "").strip().lower()
+    if kind == PACEABLE_ORDER_TYPE:
+        return True
+    status = (order.status or "").strip().lower()
+    return (kind.startswith("request for proposal") or kind == "rfp") and status.startswith("io ")
+
+
+def _overlaps(start, end, first: dt.date, last: dt.date) -> bool:
+    return not (end and end < first) and not (start and start > last)
+
+
+def _order_in_month(order, first: dt.date, last: dt.date) -> bool:
+    """The order's dates or any line's touch the month. A renewal can move the
+    order's dates past a line that ran this month (Monday Motorbikes 57224:
+    order now 12/14, line 140071 ran 11/10 on, 185,672 in Nov)."""
+    if _overlaps(order.start_date, order.end_date, first, last):
+        return True
+    return any(_overlaps(li.start_date or order.start_date, li.end_date or order.end_date,
+                         first, last) for li in order.line_items)
+
+
+def report_orders(session, first: dt.date, last: dt.date) -> list:
+    """Active report orders whose dates, or any line's, touch the month."""
+    from sqlalchemy import exists, or_, select
+    from sqlalchemy.orm import selectinload
+
+    from models import Client, LineItem, Order
+
+    line_in_month = exists().where(
+        LineItem.order_id == Order.id,
+        (LineItem.end_date.is_(None)) | (LineItem.end_date >= first),
+        (LineItem.start_date.is_(None)) | (LineItem.start_date <= last),
+    )
+    order_in_month = (((Order.end_date.is_(None)) | (Order.end_date >= first))
+                      & ((Order.start_date.is_(None)) | (Order.start_date <= last)))
+    orders = session.execute(
+        select(Order).join(Client, Client.id == Order.client_id)
+        .where(Order.active.is_(True))
+        .where(or_(order_in_month, line_in_month))
+        .options(selectinload(Order.line_items), selectinload(Order.client))
+    ).scalars()
+    return [o for o in orders if is_report_order(o) and _order_in_month(o, first, last)]
+
+
 def report(session, month: dt.date) -> list[ReportRow]:
     """The month's rows, worked out line by line as of the month's last day
     (or the latest served day, mid-month). Line by line, not from the
     overview's order totals, because an order with impression and spend
     lines totals only one kind and the report needs both."""
-    from sqlalchemy import select
-    from sqlalchemy.orm import selectinload
-
     import products
     import team as team_sheet
     import views
-    from models import Client, Order
-    from orderbook import PACEABLE_ORDER_TYPE
     from pacing.engine import compute_row
 
     first, last = month_bounds(month)
     latest = views.latest_delivery_date(session)
     as_of = min(last, latest) if latest else last
 
-    orders = list(session.execute(
-        select(Order).join(Client, Client.id == Order.client_id)
-        .where(Order.active.is_(True))
-        .where((Order.end_date.is_(None)) | (Order.end_date >= first))
-        .where((Order.start_date.is_(None)) | (Order.start_date <= last))
-        .options(selectinload(Order.line_items), selectinload(Order.client))
-    ).scalars())
-    orders = [o for o in orders
-              if (o.order_type or "").strip().lower() == PACEABLE_ORDER_TYPE]
+    orders = report_orders(session, first, last)
     items = [li for o in orders for li in o.line_items if products.is_paced(li.product)]
     totals, spilled = views._totals_by_line_item(session, items, as_of)
     daily = views._daily_by_line_item(session, spilled) if spilled else {}
@@ -532,7 +569,6 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
     import products
     import views
     from models import Client, Order
-    from orderbook import PACEABLE_ORDER_TYPE
     from pacing.engine import compute_row
 
     first, last = month_bounds(month)
@@ -549,10 +585,10 @@ def why_missing(session, month: dt.date, q: str, limit: int = 40) -> list[dict]:
             why = path = None
             if not o.active:
                 why = "order not active"
-            elif (o.order_type or "").strip().lower() != PACEABLE_ORDER_TYPE:
-                why = f"order type {o.order_type!r}"
-            elif o.end_date and o.end_date < first or o.start_date and o.start_date > last:
-                why = "order dates outside month"
+            elif not is_report_order(o):
+                why = f"order type {o.order_type!r}, status {o.status!r}"
+            elif not _order_in_month(o, first, last):
+                why = "order and line dates outside month"
             elif is_test_client(o.client.name, o.client.market):
                 why = "test client"
             elif not products.is_paced(li.product):
@@ -607,27 +643,14 @@ def why_batch(session, month: dt.date, q: str) -> list[dict]:
     """Like why_missing, but each line's delivery is worked out in the same
     batch as the whole report (every paced line on every report order), since
     the join matches campaigns differently with more lines in view."""
-    from sqlalchemy import select
-    from sqlalchemy.orm import selectinload
-
     import products
     import views
-    from models import Client, Order
-    from orderbook import PACEABLE_ORDER_TYPE
     from pacing.engine import compute_row
 
     first, last = month_bounds(month)
     latest = views.latest_delivery_date(session)
     as_of = min(last, latest) if latest else last
-    orders = list(session.execute(
-        select(Order).join(Client, Client.id == Order.client_id)
-        .where(Order.active.is_(True))
-        .where((Order.end_date.is_(None)) | (Order.end_date >= first))
-        .where((Order.start_date.is_(None)) | (Order.start_date <= last))
-        .options(selectinload(Order.line_items), selectinload(Order.client))
-    ).scalars())
-    orders = [o for o in orders
-              if (o.order_type or "").strip().lower() == PACEABLE_ORDER_TYPE]
+    orders = report_orders(session, first, last)
     items = [li for o in orders for li in o.line_items if products.is_paced(li.product)]
     totals, spilled = views._totals_by_line_item(session, items, as_of)
     spilled_ids = {li.id for li in spilled}
