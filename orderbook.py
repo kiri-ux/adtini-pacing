@@ -231,6 +231,9 @@ class ImportResult:
     line_items_updated: int = 0
     locked_skipped: int = 0
     split_rates_reset: int = 0
+    # RZ moved an order to another client, or a line to another order.
+    orders_moved: int = 0
+    line_items_moved: int = 0
 
     def summary(self) -> str:
         parts = [
@@ -239,6 +242,8 @@ class ImportResult:
             f"{self.line_items_added} line items added",
             f"{self.line_items_updated} updated",
         ]
+        if self.orders_moved or self.line_items_moved:
+            parts.append(f"{self.orders_moved} orders and {self.line_items_moved} lines moved")
         if self.split_rates_reset:
             parts.append(f"{self.split_rates_reset} split row CPMs reset")
         if self.locked_skipped:
@@ -440,6 +445,19 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
         }
     clients = cache["clients"]
     orders = cache["orders"]
+    if "lines" not in cache:
+        # RZ line ids are global, so a numeric one found under another
+        # order is the same line, moved.
+        found: dict[str, list[LineItem]] = {}
+        for li in session.execute(
+            select(LineItem).join(Order).where(
+                LineItem.external_id.isnot(None), Order.external_order_id.isnot(None)
+            )
+        ).scalars():
+            if li.external_id.isdigit():
+                found.setdefault(li.external_id, []).append(li)
+        cache["lines"] = found
+    lines = cache["lines"]
 
     for row in frame.rows.to_dict("records"):
         client_name = row.get("client_name")
@@ -483,6 +501,13 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
             result.orders_added += 1
         else:
             result.orders_updated += 1
+            # The order sits under whichever client RZ has it on now. It
+            # kept the first client it was seen with, so an order RZ moved
+            # (137621: San Bernardino Teachers -> ShowREADY.) showed the old
+            # client, its partner and that partner's buyer (kiri 12/21).
+            if order.client_id != client.id:
+                order.client = client
+                result.orders_moved += 1
 
         # Status and type come from the file, but only where the file says
         # something. There is more than one orders export and they do not
@@ -539,6 +564,13 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
             ),
             None,
         )
+        if item is None and external_line_item_id and str(external_line_item_id).isdigit():
+            elsewhere = [li for li in lines.get(str(external_line_item_id), []) if li.order_id != order.id]
+            if len(elsewhere) == 1:
+                item = elsewhere[0]
+                # back_populates takes it off the old order's list too.
+                item.order = order
+                result.line_items_moved += 1
         if item is None:
             taken = {li.name for li in order.line_items}
             item = LineItem(
@@ -552,6 +584,8 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
             )
             session.add(item)
             order.line_items.append(item)
+            if external_line_item_id and str(external_line_item_id).isdigit():
+                lines.setdefault(str(external_line_item_id), []).append(item)
             result.line_items_added += 1
         else:
             result.line_items_updated += 1
