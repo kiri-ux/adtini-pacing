@@ -116,6 +116,8 @@ class _Join:
     # (data source, campaign, line item) a buyer unticked: matched on its id
     # but not what that line item bought.
     excluded: set[tuple[str, str, int]] = field(default_factory=set)
+    # Lines on orders the app adopted from delivery (status "Unmatched").
+    adopted: set[int] = field(default_factory=set)
     # Line item id alone, for delivery that arrives with no order id. rZ
     # reads the order id off "#NNNNN" in the DSP campaign name, so a campaign
     # named "Client - Product - line item ID" carries the line item only.
@@ -166,13 +168,8 @@ class _Join:
             return None
         return target
 
-    def _clipped(self, order_id, line_item_id):
-        """The line in view whose order id is this one plus a digit.
-
-        rZ reads the order id off "#NNNNN" in the campaign name and can lose
-        its last digit ("Wildwood # 55211 - 133912" came in as 5521), so the
-        delivery joined a stray copy of the line on an "order 5521" and the
-        real line read 0 (Nov, 39,769 short of Laura)."""
+    def _line_index(self) -> dict[str, list]:
+        """Line id -> [(order id, line in view)], built once."""
         index = self.__dict__.get("_by_line_orders")
         if index is None:
             index = {}
@@ -180,9 +177,33 @@ class _Join:
                 if oid and lid:
                     index.setdefault(lid, []).append((oid, li))
             self.__dict__["_by_line_orders"] = index
-        hits = [li for oid, li in index.get(line_item_id, ())
+        return index
+
+    def _clipped(self, order_id, line_item_id):
+        """The line in view whose order id is this one plus a digit.
+
+        rZ reads the order id off "#NNNNN" in the campaign name and can lose
+        its last digit ("Wildwood # 55211 - 133912" came in as 5521), so the
+        delivery joined a stray copy of the line on an "order 5521" and the
+        real line read 0 (Nov, 39,769 short of Laura)."""
+        hits = [li for oid, li in self._line_index().get(line_item_id, ())
                 if len(oid) == len(order_id) + 1 and oid.startswith(order_id)]
         return hits[0] if len(hits) == 1 else None
+
+    def _real_copy(self, line_item_id):
+        """The one line in view with this line id on a real (not adopted)
+        order.
+
+        rZ line ids are unique, but a campaign named with another order's id
+        ("#57076") made an adopted copy of the line on that order, and the
+        delivery joined the copy: NRF's LinkedIn line 139356 sits on 57067,
+        so its 108,586 impressions went to the impression row and its $3,352
+        to no row (Nov, vs Laura)."""
+        if not line_item_id or not line_item_id.isdigit():
+            return None
+        hits = {li for _, li in self._line_index().get(line_item_id, ())
+                if li not in self.adopted}
+        return next(iter(hits)) if len(hits) == 1 else None
 
     def _resolve(self, order_id, line_item_id, data_source, campaign_id, date):
         target = None
@@ -193,6 +214,8 @@ class _Join:
         if target is None and order_id not in self.order_ids:
             # Adopted delivery, keyed on its line item id alone.
             target = self.by_id.get((None, line_item_id))
+        if target is None and order_id or target in self.adopted:
+            target = self._real_copy(line_item_id) or target
         if target is None and not order_id and line_item_id:
             target = self.by_line.get(line_item_id)
         if target is None and line_item_id:
@@ -302,6 +325,7 @@ def _delivery_join(session, line_items: list[LineItem]) -> _Join:
         shared=shared,
         in_view=set(ids),
         excluded=excluded,
+        adopted={li.id for li in line_items if li.order.status == "Unmatched"},
     )
 
 
