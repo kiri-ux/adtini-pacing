@@ -55,6 +55,7 @@ from ingest import loader
 from models import (
     AdtiniOrder,
     LauncherActivity,
+    LauncherLineEdits,
     PACING_TYPES,
     Base,
     CampaignLink,
@@ -2649,6 +2650,40 @@ def launcher_activity():
         out = [{"at": r.at.isoformat() + "Z", "user": r.user, "action": r.action, "lines": r.lines,
                 "status": r.status, "detail": r.detail} for r in rows]
     return {"count": len(out), "events": out}
+
+
+@app.route("/api/launcher/edits", methods=["GET", "POST", "DELETE"])
+def launcher_edits():
+    """kiri 12/21 autosave: the launcher's review edits per line. GET ?lines=1,2 -> {line: {data, at, by}};
+    POST {line, data, user}; DELETE ?line=1 (Reset to order). Token auth like /api/lines."""
+    if not _adtini_token_ok():
+        abort(403)
+    if request.method == "POST":
+        b = request.get_json(silent=True) or {}
+        lid = str(b.get("line") or "").strip()[:40]
+        if not lid or not isinstance(b.get("data"), dict):
+            return {"error": "line and data needed"}, 400
+        with session_scope() as db:
+            row = db.get(LauncherLineEdits, lid) or LauncherLineEdits(line_item_id=lid)
+            row.data = json.dumps(b["data"])
+            row.updated_at = dt.datetime.utcnow()
+            row.updated_by = (b.get("user") or "")[:120] or None
+            db.merge(row)
+        return {"ok": True}
+    if request.method == "DELETE":
+        lid = str(request.args.get("line") or "").strip()
+        with session_scope() as db:
+            row = db.get(LauncherLineEdits, lid)
+            if row:
+                db.delete(row)
+        return {"ok": True}
+    ids = [x.strip() for x in (request.args.get("lines") or "").split(",") if x.strip()][:200]
+    out = {}
+    with session_scope() as db:
+        for r in db.query(LauncherLineEdits).filter(LauncherLineEdits.line_item_id.in_(ids)).all():
+            out[r.line_item_id] = {"data": json.loads(r.data), "at": r.updated_at.isoformat() + "Z" if r.updated_at else None,
+                                   "by": r.updated_by}
+    return out
 
 
 @app.route("/healthz")

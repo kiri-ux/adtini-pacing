@@ -47,6 +47,20 @@ def test_launcher_activity(site, monkeypatch):  # noqa: F811
     assert d["count"] == 1 and d["events"][0]["user"] == "Laura" and d["events"][0]["lines"] == "141098"
 
 
+def test_launcher_edits(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    h = {"X-Export-Token": "t"}
+    assert c.get("/api/launcher/edits?lines=1").status_code == 403
+    c.post("/api/launcher/edits", json={"line": "141608", "data": {"geo": ["x"]}, "user": "Kiri"}, headers=h)
+    c.post("/api/launcher/edits", json={"line": "141608", "data": {"geo": ["y"]}, "user": "Laura"}, headers=h)
+    d = c.get("/api/launcher/edits?lines=141608,9", headers=h).get_json()
+    assert d["141608"]["data"] == {"geo": ["y"]} and d["141608"]["by"] == "Laura" and "9" not in d
+    c.delete("/api/launcher/edits?line=141608", headers=h)
+    assert c.get("/api/launcher/edits?lines=141608", headers=h).get_json() == {}
+
+
 def test_slim(site, monkeypatch):  # noqa: F811
     app_module, _ = site
     c = app_module.app.test_client()

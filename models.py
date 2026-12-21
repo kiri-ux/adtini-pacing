@@ -609,6 +609,17 @@ class AdtiniOrder(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow, index=True)
 
 
+class LauncherLineEdits(Base):
+    """kiri 12/21: the launcher's review edits for one line (JSON), so every buyer sees the same edits."""
+
+    __tablename__ = "launcher_line_edits"
+
+    line_item_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    data: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[dt.datetime | None] = mapped_column(DateTime, default=dt.datetime.utcnow)
+    updated_by: Mapped[str | None] = mapped_column(String(120))
+
+
 class LauncherActivity(Base):
     """One thing someone did in the StackAdapt launcher (opened it, pushed drafts, ran a check...).
 
