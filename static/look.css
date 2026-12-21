@@ -102,7 +102,8 @@ html.dark details.subdrawer > summary{color:var(--text)}
 #ordtable td.lnk{white-space:normal!important;min-width:120px!important;max-width:190px!important}
 #ordtable td.rowacts,#ordtable th.rowacts{width:28px;padding-left:8px}
 #ordtable td.rowacts svg{width:16px;height:16px;color:var(--blue)}
-#ordtable td.team .ava+.ava{margin-left:6px}
+#ordtable td.team .ava{margin-right:-4px}
+#ordtable td.team .ava+.ava{margin-left:0}
 #ordtable{min-width:0!important;width:100%}
 #ordtable th.meterhead{min-width:0!important}
 #ordtable .meter{min-width:0;gap:7px}
@@ -237,3 +238,8 @@ body.dark #ordtable tbody tr.hov td.clientcell{background:#2B3850}
 #ordtable.ordertable td.pillcell .pills{gap:4px;justify-content:flex-start}
 #ordtable.ordertable td,#ordtable.ordertable th{padding-left:9px;padding-right:9px}
 #ordtable.ordertable td.clientcell{max-width:none!important;width:auto!important}
+/* kiri 12/21 "too much white space": client stops taking all the slack, the rest spreads across columns */
+#ordtable.ordertable th:not(.clienth){width:auto!important}
+#ordtable.ordertable th.clienth{width:24%!important}
+#ordtable.ordertable td.clientcell{max-width:340px!important}
+#ordtable.ordertable th.trendhead,#ordtable.ordertable th.grp,#ordtable.ordertable th.dayslefth{width:1%!important}
