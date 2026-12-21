@@ -163,6 +163,10 @@ class _Join:
         date: dt.date | None = None,
     ) -> int | None:
         target = self._resolve(order_id, line_item_id, data_source, campaign_id, date)
+        # Last: a hand link or campaign window wins over a bare line id match
+        # (Affiliated Insurance's Meta lost 35,117 when the line id went first).
+        if (target is None and order_id) or target in self.adopted:
+            target = self._real_copy(line_item_id) or target
         if target is not None and data_source is not None and \
                 (data_source, campaign_id, target) in self.excluded:
             return None
@@ -214,8 +218,6 @@ class _Join:
         if target is None and order_id not in self.order_ids:
             # Adopted delivery, keyed on its line item id alone.
             target = self.by_id.get((None, line_item_id))
-        if target is None and order_id or target in self.adopted:
-            target = self._real_copy(line_item_id) or target
         if target is None and not order_id and line_item_id:
             target = self.by_line.get(line_item_id)
         if target is None and line_item_id:
