@@ -298,3 +298,12 @@ setTimeout(() => document.body.classList.add("norowanim"), 6000);
   if (!sc || !document.getElementById("ordtable")) return;
   sc.addEventListener("scroll", () => sc.classList.toggle("sideways", sc.scrollLeft > 0), { passive: true });
 })();
+
+/* Ctrl K / Cmd K focuses the header search, like the launcher */
+(function () {
+  var inp = document.getElementById('gsearchin'); if (!inp) return;
+  try { var q = new URLSearchParams(location.search).get('q'); if (q && location.pathname === '/') inp.value = q; } catch (e) {}
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); inp.focus(); inp.select(); }
+  });
+})();
