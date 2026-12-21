@@ -607,3 +607,38 @@ def test_pending_cancellation_is_still_live():
     assert monthly.counts_for_month("IO Live: Pending Cancellation")
     assert not monthly.is_cancelled("IO Live: Pending Cancellation")
     assert monthly.is_cancelled("Cancelled") and not monthly.counts_for_month("Cancelled")
+
+
+def test_a_live_order_rz_still_types_rfp_counts(session):
+    # Redding Kia 55012: typed Request for Proposal in RZ but IO Live and serving (kiri 12/21)
+    client = Client(name="Redding Kia", market="Results Media Solutions Redding")
+    session.add(client)
+    session.flush()
+    order = _order(session, client, "55012", start=dt.date(2026, 8, 14), end=dt.date(2027, 9, 30),
+                   monthly_impr=150_000, total_impr=1_800_000, served_per_day=5_000,
+                   days=nov_days())
+    order.order_type = "Request for Proposal"
+    rfp = Client(name="Never Sold", market="Results Media Solutions Redding")
+    session.add(rfp)
+    session.flush()
+    pitch = _order(session, rfp, "55013", start=dt.date(2026, 11, 1), end=dt.date(2026, 11, 30),
+                   monthly_impr=50_000, total_impr=50_000, served_per_day=0, days=[])
+    pitch.order_type, pitch.status = "Request for Proposal", "RFP Pending"
+    session.flush()
+    rows = monthly.report(session, NOV)
+    assert [r.client for r in rows] == ["Redding Kia"]
+    assert rows[0].monthly_serve == pytest.approx(150_000)
+
+
+def test_a_line_that_ran_counts_after_a_renewal_moves_the_order_dates(session):
+    # Monday Motorbikes 57224: order now dated 12/14, line 140071 ran from 11/10
+    client = Client(name="Monday Motorbikes", market="BlueC")
+    session.add(client)
+    session.flush()
+    order = _order(session, client, "57224", start=dt.date(2026, 11, 10), end=dt.date(2027, 1, 10),
+                   monthly_impr=400_000, total_impr=1_200_000, served_per_day=9_000,
+                   days=nov_days(10, 30))
+    order.start_date, order.end_date = dt.date(2026, 12, 14), dt.date(2026, 12, 20)
+    session.flush()
+    rows = monthly.report(session, NOV)
+    assert len(rows) == 1 and rows[0].monthly_serve == pytest.approx(9_000 * 21)
