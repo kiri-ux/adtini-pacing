@@ -642,3 +642,52 @@ def test_a_line_that_ran_counts_after_a_renewal_moves_the_order_dates(session):
     session.flush()
     rows = monthly.report(session, NOV)
     assert len(rows) == 1 and rows[0].monthly_serve == pytest.approx(9_000 * 21)
+
+
+def test_delivery_filed_under_another_order_id_joins_its_line(session):
+    """NRF: LinkedIn line 139356 is on order 57067 but its campaign is named
+    "#57076", so the delivery missed the line (impressions went to the
+    impression row, spend to no row)."""
+    client = Client(name="NRF", market="David James Group")
+    session.add(client)
+    session.flush()
+    order = _order(session, client, "57067", start=NOV, end=dt.date(2026, 11, 30),
+                   monthly_impr=1000, total_impr=1000, served_per_day=0.0, days=[])
+    order.line_items[0].external_id = "139356"
+    stub_client = Client(name="NRF LinkedIn", market="David James Group")
+    session.add(stub_client)
+    session.flush()
+    stub = Order(client_id=stub_client.id, external_order_id="57076", name="NRF # 57076",
+                 order_type="Insertion Order", status="Unmatched")
+    session.add(stub)
+    session.flush()
+    session.add(LineItem(order_id=stub.id, external_id="139356", name="LinkedIn", product="LinkedIn"))
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="57076", line_id="139356", client="NRF", imps=40.0)
+    session.flush()
+    lines = {x["order"]: x["report_serve"] for x in monthly.why_batch(session, NOV, "NRF")}
+    assert lines["57067"] == 400
+
+
+def test_serve_under_an_adopted_client_name_goes_to_the_orders_client(session):
+    """Save More: ended line 135965 served 24,814 in Nov filed under the
+    adopted client "LMSD - Save More San Diego", which has no row."""
+    client = Client(name="Local Media San Diego", market="Local Media San Diego")
+    session.add(client)
+    session.flush()
+    order = _order(session, client, "55948", start=dt.date(2026, 10, 1), end=dt.date(2026, 11, 30),
+                   monthly_impr=1000, total_impr=2000, served_per_day=0.0, days=[])
+    session.add(LineItem(order_id=order.id, external_id="135965", name="Old", product="Display Ads",
+                         monthly_impressions=1000, total_impressions=1000,
+                         start_date=dt.date(2026, 9, 2), end_date=dt.date(2026, 10, 2)))
+    adopted = Client(name="LMSD - Save More San Diego", market="Local Media San Diego")
+    session.add(adopted)
+    session.flush()
+    session.add(Order(client_id=adopted.id, external_order_id="55948", name="LMSD - Save More",
+                      order_type="Insertion Order", status="Unmatched"))
+    for day in nov_days(1, 10):
+        _stray(session, day, order_id="55948", line_id="135965",
+               client="LMSD - Save More San Diego", imps=20.0, source="Adlib Database")
+    session.flush()
+    rows = {r.client: r.monthly_serve for r in monthly.report(session, NOV)}
+    assert rows["Local Media San Diego"] == 200

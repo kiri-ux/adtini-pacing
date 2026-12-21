@@ -287,7 +287,9 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         return
     shown = shown or {}
     join = views._delivery_join(session, items)
-    by_order = {o.external_order_id: o for o in orders if o.external_order_id}
+    # A real order beats an adopted copy that shares its id.
+    by_order = {o.external_order_id: o for o in sorted(orders, key=lambda o: o.status != "Unmatched")
+                if o.external_order_id}
     by_name = {_key(o.client.name): o for o in orders}
     names = sorted({o.client.name for o in orders if o.client.name})
     through = month_through(as_of)
@@ -377,10 +379,13 @@ def add_unmatched_serve(session, rows, orders, items, first: dt.date, as_of: dt.
         if test or (src.startswith("google ads") and not youtube):
             continue
         # The client's own name first: one RZ order can carry two clients.
-        order = named or by_order.get(order_id)
-        if order is None:
-            continue
-        add((_key(order.client.market or ""), _key(order.client.name), youtube), float(imps))
+        # A name with no row this month (an adopted copy, "LMSD - Save More
+        # San Diego") falls back to the order's client: 24,814 in Nov on
+        # Save More's ended line 135965 went to no row (12/21).
+        keys = [(_key(o.client.market or ""), _key(o.client.name), youtube)
+                for o in (named, by_order.get(order_id)) if o is not None]
+        if keys:
+            add(next((k for k in keys if k in best), keys[0]), float(imps))
     for key, cost in ppc_extra.items():
         row = ppc_rows.get(key)
         if row is not None:
