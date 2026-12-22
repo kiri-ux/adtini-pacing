@@ -2597,8 +2597,13 @@ def adtini_orders_get():
     if not _adtini_token_ok():
         abort(403)
     slim = request.args.get("slim") == "1"
+    one = (request.args.get("order") or "").strip()
     with session_scope() as db:
-        rows = db.query(AdtiniOrder).order_by(AdtiniOrder.updated_at.desc()).all()
+        # 12/22 the poller now keeps adtini's page JSON (~0.5 MB an order): the launcher reads one order at a time
+        q = db.query(AdtiniOrder)
+        if one:
+            q = q.filter(AdtiniOrder.adtini_order == one)
+        rows = q.order_by(AdtiniOrder.updated_at.desc()).all()
         out = []
         for row in rows:
             rec = json.loads(row.payload or "{}")
