@@ -268,3 +268,11 @@ table.detailgrid thead tr.addhead th,table.detailgrid thead tr.addhead th.pin,ta
 /* kiri 12/22: High CTR +$ tag sits inside the CPM box (left side), so the column stays aligned */
 table.detailgrid td:has(> .hctag){position:relative}
 table.detailgrid td > .hctag{position:absolute;right:2px;top:calc(50% - 21px);margin:0;padding:0 5px;font-size:9px;line-height:13px;z-index:2;box-shadow:0 0 0 2px var(--card)}
+/* kiri 12/22 "condense widths": tighter budgeting grid */
+table.daily.pinned.detailgrid th.pin{min-width:var(--pinw,300px);max-width:var(--pinw,300px);width:var(--pinw,300px)}
+table.detailgrid thead tr:not(.addhead) th.num,table.detailgrid tbody td.num{padding-left:6px!important;padding-right:6px!important}
+table.detailgrid td input{width:64px!important}
+table.detailgrid td input.pctin{width:46px!important}
+table.detailgrid td input[name$="-total"]{width:84px!important}
+table.detailgrid thead tr:not(.addhead) th{letter-spacing:.02em}
+table.detailgrid td.num,table.detailgrid th.num{text-align:right!important}
