@@ -1278,3 +1278,14 @@ def test_pausing_a_high_ctr_copy_drops_the_higher_cpm():
                                    body="Pause copy · AI B2B Display · Copy 0.05% vs original 0.11% since 11/24"))
     assert rows[0].hc is None
     assert rows[1].hc is not None
+
+
+def test_the_deprecated_feed_shows_the_xandr_icon():
+    from types import SimpleNamespace as NS
+
+    import details
+
+    d = details.DetailsView.__new__(details.DetailsView)
+    d.item, d.view = NS(product="Display"), NS(order=NS(client=NS(name="Keystone Payroll")))
+    name, icons = d.dsp_parts("AI B2B Display · *Display, Native, Video & OTT* (Deprecated)")
+    assert icons == [("xandr", "Xandr")]
