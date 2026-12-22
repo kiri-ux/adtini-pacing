@@ -118,3 +118,20 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
   }
   load();
 });
+
+// kiri 12/22: click the header to collapse the box. Remembered for every line.
+document.querySelectorAll('.sarecs').forEach(function (card) {
+  var head = card.querySelector('.recshead'); if (!head) return;
+  var KEY = 'recsCollapsed';
+  function set(c) {
+    card.classList.toggle('collapsed', c); head.setAttribute('aria-expanded', c ? 'false' : 'true');
+  }
+  try { set(localStorage.getItem(KEY) === '1'); } catch (e) {}
+  function flip(e) {
+    if (e.target.closest('a,button,input,select')) return;
+    var c = !card.classList.contains('collapsed'); set(c);
+    try { localStorage.setItem(KEY, c ? '1' : '0'); } catch (x) {}
+  }
+  head.addEventListener('click', flip);
+  head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(e); } });
+});

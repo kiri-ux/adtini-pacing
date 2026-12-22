@@ -3,7 +3,8 @@
    _sarecs_js.html once per page. #}
 {% if line_id and not line_id.startswith('name:') %}
 <div class="tablecard sarecs" data-line="{{ line_id }}" data-api="{{ insights_url }}" hidden>
-  <div class="cardhead">
+  <div class="cardhead recshead" role="button" tabindex="0" aria-expanded="true">
+    <svg class="recchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
     <h3>Campaign Recs{% if show_line %} · {{ line_id }}{% endif %}</h3>
     <span class="dsub" data-recs-sub></span>
   </div>
