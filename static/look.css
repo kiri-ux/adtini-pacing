@@ -253,3 +253,9 @@ header form.gsearchf{padding:0!important;background:none!important;border:0!impo
 #ordtable.ordertable th.trendhead{min-width:150px!important;white-space:nowrap!important}
 #ordtable.ordertable th.grp{min-width:96px!important}
 #ordtable.ordertable th.dayslefth{min-width:56px!important}
+/* kiri 12/22: Campaign Recs box collapses on header click */
+.sarecs .recshead{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px}
+.sarecs .recchev{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;color:var(--muted);transition:transform .18s}
+.sarecs.collapsed .recchev{transform:rotate(-90deg)}
+.sarecs.collapsed [data-recs-body]{display:none}
+.sarecs .recshead:hover h3{color:var(--blue)}
