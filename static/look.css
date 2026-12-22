@@ -259,3 +259,9 @@ header form.gsearchf{padding:0!important;background:none!important;border:0!impo
 .sarecs.collapsed .recchev{transform:rotate(-90deg)}
 .sarecs.collapsed [data-recs-body]{display:none}
 .sarecs .recshead:hover h3{color:var(--blue)}
+/* kiri 12/22 detail grid: strategy picker only when the icon is clicked, smaller inputs, flat add row */
+table.detailgrid th.pin .stratcell .xsbtn.strsel{display:none!important}
+table.detailgrid th.pin .stratcell.editing .xsbtn.strsel{display:inline-flex!important;flex-basis:100%;order:4}
+table.detailgrid td input{width:72px!important;min-height:0!important;height:26px!important;padding:2px 7px!important;border-radius:6px!important;font-size:12.5px!important;line-height:1.2!important}
+table.detailgrid td input.pctin{width:52px!important}
+table.detailgrid thead tr.addhead th,table.detailgrid thead tr.addhead th.pin,table.detailgrid thead tr.addhead th.pin0{background:var(--card)!important;border:0!important;box-shadow:none!important}
