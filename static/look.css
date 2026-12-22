@@ -276,3 +276,5 @@ table.detailgrid td input.pctin{width:46px!important}
 table.detailgrid td input[name$="-total"]{width:84px!important}
 table.detailgrid thead tr:not(.addhead) th{letter-spacing:.02em}
 table.detailgrid td.num,table.detailgrid th.num{text-align:right!important}
+/* kiri 12/22 "looks a bit off": +$ shows as a small line under the CPM box, like CTR under Served */
+table.detailgrid td > .hctag{position:static!important;transform:none!important;display:block;width:max-content;margin:2px 0 0 auto!important;padding:0!important;background:none!important;box-shadow:none!important;font-size:10.5px!important;line-height:13px!important;font-weight:600;color:var(--blue)}
