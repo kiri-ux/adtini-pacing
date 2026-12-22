@@ -448,7 +448,7 @@ class DetailsView:
             return rest.strip()
         return label
 
-    DSP_ICONS = {"adlib": "AdLib", "stackadapt": "StackAdapt"}
+    DSP_ICONS = {"adlib": "AdLib", "stackadapt": "StackAdapt", "xandr": "Xandr"}
 
     def dsp_parts(self, label: str) -> tuple[str, list[tuple[str, str]]]:
         """A feed name without its " · AdLib, StackAdapt" tail, plus the
@@ -456,9 +456,9 @@ class DetailsView:
         head, sep, tail = (label or "").rpartition(" · ")
         if not sep:
             return self.short_label(label), []
-        if "deprecated" in tail.lower() and (Path(__file__).parent / "static/dsp/xandr.png").exists():
-            # kiri 12/22: the old RZ "*Display, Native, Video & OTT* (Deprecated)" service = Xandr
-            return self.short_label(head), [("xandr", "Xandr")]
+        # kiri 12/22: the old RZ "*Display, Native, Video & OTT* (Deprecated)"
+        # service = Xandr; it can sit beside StackAdapt/AdLib in the same tail.
+        tail = re.sub(r"\*[^*]*\*\s*\([^)]*deprecated[^)]*\)?|\*[^*]*\*", "xandr", tail, flags=re.I)
         keys = [_plain(t).replace(" ", "") for t in tail.split(",")]
         if not keys or any(k not in self.DSP_ICONS for k in keys):
             return self.short_label(label), []
@@ -1263,6 +1263,11 @@ def _follow_serve(elements, row, as_of, money, tomorrow, catch_up, day_budget) -
         e.total_budget = (row.total_budget * e.total / row.total_target) or None if row.total_budget else None
         e.remaining = max(e.total - e.to_date, 0.0)
         e.on_pace = max(e.to_date + gap * share, 0.0) or None if gap is not None else None
+        if gap is not None and not e.on_pace and row.on_pace and e.total:
+            # kiri 12/22 (Retargeting showed no %): a small row's share of a
+            # line far ahead can wipe out its own goal. Then it is due its
+            # goal's share of where the line should be.
+            e.on_pace = row.on_pace * e.total / row.total_target
         e.pacing_pct = (
             (e.on_pace - e.to_date) / e.on_pace if e.on_pace else None
         )

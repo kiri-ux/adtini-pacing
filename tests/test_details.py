@@ -1289,3 +1289,32 @@ def test_the_deprecated_feed_shows_the_xandr_icon():
     d.item, d.view = NS(product="Display"), NS(order=NS(client=NS(name="Keystone Payroll")))
     name, icons = d.dsp_parts("AI B2B Display · *Display, Native, Video & OTT* (Deprecated)")
     assert icons == [("xandr", "Xandr")]
+
+
+def test_xandr_sits_beside_stackadapt():
+    from types import SimpleNamespace as NS
+
+    import details
+
+    d = details.DetailsView.__new__(details.DetailsView)
+    d.item, d.view = NS(product="Display"), NS(order=NS(client=NS(name="Keystone Payroll")))
+    name, icons = d.dsp_parts("AI B2B Display · *Display, Native, Video & OTT* (Deprecated), StackAdapt")
+    assert name == "AI B2B Display"
+    assert icons == [("xandr", "Xandr"), ("stackadapt", "StackAdapt")]
+
+
+def test_a_small_row_on_a_line_far_ahead_still_gets_a_pacing_pct():
+    import datetime as dt
+    from types import SimpleNamespace as NS
+
+    import details
+
+    as_of = dt.date(2026, 12, 21)
+    days = lambda n: {as_of - dt.timedelta(days=i): n for i in range(7)}
+    big = details.GridRow(label="AI", to_date=2_558_000.0, by_date=days(4000.0))
+    rt = details.GridRow(label="Retargeting", to_date=11_773.0, by_date=days(100.0))
+    row = NS(total_target=2_600_000.0, monthly_target=100_000.0, on_pace=1_736_000.0,
+             daily_target=2000.0, unit_cost=1.0, total_budget=2600.0, prorated=False)
+    details._follow_serve([big, rt], row, as_of, False, as_of + dt.timedelta(days=1),
+                          lambda *a: 0.0, lambda *a: 0.0)
+    assert rt.on_pace and rt.pacing_pct is not None
