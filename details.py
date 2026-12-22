@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from pathlib import Path
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
@@ -455,6 +456,9 @@ class DetailsView:
         head, sep, tail = (label or "").rpartition(" · ")
         if not sep:
             return self.short_label(label), []
+        if "deprecated" in tail.lower() and (Path(__file__).parent / "static/dsp/xandr.png").exists():
+            # kiri 12/22: the old RZ "*Display, Native, Video & OTT* (Deprecated)" service = Xandr
+            return self.short_label(head), [("xandr", "Xandr")]
         keys = [_plain(t).replace(" ", "") for t in tail.split(",")]
         if not keys or any(k not in self.DSP_ICONS for k in keys):
             return self.short_label(label), []
@@ -515,6 +519,7 @@ def _source_label(source: str) -> str:
 
 HC_NOTE = "Copy with High CTR inventory · "
 HC_SHORT = "High CTR copy added: "
+HC_PAUSE = "Pause copy · "
 HC_CPM_ADD = 0.50  # campaign-insights sa_push.HC_CPM_ADD (kiri 11/24)
 
 
@@ -523,6 +528,14 @@ def _mark_hc_copy(elements: list, note) -> None:
     own: the copy keeps the name, so the feed already merges its serve in."""
     body = note.body or ""
     if note.author != "StackAdapt push":
+        return
+    if body.startswith(HC_PAUSE):
+        # kiri 12/22: a paused copy no longer bids more, so budgets drop back.
+        want = _plain(body.split(" · ")[1] if " · " in body else "")
+        for e in elements:
+            names = [n.split(" · ", 1)[0] for n in [e.label, *(e.feed_names or [])]]
+            if e.hc and any(_plain(n) == want or _plain(n).endswith(" " + want) for n in names):
+                e.hc = None
         return
     if body.startswith(HC_NOTE):
         scope = body[len(HC_NOTE):].split(" · ", 1)[0]
@@ -878,7 +891,9 @@ def details_view(
     for note in views.day_log(session, order_id):
         if note.line_item_id in (None, item.id):
             notes_by_date.setdefault(note.date, []).append(note)
-            _mark_hc_copy(elements, note)
+    for note in sorted((n for ns in notes_by_date.values() for n in ns),
+                       key=lambda n: (n.date, n.id or 0)):
+        _mark_hc_copy(elements, note)
 
     checks = list(
         session.execute(

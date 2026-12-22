@@ -1262,3 +1262,19 @@ def test_the_pause_button_flags_a_strategy_row(site):
     client.post(f"/orders/{order_id}/strategies/{sid}/pause")
     with db_module.session_scope() as session:
         assert not session.get(StrategyTerms, sid).paused
+
+
+def test_pausing_a_high_ctr_copy_drops_the_higher_cpm():
+    import datetime as dt
+    from types import SimpleNamespace as NS
+
+    import details
+
+    rows = [details.GridRow(label="AI B2B Display"), details.GridRow(label="Retargeting B2B Display")]
+    for r in rows:
+        details._mark_hc_copy([r], NS(author="StackAdapt push", date=dt.date(2026, 11, 24),
+                                      body=f"High CTR copy added: {r.label}"))
+    details._mark_hc_copy(rows, NS(author="StackAdapt push", date=dt.date(2026, 12, 22),
+                                   body="Pause copy · AI B2B Display · Copy 0.05% vs original 0.11% since 11/24"))
+    assert rows[0].hc is None
+    assert rows[1].hc is not None
