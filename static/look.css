@@ -265,3 +265,6 @@ table.detailgrid th.pin .stratcell.editing .xsbtn.strsel{display:inline-flex!imp
 table.detailgrid td input{width:72px!important;min-height:0!important;height:26px!important;padding:2px 7px!important;border-radius:6px!important;font-size:12.5px!important;line-height:1.2!important}
 table.detailgrid td input.pctin{width:52px!important}
 table.detailgrid thead tr.addhead th,table.detailgrid thead tr.addhead th.pin,table.detailgrid thead tr.addhead th.pin0{background:var(--card)!important;border:0!important;box-shadow:none!important}
+/* kiri 12/22: High CTR +$ tag sits inside the CPM box (left side), so the column stays aligned */
+table.detailgrid td:has(> .hctag){position:relative}
+table.detailgrid td > .hctag{position:absolute;right:2px;top:calc(50% - 21px);margin:0;padding:0 5px;font-size:9px;line-height:13px;z-index:2;box-shadow:0 0 0 2px var(--card)}
