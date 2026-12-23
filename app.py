@@ -2575,6 +2575,18 @@ def adtini_orders_post():
             row.client = (r.get("client") or "")[:300] or None
             row.order_status = (r.get("order_status") or "")[:120] or None
             row.event = (r.get("event") or "")[:40] or None
+            # 12/22 Minuteman 345463: a light poller pass sent product_details/order_hydrate empty and wiped the full
+            # capture. Keep the last non-empty value of the page-JSON keys when a pass sends them empty.
+            if row.payload:
+                try:
+                    old = json.loads(row.payload)
+                except ValueError:
+                    old = {}
+                for k in _ADTINI_KEEP:
+                    if not r.get(k) and old.get(k):
+                        r[k] = old[k]
+                if old.get("order_overview") and "Zip Code" in str(old.get("overview_text") or "") and "Zip Code" not in str(r.get("overview_text") or ""):
+                    r["overview_text"] = old["overview_text"]
             row.payload = json.dumps(r)
             row.updated_at = now
             db.add(row)
@@ -2582,6 +2594,8 @@ def adtini_orders_post():
     return _cors(app.make_response(({"ok": True, "saved": saved}, 200)))
 
 
+_ADTINI_KEEP = ("product_details", "order_hydrate", "order_overview", "creative_details", "flight_creatives", "conversion_urls",
+                "products_text", "product_pages_text", "adtini_api")
 _ADTINI_SLIM = ("adtini_order", "legacy_id", "event", "partner", "client", "order_status", "start_date", "end_date",
                 "main_buyer", "geo", "conversions", "client_website")
 _ADTINI_SLIM_PRODUCT = ("product", "status", "product_id", "start", "impressions", "monthly_budget")
