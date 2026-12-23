@@ -2601,6 +2601,48 @@ _ADTINI_SLIM = ("adtini_order", "legacy_id", "event", "partner", "client", "orde
 _ADTINI_SLIM_PRODUCT = ("product", "status", "product_id", "start", "impressions", "monthly_budget")
 
 
+# Slim launcher records per order, keyed by the row's updated_at. 12/23 Render
+# restarts: ?slim=1 parsed every order's full page JSON (~0.5 MB each) on each
+# call, a few calls a minute from the launcher, and the web service climbed
+# to its 4 GB limit. Now a payload is parsed once per change.
+_ADTINI_SLIM_CACHE: dict[str, tuple] = {}
+_ADTINI_SLIM_LOCK = threading.Lock()
+
+
+def _adtini_rec(row_payload: str | None) -> dict:
+    rec = json.loads(row_payload or "{}")
+    prods = rec.get("products_json")
+    if isinstance(prods, str):
+        try:
+            prods = json.loads(prods)
+        except ValueError:
+            prods = []
+    rec["products"] = prods or []
+    return rec
+
+
+def _adtini_slim(rec: dict) -> dict:
+    # 12/18 launcher out of memory (2 GB): the full payloads parse to ~218 MB there. ?slim=1 sends only
+    # the fields its order list reads.
+    return {k: rec.get(k) for k in _ADTINI_SLIM if k in rec} | {
+        "products": [{k: p.get(k) for k in _ADTINI_SLIM_PRODUCT if k in p}
+                     | {"flights": [{k: f.get(k) for k in ("start", "end", "budget") if k in f}
+                                    for f in (p.get("flights") or []) if isinstance(f, dict)]}
+                     for p in rec["products"] if isinstance(p, dict)]}
+
+
+def _free_memory() -> None:
+    """Hand freed heap back to the OS after a big parse (glibc keeps it otherwise)."""
+    import ctypes
+    import gc
+
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except OSError:
+        pass
+
+
 @app.route("/api/adtini/orders")
 def adtini_orders_get():
     """Every adtini order the poller has sent, newest first, for the launcher.
@@ -2612,33 +2654,43 @@ def adtini_orders_get():
         abort(403)
     slim = request.args.get("slim") == "1"
     one = (request.args.get("order") or "").strip()
-    with session_scope() as db:
-        # 12/22 the poller now keeps adtini's page JSON (~0.5 MB an order): the launcher reads one order at a time
-        q = db.query(AdtiniOrder)
-        if one:
-            q = q.filter(AdtiniOrder.adtini_order == one)
-        rows = q.order_by(AdtiniOrder.updated_at.desc()).all()
-        out = []
-        for row in rows:
-            rec = json.loads(row.payload or "{}")
-            prods = rec.get("products_json")
-            if isinstance(prods, str):
-                try:
-                    prods = json.loads(prods)
-                except ValueError:
-                    prods = []
-            rec["products"] = prods or []
-            if slim:
-                # 12/18 launcher out of memory (2 GB): the full payloads parse to ~218 MB there. ?slim=1 sends only
-                # the fields its order list reads.
-                rec = {k: rec.get(k) for k in _ADTINI_SLIM if k in rec} | {
-                    "products": [{k: p.get(k) for k in _ADTINI_SLIM_PRODUCT if k in p}
-                                 | {"flights": [{k: f.get(k) for k in ("start", "end", "budget") if k in f}
-                                                for f in (p.get("flights") or []) if isinstance(f, dict)]}
-                                 for p in rec["products"] if isinstance(p, dict)]}
-            rec["updated_at"] = row.updated_at.isoformat() if row.updated_at else None
-            rec["first_seen"] = row.first_seen.isoformat() if row.first_seen else None
-            out.append(rec)
+    out = []
+    if slim and not one:
+        with session_scope() as db:
+            keys = db.query(AdtiniOrder.adtini_order, AdtiniOrder.updated_at, AdtiniOrder.first_seen) \
+                .order_by(AdtiniOrder.updated_at.desc()).all()
+            with _ADTINI_SLIM_LOCK:
+                stale = [k for k, up, _ in keys if (_ADTINI_SLIM_CACHE.get(k) or (None,))[0] != up]
+                for k in stale:
+                    payload = db.query(AdtiniOrder.payload).filter(AdtiniOrder.adtini_order == k).scalar()
+                    up = next(u for kk, u, _ in keys if kk == k)
+                    _ADTINI_SLIM_CACHE[k] = (up, _adtini_slim(_adtini_rec(payload)))
+                live = {k for k, _, _ in keys}
+                for k in list(_ADTINI_SLIM_CACHE):
+                    if k not in live:
+                        del _ADTINI_SLIM_CACHE[k]
+                for k, up, first in keys:
+                    rec = dict(_ADTINI_SLIM_CACHE[k][1])
+                    rec["updated_at"] = up.isoformat() if up else None
+                    rec["first_seen"] = first.isoformat() if first else None
+                    out.append(rec)
+        if stale:
+            _free_memory()
+    else:
+        with session_scope() as db:
+            # 12/22 the poller now keeps adtini's page JSON (~0.5 MB an order): the launcher reads one order at a time
+            q = db.query(AdtiniOrder)
+            if one:
+                q = q.filter(AdtiniOrder.adtini_order == one)
+            for row in q.order_by(AdtiniOrder.updated_at.desc()).yield_per(20):
+                rec = _adtini_rec(row.payload)
+                if slim:
+                    rec = _adtini_slim(rec)
+                rec["updated_at"] = row.updated_at.isoformat() if row.updated_at else None
+                rec["first_seen"] = row.first_seen.isoformat() if row.first_seen else None
+                out.append(rec)
+        if not one:
+            _free_memory()
     last = out[0]["updated_at"] if out else None
     return {"count": len(out), "last_update": last, "orders": out}
 
