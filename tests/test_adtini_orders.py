@@ -73,3 +73,20 @@ def test_slim(site, monkeypatch):  # noqa: F811
     assert "notes" not in o and o["legacy_id"] == "56406" and o["updated_at"]
     assert o["products"] == [{"product_id": "P9", "product": "Display Ads", "impressions": 100000,
                               "flights": [{"start": "1/1/27", "end": "1/31/27", "budget": 500}]}]
+
+
+def test_slim_parses_a_payload_once_per_change(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = app_module.app.test_client()
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    h = {"X-Export-Token": "t"}
+    c.post("/api/adtini/orders", data=json.dumps(ORDER), headers=h)
+    calls = []
+    real = app_module._adtini_rec
+    monkeypatch.setattr(app_module, "_adtini_rec", lambda p: calls.append(1) or real(p))
+    c.get("/api/adtini/orders?slim=1", headers=h)
+    c.get("/api/adtini/orders?slim=1", headers=h)
+    assert len(calls) == 1
+    c.post("/api/adtini/orders", data=json.dumps({**ORDER, "client": "New Name"}), headers=h)
+    o = c.get("/api/adtini/orders?slim=1", headers=h).get_json()["orders"][0]
+    assert len(calls) == 2 and o["client"] == "New Name"
