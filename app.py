@@ -2499,6 +2499,16 @@ def _lines_payload(active: bool):
             DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions), func.max(DailyDelivery.date))
             .filter(DailyDelivery.external_line_item_id.isnot(None))
             .group_by(DailyDelivery.external_line_item_id).all()}
+        # 12/27 launcher (kiri's December 90% rule for AdLib moves): this month's delivery and the last 7 days per line,
+        # so a tool can tell what a line served in December and its current daily rate (order totals hid line gaps)
+        m0 = today.replace(day=1)
+        mtd = dict(db.query(DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions))
+                   .filter(DailyDelivery.external_line_item_id.isnot(None), DailyDelivery.date >= m0)
+                   .group_by(DailyDelivery.external_line_item_id).all())
+        wk = dict(db.query(DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions))
+                  .filter(DailyDelivery.external_line_item_id.isnot(None), DailyDelivery.date >= today - dt.timedelta(days=8),
+                          DailyDelivery.date < today - dt.timedelta(days=1))
+                  .group_by(DailyDelivery.external_line_item_id).all())
         lines = [{
             "line_item_id": li.external_id,
             "line_item_name": li.name,
@@ -2520,6 +2530,8 @@ def _lines_payload(active: bool):
             "market": c.market,
             "delivered_to_date": int(served.get(li.external_id, (0, None))[0] or 0),
             "delivered_through": iso(served.get(li.external_id, (0, None))[1]),
+            "delivered_month": int(mtd.get(li.external_id) or 0),  # since the 1st of this month
+            "delivered_7d": int(wk.get(li.external_id) or 0),  # the 7 days ending 2 days ago (RZ lags a day)
         } for li, o, c in rows]
     # rz_synced_at: when that RZ sync landed (UTC), so the launcher can show a time, not just the day
     return {"rz_synced": rz.split("/")[-1] if rz else None,
