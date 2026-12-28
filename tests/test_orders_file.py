@@ -1288,3 +1288,19 @@ def test_the_data_page_links_campaigns_by_name(tmp_path):
     assert "campaigns linked by name" in response.get_data(as_text=True)
     assert "Link campaigns by name" in response.get_data(as_text=True)
     assert "Move empty split rows" in response.get_data(as_text=True)
+
+
+def test_a_hand_edited_line_still_takes_the_orders_new_total():
+    """Keystone Altoona 100668: RZ extended it to 3.5M, pacing kept 2.4M."""
+    from sqlalchemy.orm import object_session
+
+    from orderbook import import_orders
+
+    item = _import(mcsv(mline(total="700000", months="7")))
+    item.total_impressions = 1.0
+    item.goal_cpm = 9.99
+    item.terms_locked = True
+    import_orders(object_session(item), normalize(csv(mcsv(mline(total="1200000", months="12")))))
+    assert item.total_impressions == 1_200_000
+    assert item.months_running == 12
+    assert item.goal_cpm == 9.99
