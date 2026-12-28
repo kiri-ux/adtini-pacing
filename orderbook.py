@@ -613,11 +613,17 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
         item.end_date = row.get("end_date") or item.end_date
         if row.get("rz_start_date"):
             item.rz_start_date = row.get("rz_start_date")
+        # Sold totals, monthly goals and months always follow the RZ order,
+        # hand-edited line or not (kiri 12/28: Keystone Altoona 100668 was
+        # extended in RZ to 3.5M, pacing kept a stale 2.4M). A hand-set goal
+        # CPM on an edited line stays.
+        cpm = (item.goal_cpm, item.goal_cpm_source) if item.terms_locked else None
+        _keep(item, "months_running", row.get("months_running"))
+        _apply_sold_terms(item, row, item.pacing_type or order.pacing_type or pacing_type)
+        if cpm and cpm[0] is not None:
+            item.goal_cpm, item.goal_cpm_source = cpm
         if item.terms_locked:
             result.locked_skipped += 1
-        else:
-            _keep(item, "months_running", row.get("months_running"))
-            _apply_sold_terms(item, row, pacing_type)
 
     session.flush()
     return result
