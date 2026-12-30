@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
+import sys
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -73,6 +74,12 @@ def key(name) -> str:
     return re.sub(r"\s+", " ", str(name or "")).strip().lower()
 
 
+def _same(value):
+    """One copy of a repeated string: names repeat on every day of the window,
+    and a copy per row ran the nightly job out of its 512 MB."""
+    return sys.intern(value) if type(value) is str else value
+
+
 def window(today: dt.date) -> tuple[dt.date, dt.date]:
     """First of last month through yesterday."""
     first = today.replace(day=1)
@@ -89,8 +96,8 @@ def fetch_day(client, sid: int, day: dt.date) -> list[dict]:
         rows = (((data or {}).get("data") or {}).get("aaData")) or []
         for r in rows:
             out.append({
-                "name": r.get(name_field) or "",
-                "client": r.get("client_name") or "",
+                "name": _same(r.get(name_field) or ""),
+                "client": _same(r.get("client_name") or ""),
                 "imps": float(r.get("ImpressionCount") or 0),
                 "clicks": float(r.get("ClickCount") or 0),
             })
@@ -100,20 +107,25 @@ def fetch_day(client, sid: int, day: dt.date) -> list[dict]:
 
 
 def fetch_category_day(client, day: dt.date) -> list[dict]:
-    """Every campaign RZ has for one day, all channels: {name, client, imps, clicks}."""
-    out, page = [], 0
+    """What RZ has for one day, all channels: {name, client, imps, clicks}.
+
+    One row per line id and client, not per campaign: `plan_by_line` only
+    reads those totals, and every campaign of two months does not fit."""
+    out: dict[tuple, dict] = {}
+    page = 0
     while True:
         data = client.call("GET", CATEGORY_PATH.format(d=day.isoformat(), page=page))
         rows = (((data or {}).get("data") or {}).get("aaData")) or []
         for r in rows:
-            out.append({
-                "name": r.get("category_metric_309") or "",
-                "client": r.get("category_metric_1632") or "",
-                "imps": float(r.get("category_metric_310") or 0),
-                "clicks": float(r.get("category_metric_311") or 0),
+            name = r.get("category_metric_309") or ""
+            client_name = r.get("category_metric_1632") or ""
+            row = out.setdefault((line_of(name), client_name), {
+                "name": _same(name), "client": _same(client_name), "imps": 0.0, "clicks": 0.0,
             })
+            row["imps"] += float(r.get("category_metric_310") or 0)
+            row["clicks"] += float(r.get("category_metric_311") or 0)
         if len(rows) < 1000:
-            return out
+            return list(out.values())
         page += 1
 
 
@@ -319,7 +331,8 @@ class Result:
                 f"{self.removed} old rows replaced, {self.errors} RZ calls failed")
 
 
-def _stored(session, source: str, start: dt.date, end: dt.date) -> list[dict]:
+def _stored(session, source: str, start: dt.date, end: dt.date):
+    """This source's S3 rows in the window, read a few thousand at a time."""
     cols = [DailyDelivery.date, DailyDelivery.campaign_id, DailyDelivery.strategy_id,
             DailyDelivery.impressions, DailyDelivery.clicks, DailyDelivery.cost] + [
         getattr(DailyDelivery, c) for c in COPY]
@@ -329,14 +342,36 @@ def _stored(session, source: str, start: dt.date, end: dt.date) -> list[dict]:
             DailyDelivery.data_source == source,
             DailyDelivery.date >= start, DailyDelivery.date <= end,
             ~DailyDelivery.strategy_id.like(PREFIX + ":%"),
-        )
-    ).all()
-    return [dict(zip(names, r)) for r in rows]
+        ).execution_options(yield_per=2000)
+    )
+    for r in rows:
+        yield dict(zip(names, map(_same, r)))
+
+
+def by_line_totals(rows) -> list[dict]:
+    """One row per line: its newest row's names, with the line's whole
+    impressions and cost. All `plan_by_line` needs, at a fraction of the size."""
+    best: dict[str, dict] = {}
+    totals: dict[str, list[float]] = {}
+    for r in rows:
+        line = r.get("external_line_item_id")
+        if not line:
+            continue
+        line = str(line)
+        t = totals.setdefault(line, [0.0, 0.0])
+        t[0] += r["impressions"] or 0
+        t[1] += r["cost"] or 0
+        kept = best.get(line)
+        if kept is None or (r["date"], r["impressions"] or 0) > (kept["date"], kept["impressions"] or 0):
+            best[line] = r
+    return [{**r, "impressions": totals[line][0], "cost": totals[line][1]}
+            for line, r in best.items()]
 
 
 def run(client, session_scope, today: dt.date | None = None,
         start: dt.date | None = None, end: dt.date | None = None) -> Result:
     from ingest.loader import upsert_rows
+    import memory
     import pandas as pd
 
     today = today or dt.date.today()
@@ -344,10 +379,6 @@ def run(client, session_scope, today: dt.date | None = None,
     start, end = start or w_start, end or w_end
     days = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
     result = Result()
-
-    jobs = [(sid, d) for sid in SERVICES for d in days]
-    fetched: dict[int, dict[dt.date, list[dict]]] = defaultdict(dict)
-    failed: set[int] = set()
 
     def get(job):
         sid, d = job
@@ -363,13 +394,18 @@ def run(client, session_scope, today: dt.date | None = None,
                 time.sleep(2 * (attempt + 1))
 
     client.login()
-    with ThreadPoolExecutor(2) as ex:
-        for sid, d, rows in ex.map(get, jobs):
-            if rows is None:
-                result.errors += 1
-                failed.add(sid)
-            else:
-                fetched[sid][d] = rows
+
+    def fetch_days(sid) -> dict[dt.date, list[dict]] | None:
+        """Every day of the window, or None when RZ failed on one."""
+        found, ok = {}, True
+        with ThreadPoolExecutor(2) as ex:
+            for _, d, rows in ex.map(get, [(sid, d) for d in days]):
+                if rows is None:
+                    result.errors += 1
+                    ok = False
+                else:
+                    found[d] = rows
+        return found if ok else None
 
     def replace(session, source, rows):
         result.removed += session.execute(
@@ -379,35 +415,33 @@ def run(client, session_scope, today: dt.date | None = None,
                 DailyDelivery.strategy_id.like(PREFIX + ":%"),
             )
         ).rowcount or 0
-        if rows:
-            upsert_rows(session, pd.DataFrame(rows))
+        for i in range(0, len(rows), 5000):
+            upsert_rows(session, pd.DataFrame(rows[i:i + 5000]))
         result.rows += len(rows)
         result.impressions += sum(r["impressions"] for r in rows)
 
+    # One source at a time: holding them all ran the job out of memory near
+    # month end, when the window is longest.
     for sid, (source, _) in SERVICES.items():
-        if sid in failed:  # partial data would delete good top-ups
+        by_day = fetch_days(sid)
+        if by_day is None:  # partial data would delete good top-ups
             continue
         with session_scope() as session:
-            replace(session, source, plan(source, fetched[sid], _stored(session, source, start, end)))
+            replace(session, source, plan(source, by_day, list(_stored(session, source, start, end))))
+        del by_day
+        memory.release()
 
     # After the per-service top-ups, so a line's other channels count as filled.
-    if CATEGORY_SOURCES:
-        by_day: dict[dt.date, list[dict]] = {}
-        with ThreadPoolExecutor(2) as ex:
-            for d, rows in ex.map(lambda d: (d, get(("category", d))[2]), days):
-                if rows is None:
-                    result.errors += 1
-                    by_day = {}
-                    break
-                by_day[d] = rows
-        if by_day:
-            for source in CATEGORY_SOURCES:
-                with session_scope() as session:
-                    stored = _stored(session, source, start, end)
-                    line_day = _line_days(
-                        session, source, {r.get("external_line_item_id") for r in stored},
-                        start, end)
-                    client_day = _client_days(session, source, start, end)
-                    replace(session, source,
-                            plan_by_line(source, by_day, stored, line_day, client_day))
+    by_day = fetch_days("category") if CATEGORY_SOURCES else None
+    if by_day:
+        for source in CATEGORY_SOURCES:
+            with session_scope() as session:
+                stored = by_line_totals(_stored(session, source, start, end))
+                line_day = _line_days(
+                    session, source, {r["external_line_item_id"] for r in stored}, start, end)
+                client_day = _client_days(session, source, start, end)
+                replace(session, source,
+                        plan_by_line(source, by_day, stored, line_day, client_day))
+            del stored, line_day, client_day
+            memory.release()
     return result

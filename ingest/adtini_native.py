@@ -151,18 +151,29 @@ def _shadowed_by_rz(session, order: dict, rows: list[dict]) -> bool:
 
 def sync(session) -> int:
     """Import every native adtini order the poller has sent. Returns line rows read."""
+    from sqlalchemy import select
+
     from ingest.rz_orders import frame_for
     from models import AdtiniOrder
     from orderbook import import_orders
 
     rows: list[dict] = []
-    for record in session.query(AdtiniOrder).all():
+    # One payload at a time: each carries adtini's page JSON (~0.5 MB), and
+    # all of them at once is more than the nightly job has.
+    ids = session.execute(
+        select(AdtiniOrder.adtini_order, AdtiniOrder.legacy_id)
+        .order_by(AdtiniOrder.adtini_order)
+    ).all()
+    for adtini_order, legacy_id in ids:
+        payload = session.execute(
+            select(AdtiniOrder.payload).where(AdtiniOrder.adtini_order == adtini_order)
+        ).scalar()
         try:
-            order = json.loads(record.payload or "{}")
+            order = json.loads(payload or "{}")
         except ValueError:
             continue
-        order.setdefault("adtini_order", record.adtini_order)
-        order.setdefault("legacy_id", record.legacy_id)
+        order.setdefault("adtini_order", adtini_order)
+        order.setdefault("legacy_id", legacy_id)
         if not is_native(order):
             continue
         found = rows_for(order)
