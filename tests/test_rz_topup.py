@@ -207,3 +207,15 @@ def test_adlib_top_up_never_lifts_a_client_day_past_rz():
     client_day = {(D1, "field of dreams"): 4000.0}
     rows = plan_by_line(ADLIB, rz_days, stored, line_day, client_day)
     assert [r["impressions"] for r in rows] == [2000]
+
+
+def test_one_row_per_line_tops_up_the_same_as_every_row():
+    stored = [s3(D1, 100, cost=1.0), s3(D2, 300, cost=2.0, campaign_id="new"),
+              s3(D2, 50, cost=0.5, campaign_id="small"), s3(D1, 10, line=None)]
+    seen = {D1: [rz("x - 136588", 900)], D2: [rz("x - 136588", 1500)]}
+    line_day = {(D1, "136588"): (100.0, 0.0), (D2, "136588"): (350.0, 0.0)}
+    small = rz_topup.by_line_totals(iter(stored))
+    assert len(small) == 1
+    rows = rz_topup.plan_by_line("StackAdapt", seen, small, line_day)
+    assert rows == rz_topup.plan_by_line("StackAdapt", seen, stored, line_day)
+    assert [(r["impressions"], r["campaign_id"]) for r in rows] == [(800, "new"), (1150, "new")]

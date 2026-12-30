@@ -23,7 +23,14 @@ from config import get_settings  # noqa: E402
 from db import session_scope  # noqa: E402
 from ingest import loader  # noqa: E402
 from orderbook import adopt_unmatched_delivery  # noqa: E402
+import memory  # noqa: E402
 import views  # noqa: E402
+
+
+def step_done(log: logging.Logger, name: str) -> None:
+    """Free what a step held and log the peak, so an out-of-memory stop shows where."""
+    memory.release()
+    log.info("%s done, peak %d MB", name, memory.peak_mb())
 
 
 def draft_splits(log: logging.Logger) -> None:
@@ -203,9 +210,12 @@ def main() -> int:
     # and before adopting, so new delivery joins its real order.
     rz_changed = False if only or kind == "delivery" else sync_rz_orders(log)
 
+    step_done(log, "files and rz orders")
+
     # S3's rolling 3-day drops never resend a day, so fill what they dropped.
     if not only:
         rz_changed = rz_topup(log) or rz_changed
+        step_done(log, "rz top-up")
 
     # Orders made in adtini (no RZ id) from the adtini poller's copies, so
     # their delivery has an order to land on.
@@ -216,6 +226,7 @@ def main() -> int:
                 rz_changed = bool(adtini_native.sync(session)) or rz_changed
         except Exception:  # must not turn the sweep red
             log.exception("adtini orders import failed")
+        step_done(log, "adtini orders")
 
     # Rows stored with a blank order id (feed zero rows since 10/1) get their
     # line item's order, a month at a time. Kept out of the deploy's migration.
@@ -251,8 +262,11 @@ def main() -> int:
         except Exception:  # a failed auto-link must not turn the sweep red
             log.exception("auto-linking failed")
 
+    step_done(log, "order book and links")
+
     if result.files_loaded or rz_changed:
         draft_splits(log)
+        step_done(log, "splits")
 
     # The Monthly Impressions page reads a stored copy, built here so nobody
     # waits on it (last month + this month to date).
@@ -262,6 +276,7 @@ def main() -> int:
             monthly.prebuild(session_scope, settings.build, log)
         except Exception:  # must not turn the sweep red
             log.exception("monthly report build failed")
+        step_done(log, "monthly report")
 
     # Loading nothing is fine; failing to read the bucket is not, and the
     # cron run should go red so it is noticed.
