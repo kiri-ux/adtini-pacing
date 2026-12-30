@@ -33,11 +33,16 @@ def step_done(log: logging.Logger, name: str) -> None:
     log.info("%s done, peak %d MB", name, memory.peak_mb())
 
 
-def draft_splits(log: logging.Logger) -> None:
+def draft_splits(log: logging.Logger, clean: bool = False) -> None:
     """Give every running order without a split a drafted one.
 
     Same as the Data page's button, so a new order has rows to pace by the
     morning it lands. Only fills gaps; a split that exists is never touched.
+
+    `clean` (--clean-splits) also re-points leftover rows, adds second lines
+    and resets old row CPMs. That pass takes about an hour and edits splits
+    buyers already have. It crashed at the end every night and took the
+    drafts with it, so it runs on its own, after they are saved.
     """
     import datetime as dt
 
@@ -49,15 +54,9 @@ def draft_splits(log: logging.Logger) -> None:
         with session_scope() as session:
             result = views.draft_missing_splits(session)
             log.info("splits: %s", result.summary())
-            moved = views.retarget_orphan_rows(session)
-            log.info("splits: %d split rows moved or removed", moved)
-            extra = views.add_extra_lines(session) + views.fill_lone_rows(session) + moved
-            log.info("splits: %d second lines added", extra)
-            from orderbook import reset_old_split_rates
-            reset = reset_old_split_rates(session)
-            log.info("splits: %d row CPMs reset to the card", reset)
-            result.strategies_added += extra + reset
-            if result.strategies_added:
+            filled = views.fill_lone_rows(session)
+            log.info("splits: %d single rows took the line's goals", filled)
+            if result.strategies_added or filled:
                 # Cached pages are keyed on the newest load time; a page
                 # rendered between the load and this would otherwise keep
                 # showing those orders without a split.
@@ -70,6 +69,23 @@ def draft_splits(log: logging.Logger) -> None:
                     newest.ingested_at = dt.datetime.utcnow()
     except Exception:  # a failed draft must not turn the sweep red
         log.exception("drafting splits failed")
+
+    if clean:
+        try:
+            clean_splits(log)
+        except Exception:
+            log.exception("cleaning splits failed")
+
+
+def clean_splits(log: logging.Logger) -> None:
+    from orderbook import reset_old_split_rates
+
+    with session_scope() as session:
+        log.info("splits: %d split rows moved or removed", views.retarget_orphan_rows(session))
+    with session_scope() as session:
+        log.info("splits: %d second lines added", views.add_extra_lines(session))
+    with session_scope() as session:
+        log.info("splits: %d row CPMs reset to the card", reset_old_split_rates(session))
 
 
 def sync_rz_orders(log: logging.Logger) -> bool:
@@ -265,7 +281,7 @@ def main() -> int:
     step_done(log, "order book and links")
 
     if result.files_loaded or rz_changed:
-        draft_splits(log)
+        draft_splits(log, clean="--clean-splits" in sys.argv)
         step_done(log, "splits")
 
     # The Monthly Impressions page reads a stored copy, built here so nobody

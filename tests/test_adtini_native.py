@@ -87,3 +87,39 @@ def test_served_under_adtini_id_wins_over_rz_copy(session):
                               cost=0.0, conversions=0.0))
     session.flush()
     assert adtini_native.sync(session) == 1
+
+
+def test_a_renewal_named_after_its_rz_order_still_imports(session):
+    # adtini 497874 renews RZ 54466 for 2027 and kept its name
+    name = "HomeFed - SweetBay (PPC) #54466"
+    c = Client(name="HomeFed - SweetBay (PPC)")
+    session.add(c)
+    session.flush()
+    session.add(Order(client_id=c.id, external_order_id="54466", name=name,
+                      start_date=dt.date(2026, 7, 1), end_date=dt.date(2026, 12, 31)))
+    product = {"product_id": "111111", "product": "Pay-Per-Click Ads", "order_name": name,
+               "total_budget": "$3,000", "flights": [{"start": "1/1/27", "end": "1/31/27"}]}
+    renewal = {**CBX, "adtini_order": "497874", "client": c.name, "products_json": json.dumps([product])}
+    for o in (renewal, CBX):
+        session.add(AdtiniOrder(adtini_order=o["adtini_order"], client=o["client"], payload=json.dumps(o)))
+    session.flush()
+    adtini_native.sync(session)
+    names = dict(session.execute(select(Order.external_order_id, Order.name)).all())
+    assert names["497874"] == "HomeFed - SweetBay (PPC) #497874"
+    assert names["54466"] == name and "979584" in names
+
+
+def test_one_bad_order_does_not_lose_the_rest(session):
+    c = Client(name="Aaa")
+    session.add(c)
+    session.flush()
+    session.add(Order(client_id=c.id, external_order_id="54466", name="Taken",
+                      start_date=dt.date(2026, 7, 1), end_date=dt.date(2026, 11, 30)))
+    product = {**json.loads(CBX["products_json"])[0], "product_id": "222222", "order_name": "Taken"}
+    bad = {**CBX, "adtini_order": "100001", "client": "Aaa", "products_json": json.dumps([product])}
+    for o in (bad, CBX):
+        session.add(AdtiniOrder(adtini_order=o["adtini_order"], client=o["client"], payload=json.dumps(o)))
+    session.flush()
+    assert adtini_native.sync(session) == 1
+    ids = set(session.execute(select(Order.external_order_id)).scalars())
+    assert ids == {"54466", "979584"}

@@ -1602,3 +1602,34 @@ def test_an_empty_auto_row_twinning_a_row_is_folded_into_it(site):
         twin = next(t for t in rows if views.term_keys(t)[0] == own)
         assert len(rows) == before - 1
         assert "some feed key" in (twin.linked_keys or "")
+
+
+def test_two_lines_in_one_batch_do_not_break_the_extra_lines_pass(site):
+    """The first line's delivery took the name of the batch's, so the next
+    line crashed the pass and the night's drafts were rolled back with it."""
+    import datetime as dt
+
+    from models import DailyDelivery, LineItem, StrategyTerms
+
+    import db as db_module
+    import views
+
+    _, order_id = site
+    with db_module.session_scope() as session:
+        item = session.query(LineItem).filter_by(external_id="88001").one()
+        for term in session.query(StrategyTerms).filter_by(order_id=order_id):
+            term.line_item_id = item.id
+        other = LineItem(order_id=order_id, external_id="88009", product=item.product,
+                         name="Second", pacing_type="impression")
+        session.add(other)
+        session.flush()
+        session.add(StrategyTerms(order_id=order_id, line_item_id=other.id, label="Behavioral",
+                                  match_key="behavioral", sort_order=1))
+        session.add(DailyDelivery(
+            date=dt.date(2026, 8, 9), data_source="Meta", campaign_id="CMP-9", strategy_id="kw",
+            client_name="Bud's Auto", external_order_id="44100", external_line_item_id="88001",
+            product=item.product, strategy_name="Meta - Keyword", strategy_type="Keyword",
+            impressions=300.0,
+        ))
+    with db_module.session_scope() as session:
+        assert views.add_extra_lines(session, as_of=dt.date(2026, 8, 10)) >= 1
