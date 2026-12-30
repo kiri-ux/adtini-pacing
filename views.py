@@ -3270,12 +3270,12 @@ def add_extra_lines(session, as_of: dt.date | None = None) -> int:
             recent = as_of - dt.timedelta(days=RUNNING_DAYS)
             label_of = {k: label for k, label, _, _ in grouped}
             for key in sorted(ran):
-                series = ran[key]
-                if key in claimed or series.total <= 0:
+                line = ran[key]
+                if key in claimed or line.total <= 0:
                     continue
-                if not series.by_date or max(series.by_date) < recent:
+                if not line.by_date or max(line.by_date) < recent:
                     continue
-                base = label_of.get(key) or series.label
+                base = label_of.get(key) or line.label
                 # Same targeting as a row already on the line (a High CTR copy
                 # of a campaign, say): the serve joins that row, not a new one.
                 twin = owners.get(sheets.match_key(base) or "")

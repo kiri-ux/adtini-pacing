@@ -66,6 +66,17 @@ def is_native(order: dict) -> bool:
     return not any(str(p.get("legacy_id") or "").strip() for p in _products(order))
 
 
+def _order_name(given, client: str, oid: str) -> str:
+    """The order's name, always carrying its own number. A renewal copied from
+    an RZ order keeps the old name ("... (PPC) #54466" on order 497874), which
+    is taken already by the order it renews."""
+    name = str(given or "").strip()
+    numbers = re.findall(r"#\s*(\d{4,7})\b", name)
+    if not name or (numbers and oid not in numbers):
+        return f"{client} #{oid}"
+    return name
+
+
 def rows_for(order: dict) -> list[dict]:
     """One normalized row per product, shaped like `rz_orders.rows_for`."""
     oid = str(order.get("adtini_order") or "").strip()
@@ -95,7 +106,7 @@ def rows_for(order: dict) -> list[dict]:
             "business_unit": str(order.get("partner") or "").strip() or None,
             "external_order_id": oid,
             "external_line_item_id": pid,
-            "order_name": str(p.get("order_name") or "").strip() or f"{client} #{oid}",
+            "order_name": _order_name(p.get("order_name"), client, oid),
             "product": str(p.get("product") or "").strip() or None,
             "status": str(order.get("order_status") or "").strip() or None,
             "item_status": str(p.get("status") or "").strip() or None,
@@ -157,7 +168,8 @@ def sync(session) -> int:
     from models import AdtiniOrder
     from orderbook import import_orders
 
-    rows: list[dict] = []
+    count, failed = 0, 0
+    cache: dict = {}
     # One payload at a time: each carries adtini's page JSON (~0.5 MB), and
     # all of them at once is more than the nightly job has.
     ids = session.execute(
@@ -178,8 +190,14 @@ def sync(session) -> int:
             continue
         found = rows_for(order)
         if found and not _shadowed_by_rz(session, order, found):
-            rows.extend(found)
-    if rows:
-        import_orders(session, frame_for(rows), {})
-    log.info("adtini orders: %d native product lines imported", len(rows))
-    return len(rows)
+            try:
+                with session.begin_nested():  # one bad order must not lose the rest
+                    import_orders(session, frame_for(found), cache)
+                    session.flush()
+                count += len(found)
+            except Exception:
+                failed += 1
+                cache.clear()  # may hold rows that were rolled back
+                log.exception("adtini order %s not imported", adtini_order)
+    log.info("adtini orders: %d native product lines imported, %d orders failed", count, failed)
+    return count
