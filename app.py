@@ -37,7 +37,7 @@ from flask import (
     session as flask_session,
     url_for,
 )
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import OperationalError
 from werkzeug.exceptions import HTTPException
 
@@ -55,6 +55,7 @@ from db import engine, session_scope
 from ingest import loader
 from models import (
     AdtiniOrder,
+    ApiCopy,
     LauncherActivity,
     LauncherLineEdits,
     PACING_TYPES,
@@ -2414,81 +2415,142 @@ def sa_alerts_post():
 
 
 LINES_TTL = 1800
+TOTALS_TTL = 3 * 3600  # delivery only changes when a load lands
 _LINES_LOCK = threading.Lock()
-_LINES_BUSY: set[bool] = set()
+_LINES_BUSY: set[str] = set()
 
 
-def _lines_file(active: bool) -> str:
-    """The list as gzipped JSON on disk, shared by both workers.
+def _lines_file(name: str) -> str:
+    """"full", "active" or "totals", as gzipped JSON on disk, shared by both workers.
 
-    It was a dict in each worker's memory, turned into 34 MB of text on every
-    request. The launcher asks for it several times a minute, which took the
-    service past 4 GB (12/31)."""
-    return os.path.join(tempfile.gettempdir(), f"adtini-pacing-lines-{int(active)}.json.gz")
+    The list was a dict in each worker's memory, turned into 34 MB of text on
+    every request. The launcher asks for it several times a minute, which took
+    the service past 4 GB (12/31)."""
+    return os.path.join(tempfile.gettempdir(), f"adtini-pacing-lines-{name}.json.gz")
 
 
-def _lines_meta(active: bool) -> dict | None:
+def _lines_meta(name: str) -> dict | None:
     try:
-        with open(_lines_file(active) + ".meta") as handle:
+        with open(_lines_file(name) + ".meta") as handle:
             return json.load(handle)
     except (OSError, ValueError):
         return None
 
 
-def _lines_stale(meta: dict | None) -> bool:
-    # a newer RZ sync (e.g. the launcher's Sync button) makes the copy stale
-    return (not meta or time.time() - meta["at"] > LINES_TTL
-            or meta["rz_synced_at"] != _rz_synced_at())
-
-
-def _lines_build(active: bool) -> None:
-    """Write the list line by line, then swap it in."""
-    path = _lines_file(active)
-    part = f"{path}.{os.getpid()}"
-    size = count = 0
-    with session_scope() as db, gzip.open(part, "wb", compresslevel=3) as out:
-        head = _lines_head(db)
-
-        def write(text: str) -> None:
-            nonlocal size
-            data = text.encode()
-            size += len(data)
-            out.write(data)
-
-        write(json.dumps(head)[:-1] + ', "lines": [')
-        for row in _lines_rows(db, active):
-            write((", " if count else "") + json.dumps(row))
-            count += 1
-        write(f'], "count": {count}}}')
-    meta = {"at": time.time(), "rz_synced_at": head["rz_synced_at"], "size": size}
+def _lines_place(name: str, part: str, meta: dict) -> None:
+    path = _lines_file(name)
     with open(part + ".meta", "w") as handle:
         json.dump(meta, handle)
     os.replace(part, path)
     os.replace(part + ".meta", path + ".meta")
 
 
-def _lines_warm(active: bool) -> None:
+def _lines_save(name: str, part: str, meta: dict) -> None:
+    """Swap a finished file in, and keep a copy in the database: the disk starts empty on every deploy."""
+    with open(part, "rb") as handle:
+        body = handle.read()
+    _lines_place(name, part, meta)
+    with session_scope() as db:
+        db.merge(ApiCopy(name=f"lines-{name}", body=body, meta=json.dumps(meta)))
+
+
+def _lines_restore() -> None:
+    with session_scope() as db:
+        for name in ("totals", "active", "full"):
+            if _lines_meta(name):
+                continue
+            row = db.get(ApiCopy, f"lines-{name}")
+            if row:
+                part = f"{_lines_file(name)}.{os.getpid()}"
+                with open(part, "wb") as handle:
+                    handle.write(row.body)
+                _lines_place(name, part, json.loads(row.meta))
+
+
+def _lines_stale(meta: dict | None, ttl: int = LINES_TTL) -> bool:
+    # a newer RZ sync (e.g. the launcher's Sync button) makes the copy stale
+    return (not meta or time.time() - meta["at"] > ttl
+            or meta["rz_synced_at"] != _rz_synced_at())
+
+
+def _lines_served(db, line: str | None = None) -> dict[str, list]:
+    """{line id: [to date, last day, this month, last 7 days]}, every data source, in one pass."""
+    today = dt.date.today()
+    day, imps = DailyDelivery.date, DailyDelivery.impressions
+    lid = DailyDelivery.external_line_item_id
+    rows = db.query(
+        lid, func.sum(imps), func.max(day),
+        # 12/27 launcher (kiri's December 90% rule for AdLib moves): this month's delivery and the last 7 days per
+        # line, so a tool can tell what a line served in December and its current daily rate
+        func.sum(case((day >= today.replace(day=1), imps), else_=0.0)),
+        func.sum(case(((day >= today - dt.timedelta(days=8)) & (day < today - dt.timedelta(days=1)), imps), else_=0.0)),
+    ).filter((lid == line) if line else lid.isnot(None)).group_by(lid)
+    return {k: [int(total or 0), last.isoformat() if last else None, int(month or 0), int(week or 0)]
+            for k, total, last, month, week in rows}
+
+
+def _lines_totals(db) -> dict[str, list]:
+    """The delivery sums, kept for TOTALS_TTL: they read the whole delivery history, minutes of database time."""
+    today = dt.date.today().isoformat()
+    meta = _lines_meta("totals")
+    if not _lines_stale(meta, TOTALS_TTL) and meta.get("day") == today:
+        with gzip.open(_lines_file("totals"), "rt") as handle:
+            return json.load(handle)
+    served = _lines_served(db)
+    part = f"{_lines_file('totals')}.{os.getpid()}"
+    with gzip.open(part, "wt", compresslevel=3) as out:
+        json.dump(served, out)
+    _lines_save("totals", part, {"at": time.time(), "rz_synced_at": _rz_synced_at(), "day": today})
+    return served
+
+
+def _lines_build() -> None:
+    """Write both lists line by line, then swap them in."""
+    parts = {name: f"{_lines_file(name)}.{os.getpid()}" for name in ("active", "full")}
+    outs = {name: gzip.open(part, "wb", compresslevel=3) for name, part in parts.items()}
+    counts = dict.fromkeys(parts, 0)
+    try:
+        with session_scope() as db:
+            head = _lines_head(db)
+            served = _lines_totals(db)
+            for out in outs.values():
+                out.write((json.dumps(head)[:-1] + ', "lines": [').encode())
+            for row in _lines_rows(db, served):
+                text = json.dumps(row)
+                for name in ("active", "full") if _line_active(row) else ("full",):
+                    outs[name].write(((", " if counts[name] else "") + text).encode())
+                    counts[name] += 1
+        for name, out in outs.items():
+            out.write(f'], "count": {counts[name]}}}'.encode())
+    finally:
+        for out in outs.values():
+            out.close()
+    for name, part in parts.items():
+        _lines_save(name, part, {"at": time.time(), "rz_synced_at": head["rz_synced_at"]})
+
+
+def _lines_warm() -> None:
     import fcntl
 
     try:
-        with open(_lines_file(active) + ".lock", "w") as lock:
+        with open(_lines_file("full") + ".lock", "w") as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:
                 return  # the other worker is building it
-            if _lines_stale(_lines_meta(active)):
-                _lines_build(active)
+            if any(_lines_stale(_lines_meta(name)) for name in ("active", "full")):
+                _lines_build()
     except Exception:
         logging.getLogger(__name__).exception("lines cache warm failed")
     finally:
         with _LINES_LOCK:
-            _LINES_BUSY.discard(active)
+            _LINES_BUSY.clear()
         _free_memory()
 
 
-def _lines_response(active: bool) -> Response:
+def _lines_response(name: str) -> Response:
     """The stored copy, sent a piece at a time, so a request holds almost nothing."""
-    handle = open(_lines_file(active), "rb")
+    handle = open(_lines_file(name), "rb")
     headers = {"Vary": "Accept-Encoding"}
     if "gzip" in request.headers.get("Accept-Encoding", ""):
         headers["Content-Encoding"] = "gzip"
@@ -2518,16 +2580,20 @@ def api_lines():
     line = (request.args.get("line") or "").strip()
     if line or request.args.get("fresh") == "1" or app.config.get("TESTING"):
         return _lines_payload(active, line or None)
-    meta = _lines_meta(active)
+    name = "active" if active else "full"
+    meta = _lines_meta(name)
+    if not meta:
+        _lines_restore()
+        meta = _lines_meta(name)
     if _lines_stale(meta):
         with _LINES_LOCK:
-            start = active not in _LINES_BUSY
-            _LINES_BUSY.add(active)
+            start = not _LINES_BUSY
+            _LINES_BUSY.add("lines")
         if start:
-            threading.Thread(target=_lines_warm, args=(active,), daemon=True).start()
+            threading.Thread(target=_lines_warm, daemon=True).start()
     if not meta:
         return {"warming": True}, 202
-    return _lines_response(active)
+    return _lines_response(name)
 
 
 def _rz_synced_at() -> str | None:
@@ -2553,7 +2619,7 @@ def api_rz_sync():
 
 def _lines_payload(active: bool, line: str | None = None) -> dict:
     with session_scope() as db:
-        lines = list(_lines_rows(db, active, line))
+        lines = [r for r in _lines_rows(db, _lines_served(db, line), line) if not active or _line_active(r)]
         return {**_lines_head(db), "count": len(lines), "lines": lines}
 
 
@@ -2566,7 +2632,14 @@ def _lines_head(db) -> dict:
             "rz_synced_at": rz_at.isoformat() + "Z" if rz_at else None}
 
 
-def _lines_rows(db, active: bool, line: str | None = None):
+def _line_active(row: dict) -> bool:
+    """?active=1: Insertion Orders still to run (live, pending or paused), for the launcher's order list."""
+    return (row["order_type"] == "Insertion Order"
+            and (row["end_date"] is None or row["end_date"] >= dt.date.today().isoformat())
+            and (row["status"] or row["order_status"] or "").startswith(("IO Live", "IO Pending", "IO Paused")))
+
+
+def _lines_rows(db, served: dict[str, list], line: str | None = None):
     """Every Insertion Order line in the book, for tools that build from RZ data.
 
     The orders here come from the daily RZ sync, so dates, statuses and new IOs
@@ -2575,25 +2648,8 @@ def _lines_rows(db, active: bool, line: str | None = None):
     delivered_through. Token auth
     (X-Export-Token = EXPORT_TOKEN), not the login: scripts call it.
     """
-    today = dt.date.today()
-
     def iso(d):
         return d.isoformat() if d else None
-
-    # Delivered to date per line, every data source, plus the last day with data, so a tool can work out
-    # what's left without an RZ login (Paul's worker, 11/25)
-    lid = DailyDelivery.external_line_item_id
-    scope = (lid == line) if line else lid.isnot(None)
-    served = {k: (imps, last) for k, imps, last in db.query(
-        lid, func.sum(DailyDelivery.impressions), func.max(DailyDelivery.date))
-        .filter(scope).group_by(lid)}
-    # 12/27 launcher (kiri's December 90% rule for AdLib moves): this month's delivery and the last 7 days per line,
-    # so a tool can tell what a line served in December and its current daily rate (order totals hid line gaps)
-    mtd = {k: v for k, v in db.query(lid, func.sum(DailyDelivery.impressions))
-           .filter(scope, DailyDelivery.date >= today.replace(day=1)).group_by(lid)}
-    wk = {k: v for k, v in db.query(lid, func.sum(DailyDelivery.impressions))
-          .filter(scope, DailyDelivery.date >= today - dt.timedelta(days=8),
-                  DailyDelivery.date < today - dt.timedelta(days=1)).group_by(lid)}
 
     # Columns, not whole rows: the full book as objects was several hundred MB.
     query = (db.query(
@@ -2609,11 +2665,7 @@ def _lines_rows(db, active: bool, line: str | None = None):
         .order_by(LineItem.id))
     for r in query.yield_per(2000):
         end = r.end_date or r.order_end
-        # ?active=1: Insertion Orders still to run (live, pending or paused), for the launcher's order list
-        if active and not (r.order_type == "Insertion Order" and (end is None or end >= today)
-                           and (r.status or r.order_status or "").startswith(("IO Live", "IO Pending", "IO Paused"))):
-            continue
-        total, last = served.get(r.external_id, (0, None))
+        total, last, month, week = served.get(r.external_id, (0, None, 0, 0))
         yield {
             "line_item_id": r.external_id,
             "line_item_name": r.name,
@@ -2633,10 +2685,10 @@ def _lines_rows(db, active: bool, line: str | None = None):
             "buyer": r.buyer or r.client_buyer,
             "client": r.client,
             "market": r.market,
-            "delivered_to_date": int(total or 0),
-            "delivered_through": iso(last),
-            "delivered_month": int(mtd.get(r.external_id) or 0),  # since the 1st of this month
-            "delivered_7d": int(wk.get(r.external_id) or 0),  # the 7 days ending 2 days ago (RZ lags a day)
+            "delivered_to_date": total,
+            "delivered_through": last,
+            "delivered_month": month,  # since the 1st of this month
+            "delivered_7d": week,  # the 7 days ending 2 days ago (RZ lags a day)
         }
 
 
@@ -2790,23 +2842,39 @@ def adtini_orders_get():
                     out.append(rec)
         if stale:
             _free_memory()
-    else:
+    elif one:
         with session_scope() as db:
-            # 12/22 the poller now keeps adtini's page JSON (~0.5 MB an order): the launcher reads one order at a time
-            q = db.query(AdtiniOrder)
-            if one:
-                q = q.filter(AdtiniOrder.adtini_order == one)
-            for row in q.order_by(AdtiniOrder.updated_at.desc()).yield_per(20):
+            for row in db.query(AdtiniOrder).filter(AdtiniOrder.adtini_order == one):
                 rec = _adtini_rec(row.payload)
                 if slim:
                     rec = _adtini_slim(rec)
                 rec["updated_at"] = row.updated_at.isoformat() if row.updated_at else None
                 rec["first_seen"] = row.first_seen.isoformat() if row.first_seen else None
                 out.append(rec)
-        if not one:
-            _free_memory()
+    else:
+        return Response(_adtini_full_pieces(), mimetype="application/json")
     last = out[0]["updated_at"] if out else None
     return {"count": len(out), "last_update": last, "orders": out}
+
+
+def _adtini_full_pieces():
+    """Every order with its full page JSON, one order at a time: together they are over 200 MB (12/31)."""
+    with session_scope() as db:
+        keys = (db.query(AdtiniOrder.adtini_order, AdtiniOrder.updated_at, AdtiniOrder.first_seen)
+                .order_by(AdtiniOrder.updated_at.desc()).all())
+    last = keys[0][1].isoformat() if keys and keys[0][1] else None
+    yield json.dumps({"last_update": last})[:-1] + ', "orders": ['
+    count = 0
+    for oid, updated, first in keys:
+        with session_scope() as db:
+            payload = db.query(AdtiniOrder.payload).filter(AdtiniOrder.adtini_order == oid).scalar()
+        rec = _adtini_rec(payload)
+        rec["updated_at"] = updated.isoformat() if updated else None
+        rec["first_seen"] = first.isoformat() if first else None
+        yield (", " if count else "") + json.dumps(rec)
+        count += 1
+    yield f'], "count": {count}}}'
+    _free_memory()
 
 
 @app.route("/api/launcher/activity", methods=["GET", "POST"])

@@ -53,14 +53,14 @@ def test_lines_cache_warms_in_background(site, monkeypatch, tmp_path):  # noqa: 
     app_module, _ = site
     client = app_module.app.test_client()
     monkeypatch.setenv("EXPORT_TOKEN", "t")
-    monkeypatch.setattr(app_module, "_lines_file", lambda active: str(tmp_path / f"lines-{int(active)}.gz"))
+    monkeypatch.setattr(app_module, "_lines_file", lambda name: str(tmp_path / f"lines-{name}.gz"))
     h = {"X-Export-Token": "t"}
     built = client.get("/api/lines", headers=h).get_json()  # under tests: straight from the database
     monkeypatch.setitem(app_module.app.config, "TESTING", False)
     r = client.get("/api/lines", headers=h)
     assert r.status_code == 202 and r.get_json()["warming"]
     for _ in range(50):
-        if app_module._lines_meta(False):
+        if app_module._lines_meta("full") and not app_module._LINES_BUSY:
             break
         _t.sleep(0.1)
     plain = client.get("/api/lines", headers=h)
@@ -68,6 +68,13 @@ def test_lines_cache_warms_in_background(site, monkeypatch, tmp_path):  # noqa: 
     packed = client.get("/api/lines", headers={**h, "Accept-Encoding": "gzip"})
     assert packed.headers["Content-Encoding"] == "gzip"
     assert json.loads(gzip.decompress(packed.data)) == built
+    # a deploy starts with an empty disk: the database copy answers at once
+    want = client.get("/api/lines?active=1", headers=h).get_json()
+    for f in tmp_path.iterdir():
+        f.unlink()
+    monkeypatch.setattr(app_module, "_lines_build", lambda: None)
+    assert client.get("/api/lines?active=1", headers=h).get_json() == want
+    assert client.get("/api/lines", headers=h).get_json() == built
 
 
 def test_one_line_by_id(site, monkeypatch):  # noqa: F811

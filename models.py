@@ -517,6 +517,16 @@ class PageSnapshot(Base):
     built_at: Mapped[dt.datetime] = mapped_column(DateTime, index=True)
 
 
+class ApiCopy(Base):
+    """The last built copy of a slow API answer (gzipped), so a deploy starts with it."""
+
+    __tablename__ = "api_copies"
+
+    name: Mapped[str] = mapped_column(String(100), primary_key=True)
+    body: Mapped[bytes] = mapped_column(LargeBinary)
+    meta: Mapped[str] = mapped_column(Text)
+
+
 class PinnedOrder(Base):
     """An order starred for the Pinned page. Kept on the server so pins
     follow the buyer across browsers."""
