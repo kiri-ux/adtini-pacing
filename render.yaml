@@ -56,6 +56,10 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      # Fewer heaps per process: with 8 threads and background builds each
+      # kept its own freed memory, and the service crept up to 60% by morning.
+      - key: MALLOC_ARENA_MAX
+        value: "2"
 
   - type: cron
     name: adtini-pacing-ingest

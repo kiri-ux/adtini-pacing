@@ -10,6 +10,7 @@ import collections
 import datetime as dt
 from collections import defaultdict
 import functools
+import gzip
 import hmac
 import json
 import io
@@ -499,8 +500,16 @@ def _timed(response, how: str, seconds: float = 0.0):
     return response
 
 
+# POSTs from the launcher and the adtini poller. No cached page shows what they
+# save, and they come every few seconds: each one used to drop every page, so
+# nearly every visit waited for a full build.
+_NO_PAGE_POSTS = {"launcher_activity", "launcher_edits", "adtini_orders_post", "api_rz_sync"}
+
+
 @app.after_request
 def _drop_cache_on_write(response):
+    if request.endpoint in _NO_PAGE_POSTS:
+        return response
     if request.method == "POST" and response.status_code < 500:
         if request.endpoint == "note_sync_pushes" and not any((response.get_json(silent=True) or {}).get(k) for k in ("added", "removed")):
             # Runs on every order page load; nothing added, nothing to drop.
@@ -2404,41 +2413,121 @@ def sa_alerts_post():
     return {"ok": True, "run_date": run_date.isoformat(), "alerts": len(rows)}
 
 
-_LINES_CACHE: dict = {}
-_LINES_LOCK = threading.Lock()
 LINES_TTL = 1800
+_LINES_LOCK = threading.Lock()
+_LINES_BUSY: set[bool] = set()
+
+
+def _lines_file(active: bool) -> str:
+    """The list as gzipped JSON on disk, shared by both workers.
+
+    It was a dict in each worker's memory, turned into 34 MB of text on every
+    request. The launcher asks for it several times a minute, which took the
+    service past 4 GB (12/31)."""
+    return os.path.join(tempfile.gettempdir(), f"adtini-pacing-lines-{int(active)}.json.gz")
+
+
+def _lines_meta(active: bool) -> dict | None:
+    try:
+        with open(_lines_file(active) + ".meta") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return None
+
+
+def _lines_stale(meta: dict | None) -> bool:
+    # a newer RZ sync (e.g. the launcher's Sync button) makes the copy stale
+    return (not meta or time.time() - meta["at"] > LINES_TTL
+            or meta["rz_synced_at"] != _rz_synced_at())
+
+
+def _lines_build(active: bool) -> None:
+    """Write the list line by line, then swap it in."""
+    path = _lines_file(active)
+    part = f"{path}.{os.getpid()}"
+    size = count = 0
+    with session_scope() as db, gzip.open(part, "wb", compresslevel=3) as out:
+        head = _lines_head(db)
+
+        def write(text: str) -> None:
+            nonlocal size
+            data = text.encode()
+            size += len(data)
+            out.write(data)
+
+        write(json.dumps(head)[:-1] + ', "lines": [')
+        for row in _lines_rows(db, active):
+            write((", " if count else "") + json.dumps(row))
+            count += 1
+        write(f'], "count": {count}}}')
+    meta = {"at": time.time(), "rz_synced_at": head["rz_synced_at"], "size": size}
+    with open(part + ".meta", "w") as handle:
+        json.dump(meta, handle)
+    os.replace(part, path)
+    os.replace(part + ".meta", path + ".meta")
 
 
 def _lines_warm(active: bool) -> None:
+    import fcntl
+
     try:
-        with app.test_request_context(f"/api/lines?active={'1' if active else '0'}"):
-            _LINES_CACHE[active] = (time.time(), _lines_payload(active))
+        with open(_lines_file(active) + ".lock", "w") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                return  # the other worker is building it
+            if _lines_stale(_lines_meta(active)):
+                _lines_build(active)
     except Exception:
         logging.getLogger(__name__).exception("lines cache warm failed")
     finally:
-        _LINES_CACHE.pop(("busy", active), None)
+        with _LINES_LOCK:
+            _LINES_BUSY.discard(active)
+        _free_memory()
+
+
+def _lines_response(active: bool) -> Response:
+    """The stored copy, sent a piece at a time, so a request holds almost nothing."""
+    handle = open(_lines_file(active), "rb")
+    headers = {"Vary": "Accept-Encoding"}
+    if "gzip" in request.headers.get("Accept-Encoding", ""):
+        headers["Content-Encoding"] = "gzip"
+        headers["Content-Length"] = str(os.fstat(handle.fileno()).st_size)
+        source = handle
+    else:
+        source = gzip.GzipFile(fileobj=handle)
+
+    def pieces():
+        while chunk := source.read(262_144):
+            yield chunk
+
+    response = Response(pieces(), mimetype="application/json", headers=headers)
+    response.call_on_close(handle.close)
+    return response
 
 
 @app.route("/api/lines")
 def api_lines():
     """Cached 30 minutes (the build takes about a minute, longer than Render's request limit). A stale copy is
     served while a fresh one builds in the background; with no copy yet the answer is 202 {"warming": true},
-    so the caller retries shortly. ?fresh=1 builds it inline (tests, scripts)."""
+    so the caller retries shortly. ?fresh=1 builds it inline (tests, scripts). ?line=<id> answers for one line,
+    straight from the database: use it when one line is all that's needed."""
     if not _adtini_token_ok():
         abort(403)
     active = request.args.get("active") == "1"
-    if request.args.get("fresh") == "1" or app.config.get("TESTING"):
-        return _lines_payload(active)
-    hit = _LINES_CACHE.get(active)
-    # a newer RZ sync (e.g. the launcher's Sync button) makes the cached copy stale
-    newer = bool(hit) and hit[1].get("rz_synced_at") != _rz_synced_at()
-    with _LINES_LOCK:
-        if (not hit or newer or time.time() - hit[0] > LINES_TTL) and not _LINES_CACHE.get(("busy", active)):
-            _LINES_CACHE[("busy", active)] = True
+    line = (request.args.get("line") or "").strip()
+    if line or request.args.get("fresh") == "1" or app.config.get("TESTING"):
+        return _lines_payload(active, line or None)
+    meta = _lines_meta(active)
+    if _lines_stale(meta):
+        with _LINES_LOCK:
+            start = active not in _LINES_BUSY
+            _LINES_BUSY.add(active)
+        if start:
             threading.Thread(target=_lines_warm, args=(active,), daemon=True).start()
-    if not hit:
+    if not meta:
         return {"warming": True}, 202
-    return hit[1]
+    return _lines_response(active)
 
 
 def _rz_synced_at() -> str | None:
@@ -2462,7 +2551,22 @@ def api_rz_sync():
     return {"running": _sweep_running(), "rz_synced_at": _rz_synced_at()}
 
 
-def _lines_payload(active: bool):
+def _lines_payload(active: bool, line: str | None = None) -> dict:
+    with session_scope() as db:
+        lines = list(_lines_rows(db, active, line))
+        return {**_lines_head(db), "count": len(lines), "lines": lines}
+
+
+def _lines_head(db) -> dict:
+    rz = (db.query(func.max(IngestedFile.s3_key))
+          .filter(IngestedFile.s3_key.like("rz://orders/%")).scalar())
+    rz_at = (db.query(IngestedFile.ingested_at).filter(IngestedFile.s3_key == rz).scalar()) if rz else None
+    # rz_synced_at: when that RZ sync landed (UTC), so the launcher can show a time, not just the day
+    return {"rz_synced": rz.split("/")[-1] if rz else None,
+            "rz_synced_at": rz_at.isoformat() + "Z" if rz_at else None}
+
+
+def _lines_rows(db, active: bool, line: str | None = None):
     """Every Insertion Order line in the book, for tools that build from RZ data.
 
     The orders here come from the daily RZ sync, so dates, statuses and new IOs
@@ -2476,66 +2580,64 @@ def _lines_payload(active: bool):
     def iso(d):
         return d.isoformat() if d else None
 
-    with session_scope() as db:
-        rz = (db.query(func.max(IngestedFile.s3_key))
-              .filter(IngestedFile.s3_key.like("rz://orders/%")).scalar())
-        rz_at = (db.query(IngestedFile.ingested_at).filter(IngestedFile.s3_key == rz).scalar()) if rz else None
-        rows = (db.query(LineItem, Order, Client)
-                .join(Order, LineItem.order_id == Order.id)
-                .join(Client, Order.client_id == Client.id)
-                .filter(LineItem.external_id.isnot(None))
-                .all())
-        if active:
-            # ?active=1: Insertion Orders still to run (live, pending or paused), for the launcher's order list
-            def _open(li, o):
-                end = li.end_date or o.end_date
-                st = li.status or o.status or ""
-                return (o.order_type == "Insertion Order" and (end is None or end >= today)
-                        and st.startswith(("IO Live", "IO Pending", "IO Paused")))
-            rows = [r for r in rows if _open(r[0], r[1])]
-        # Delivered to date per line, every data source, plus the last day with data, so a tool can work out
-        # what's left without an RZ login (Paul's worker, 11/25)
-        served = {lid: (imps, last) for lid, imps, last in db.query(
-            DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions), func.max(DailyDelivery.date))
-            .filter(DailyDelivery.external_line_item_id.isnot(None))
-            .group_by(DailyDelivery.external_line_item_id).all()}
-        # 12/27 launcher (kiri's December 90% rule for AdLib moves): this month's delivery and the last 7 days per line,
-        # so a tool can tell what a line served in December and its current daily rate (order totals hid line gaps)
-        m0 = today.replace(day=1)
-        mtd = dict(db.query(DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions))
-                   .filter(DailyDelivery.external_line_item_id.isnot(None), DailyDelivery.date >= m0)
-                   .group_by(DailyDelivery.external_line_item_id).all())
-        wk = dict(db.query(DailyDelivery.external_line_item_id, func.sum(DailyDelivery.impressions))
-                  .filter(DailyDelivery.external_line_item_id.isnot(None), DailyDelivery.date >= today - dt.timedelta(days=8),
-                          DailyDelivery.date < today - dt.timedelta(days=1))
-                  .group_by(DailyDelivery.external_line_item_id).all())
-        lines = [{
-            "line_item_id": li.external_id,
-            "line_item_name": li.name,
-            "product": li.product,
-            "status": li.status,
-            "start_date": iso(li.start_date or o.start_date),
-            "end_date": iso(li.end_date or o.end_date),
-            "monthly_impressions": li.monthly_impressions,
-            "client_monthly_budget": li.client_monthly_budget,
-            "sold_strategies": li.sold_strategies,
-            "order_id": o.external_order_id,
-            "order_name": o.name,
-            "order_type": o.order_type,
-            "order_status": o.status,
-            "order_start_date": iso(o.start_date),
-            "order_end_date": iso(o.end_date),
-            "buyer": o.buyer or c.buyer,
-            "client": c.name,
-            "market": c.market,
-            "delivered_to_date": int(served.get(li.external_id, (0, None))[0] or 0),
-            "delivered_through": iso(served.get(li.external_id, (0, None))[1]),
-            "delivered_month": int(mtd.get(li.external_id) or 0),  # since the 1st of this month
-            "delivered_7d": int(wk.get(li.external_id) or 0),  # the 7 days ending 2 days ago (RZ lags a day)
-        } for li, o, c in rows]
-    # rz_synced_at: when that RZ sync landed (UTC), so the launcher can show a time, not just the day
-    return {"rz_synced": rz.split("/")[-1] if rz else None,
-            "rz_synced_at": rz_at.isoformat() + "Z" if rz_at else None, "count": len(lines), "lines": lines}
+    # Delivered to date per line, every data source, plus the last day with data, so a tool can work out
+    # what's left without an RZ login (Paul's worker, 11/25)
+    lid = DailyDelivery.external_line_item_id
+    scope = (lid == line) if line else lid.isnot(None)
+    served = {k: (imps, last) for k, imps, last in db.query(
+        lid, func.sum(DailyDelivery.impressions), func.max(DailyDelivery.date))
+        .filter(scope).group_by(lid)}
+    # 12/27 launcher (kiri's December 90% rule for AdLib moves): this month's delivery and the last 7 days per line,
+    # so a tool can tell what a line served in December and its current daily rate (order totals hid line gaps)
+    mtd = {k: v for k, v in db.query(lid, func.sum(DailyDelivery.impressions))
+           .filter(scope, DailyDelivery.date >= today.replace(day=1)).group_by(lid)}
+    wk = {k: v for k, v in db.query(lid, func.sum(DailyDelivery.impressions))
+          .filter(scope, DailyDelivery.date >= today - dt.timedelta(days=8),
+                  DailyDelivery.date < today - dt.timedelta(days=1)).group_by(lid)}
+
+    # Columns, not whole rows: the full book as objects was several hundred MB.
+    query = (db.query(
+        LineItem.external_id, LineItem.name, LineItem.product, LineItem.status, LineItem.start_date,
+        LineItem.end_date, LineItem.monthly_impressions, LineItem.client_monthly_budget, LineItem.sold_strategies,
+        Order.external_order_id, Order.name.label("order_name"), Order.order_type, Order.status.label("order_status"),
+        Order.start_date.label("order_start"), Order.end_date.label("order_end"), Order.buyer,
+        Client.buyer.label("client_buyer"), Client.name.label("client"), Client.market)
+        .select_from(LineItem)
+        .join(Order, LineItem.order_id == Order.id)
+        .join(Client, Order.client_id == Client.id)
+        .filter(LineItem.external_id == line if line else LineItem.external_id.isnot(None))
+        .order_by(LineItem.id))
+    for r in query.yield_per(2000):
+        end = r.end_date or r.order_end
+        # ?active=1: Insertion Orders still to run (live, pending or paused), for the launcher's order list
+        if active and not (r.order_type == "Insertion Order" and (end is None or end >= today)
+                           and (r.status or r.order_status or "").startswith(("IO Live", "IO Pending", "IO Paused"))):
+            continue
+        total, last = served.get(r.external_id, (0, None))
+        yield {
+            "line_item_id": r.external_id,
+            "line_item_name": r.name,
+            "product": r.product,
+            "status": r.status,
+            "start_date": iso(r.start_date or r.order_start),
+            "end_date": iso(end),
+            "monthly_impressions": r.monthly_impressions,
+            "client_monthly_budget": r.client_monthly_budget,
+            "sold_strategies": r.sold_strategies,
+            "order_id": r.external_order_id,
+            "order_name": r.order_name,
+            "order_type": r.order_type,
+            "order_status": r.order_status,
+            "order_start_date": iso(r.order_start),
+            "order_end_date": iso(r.order_end),
+            "buyer": r.buyer or r.client_buyer,
+            "client": r.client,
+            "market": r.market,
+            "delivered_to_date": int(total or 0),
+            "delivered_through": iso(last),
+            "delivered_month": int(mtd.get(r.external_id) or 0),  # since the 1st of this month
+            "delivered_7d": int(wk.get(r.external_id) or 0),  # the 7 days ending 2 days ago (RZ lags a day)
+        }
 
 
 def _adtini_token_ok(body: dict | None = None) -> bool:
