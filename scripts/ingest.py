@@ -152,6 +152,16 @@ def rz_topup(log: logging.Logger) -> bool:
     return changed
 
 
+def save_months(log: logging.Logger) -> None:
+    """Save each finished month's totals, which pages read instead of the daily history."""
+    import rollups
+
+    try:
+        rollups.roll(session_scope, log)
+    except Exception:  # pages read the daily rows for any month not saved
+        log.exception("saving month totals failed")
+
+
 def main() -> int:
     logging.basicConfig(
         level=logging.INFO,
@@ -191,6 +201,7 @@ def main() -> int:
         if rz_topup(log):
             with session_scope() as session:
                 log.info("order book: %s", adopt_unmatched_delivery(session).summary())
+            save_months(log)
             import monthly
             monthly.prebuild(session_scope, settings.build, log)
         return 0
@@ -198,6 +209,7 @@ def main() -> int:
     if "--rz-only" in sys.argv:
         if sync_rz_orders(log):
             draft_splits(log)
+        save_months(log)
         return 0
 
     if only:
@@ -283,6 +295,9 @@ def main() -> int:
     if result.files_loaded or rz_changed:
         draft_splits(log, clean="--clean-splits" in sys.argv)
         step_done(log, "splits")
+
+    save_months(log)
+    step_done(log, "month totals")
 
     # The Monthly Impressions page reads a stored copy, built here so nobody
     # waits on it (last month + this month to date).

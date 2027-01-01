@@ -11,8 +11,9 @@ import re
 import threading
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from itertools import chain
 
-from sqlalchemy import case, false, func, or_, select, tuple_
+from sqlalchemy import and_, case, false, func, literal, or_, select, tuple_
 from sqlalchemy.orm import selectinload
 
 from models import (
@@ -20,6 +21,7 @@ from models import (
     Client,
     DailyDelivery,
     DayNote,
+    DeliveryMonth,
     FeedCampaign,
     LineItem,
     Order,
@@ -27,6 +29,7 @@ from models import (
 )
 import ratecard
 import products
+import rollups
 import timing
 import sheets
 import team as team_sheet
@@ -134,7 +137,7 @@ class _Join:
     def external_ids(self) -> list[str | None]:
         return [li_id for (_, li_id) in self.by_id]
 
-    def where(self):
+    def where(self, table=DailyDelivery):
         """Everything either route could claim, as one filter.
 
         The links go in as a row-value `IN` rather than an `OR` per link: the
@@ -143,12 +146,12 @@ class _Join:
         """
         clauses = []
         if self.by_id:
-            clauses.append(DailyDelivery.external_line_item_id.in_(self.external_ids))
+            clauses.append(table.external_line_item_id.in_(self.external_ids))
         for tail in self.by_tail:
-            clauses.append(DailyDelivery.external_line_item_id.like(f"% - {tail}"))
+            clauses.append(table.external_line_item_id.like(f"% - {tail}"))
         if self.by_link:
             clauses.append(
-                tuple_(DailyDelivery.data_source, DailyDelivery.campaign_id).in_(
+                tuple_(table.data_source, table.campaign_id).in_(
                     list(self.by_link)
                 )
             )
@@ -361,14 +364,66 @@ def _daily_from_strategies(
     return out
 
 
+def _saved_rows(session, join: _Join, line_items: list[LineItem], saved: set[dt.date],
+                stmt, whole: dict[int, set[dt.date]]) -> list[tuple]:
+    """The saved months in the daily query's own columns. A month is one row
+    when the line ran through all of it. The month a line starts, ends or
+    first serves in, and every month of a shared campaign, is read by day."""
+    M = DeliveryMonth
+    months = session.execute(
+        select(
+            M.external_order_id, M.external_line_item_id, M.data_source, M.campaign_id,
+            M.first_day, M.impressions, M.clicks, M.cost, M.conversions, M.month,
+        ).where(join.where(M), M.month.in_(saved))
+    ).all()
+    cut: dict[int, set] = {
+        li.id: {rollups.month_of(d) for d in (li.start_date, li.end_date,
+                                              li.order.start_date, li.order.end_date) if d}
+        for li in line_items
+    }
+    found, first = [], {}
+    for r in months:
+        target = None
+        if (r.data_source, r.campaign_id) not in join.shared:
+            target = join.resolve(*r[:5])
+            if target is None:
+                continue
+            first[target] = min(r.month, first.get(target, r.month))
+        found.append((target, r))
+
+    out: list[tuple] = []
+    by_day: dict[dt.date, set] = defaultdict(set)
+    for target, r in found:
+        if target is None or r.month in cut[target] or r.month == first[target]:
+            by_day[r.month].add(tuple(r[:4]))
+        else:
+            out.append(tuple(r[:9]))
+            whole.setdefault(target, set()).add(r.month)
+    for month, keys in by_day.items():
+        out.extend(
+            tuple(r) for r in session.execute(stmt.where(
+                DailyDelivery.date >= month, DailyDelivery.date < rollups.after(month),
+                tuple_(DailyDelivery.data_source, DailyDelivery.campaign_id).in_({k[2:] for k in keys})))
+            if tuple(r[:4]) in keys
+        )
+    return out
+
+
 @timing.timed("daily query")
 def _daily_by_line_item(
-    session, line_items: list[LineItem]
+    session, line_items: list[LineItem], as_of: dt.date | None = None,
+    whole: dict[int, set[dt.date]] | None = None,
 ) -> dict[int, list[DailyPoint]]:
-    """Delivery per line item per day, summed across its strategies."""
+    """Delivery per line item per day, summed across its strategies.
+
+    With `whole`, a finished month that a line ran through start to end may
+    come back as one point on the month's first day served, read from the
+    saved months. Those months are listed in `whole` by line item, so the
+    caller can tell when a total could depend on a day inside one."""
     join = _delivery_join(session, line_items)
     if not join:
         return {}
+    saved = rollups.done(session, before=as_of) if whole is not None else set()
 
     stmt = (
         select(
@@ -382,7 +437,6 @@ def _daily_by_line_item(
             func.sum(DailyDelivery.cost),
             func.sum(DailyDelivery.conversions),
         )
-        .where(join.where())
         .group_by(
             DailyDelivery.external_order_id,
             DailyDelivery.external_line_item_id,
@@ -398,9 +452,12 @@ def _daily_by_line_item(
     totals: dict[int, dict[dt.date, list[float]]] = defaultdict(
         lambda: defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
     )
+    rows = session.execute(stmt.where(join.where(), rollups.days_not_in(saved)))
+    if saved:
+        rows = chain(rows, _saved_rows(session, join, line_items, saved, stmt, whole))
     for (
         order_id, li_id, source, campaign, date, impressions, clicks, cost, conversions
-    ) in session.execute(stmt):
+    ) in rows:
         target = join.resolve(order_id, li_id, source, campaign, date)
         if target is None:
             continue
@@ -1217,6 +1274,13 @@ def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrS
     def within(cond, column):
         return func.sum(case((cond, column), else_=0.0))
 
+    since = as_of - dt.timedelta(days=CTR_PLATFORM_DAYS - 1)
+    saved = rollups.done(session, before=prior_from, since=since)
+    M, zero = DeliveryMonth, literal(0.0)
+    months = select(
+        M.external_order_id, M.external_line_item_id, M.data_source, M.campaign_id, M.product,
+        M.impressions, M.clicks, zero, zero, zero, zero,
+    ).where(join.where(M), M.month.in_(saved))
     stmt = (
         select(
             DailyDelivery.external_order_id,
@@ -1234,7 +1298,7 @@ def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrS
         # Platform CTRs (AdLib vs StackAdapt) over the last CTR_PLATFORM_DAYS:
         # summing all history scanned every backfilled year on each overview load.
         .where(join.where(), DailyDelivery.date <= as_of,
-               DailyDelivery.date > as_of - dt.timedelta(days=CTR_PLATFORM_DAYS))
+               DailyDelivery.date >= since, rollups.days_not_in(saved))
         .group_by(
             DailyDelivery.external_order_id,
             DailyDelivery.external_line_item_id,
@@ -1245,7 +1309,8 @@ def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrS
     )
     order_of = {li.id: li.order_id for li in line_items}
     out: dict[int, CtrStats] = {}
-    for order_id, li_id, source, campaign, feed, imps, clicks, w_i, w_c, p_i, p_c in session.execute(stmt):
+    for order_id, li_id, source, campaign, feed, imps, clicks, w_i, w_c, p_i, p_c in chain(
+            session.execute(stmt), session.execute(months) if saved else ()):
         if no_ctr(feed, feed=True):
             continue
         target = join.resolve(order_id, li_id, source, campaign)
@@ -1534,6 +1599,10 @@ def hidden_matches(
     return out
 
 
+def _cuts_a_month(row: PacingRow, whole: set[dt.date]) -> bool:
+    return any(d and rollups.month_of(d) in whole for d in (row.start_date, row.end_date, row.first_served))
+
+
 @timing.timed("overview")
 def overview(
     session,
@@ -1592,7 +1661,14 @@ def overview(
     totals, spilled = _totals_by_line_item(session, all_line_items, as_of)
     # Whatever ran outside its own flight still has to be worked out day by
     # day, because only that can tell the two apart.
-    daily = _daily_by_line_item(session, spilled) if spilled else {}
+    whole: dict[int, set[dt.date]] = {}
+    daily = _daily_by_line_item(session, spilled, as_of, whole) if spilled else {}
+    # A flight the engine worked out to start or end inside a month that came
+    # back as one point needs that month's days after all.
+    redo = [li for li in spilled if li.id in whole and _cuts_a_month(
+        compute_row(li, li.order, daily.get(li.id, []), as_of), whole[li.id])]
+    if redo:
+        daily.update(_daily_by_line_item(session, redo))
 
     out: list[OverviewRow] = []
     team_codes: dict[int, list[str]] = {}
@@ -2401,6 +2477,16 @@ def _totals_by_line_item(
     month_start, _ = month_bounds(as_of)
     in_month = (DailyDelivery.date >= month_start) & (DailyDelivery.date <= month_through(as_of))
 
+    # Finished months come from the saved totals, the rest from the days.
+    saved = rollups.done(session, before=as_of)
+    M, zero = DeliveryMonth, literal(0.0)
+    months = select(
+        M.external_order_id, M.external_line_item_id, M.data_source, M.campaign_id,
+        func.sum(M.impressions), func.sum(M.clicks), func.sum(M.cost), func.sum(M.conversions),
+        zero, zero, zero, zero, func.min(M.first_day), func.max(M.last_day),
+    ).where(join.where(M), M.month.in_(saved)).group_by(
+        M.external_order_id, M.external_line_item_id, M.data_source, M.campaign_id)
+
     def month_of(column):
         return func.sum(case((in_month, column), else_=0.0))
 
@@ -2421,7 +2507,7 @@ def _totals_by_line_item(
             func.min(DailyDelivery.date),
             func.max(DailyDelivery.date),
         )
-        .where(join.where())
+        .where(join.where(), rollups.days_not_in(saved))
         .group_by(
             DailyDelivery.external_order_id,
             DailyDelivery.external_line_item_id,
@@ -2437,7 +2523,7 @@ def _totals_by_line_item(
         impressions, clicks, cost, conversions,
         m_impressions, m_clicks, m_cost, m_conversions,
         first, last,
-    ) in session.execute(stmt):
+    ) in chain(session.execute(stmt), session.execute(months) if saved else ()):
         if (source, campaign) in join.shared and join.resolve(order_id, li_id) is None:
             # Shared campaign: split by day on the slow path.
             shared_items.update(

@@ -527,6 +527,38 @@ class ApiCopy(Base):
     meta: Mapped[str] = mapped_column(Text)
 
 
+class DeliveryMonth(Base):
+    """One finished month of delivery per campaign and line (rollups.py)."""
+
+    __tablename__ = "delivery_months"
+    __table_args__ = (
+        Index("ix_delivery_months_line", "external_line_item_id"),
+        Index("ix_delivery_months_campaign", "data_source", "campaign_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    month: Mapped[dt.date] = mapped_column(Date, index=True)
+    external_order_id: Mapped[str | None] = mapped_column(String(64))
+    external_line_item_id: Mapped[str | None] = mapped_column(String(64))
+    data_source: Mapped[str] = mapped_column(String(120))
+    campaign_id: Mapped[str] = mapped_column(String(64))
+    product: Mapped[str | None] = mapped_column(String(120))
+    impressions: Mapped[float] = mapped_column(Float)
+    clicks: Mapped[float] = mapped_column(Float)
+    cost: Mapped[float] = mapped_column(Float)
+    conversions: Mapped[float] = mapped_column(Float)
+    first_day: Mapped[dt.date] = mapped_column(Date)
+    last_day: Mapped[dt.date] = mapped_column(Date)
+
+
+class DeliveryMonthDone(Base):
+    """A month whose `delivery_months` rows match the daily rows."""
+
+    __tablename__ = "delivery_months_done"
+
+    month: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+
+
 class PinnedOrder(Base):
     """An order starred for the Pinned page. Kept on the server so pins
     follow the buyer across browsers."""
