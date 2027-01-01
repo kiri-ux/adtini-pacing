@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 
-from sqlalchemy import and_, delete, func, insert, literal, or_, select, text
+from sqlalchemy import and_, case, delete, func, insert, literal, or_, select, text
 
 from models import DailyDelivery, DeliveryMonth, DeliveryMonthDone
 
@@ -81,10 +81,11 @@ def roll(session_scope, log: logging.Logger | None = None, today: dt.date | None
             _lock(session, shared=False)
             session.execute(delete(DeliveryMonth).where(DeliveryMonth.month == m))
             session.execute(insert(DeliveryMonth).from_select(
-                ["month", *KEYS, *SUMS, "first_day", "last_day"],
+                ["month", *KEYS, *SUMS, "first_day", "last_day", "first_impressions", "first_cost"],
                 select(literal(m, DeliveryMonth.month.type), *keys,
                        *[func.coalesce(func.sum(getattr(D, s)), 0.0) for s in SUMS],
-                       func.min(D.date), func.max(D.date))
+                       func.min(D.date), func.max(D.date),
+                       func.min(case((D.impressions != 0, D.date))), func.min(case((D.cost != 0, D.date))))
                 .where(D.date >= m, D.date < after(m)).group_by(*keys),
                 include_defaults=False,
             ))
