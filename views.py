@@ -1550,6 +1550,30 @@ def _query_clause(query: str):
     )
 
 
+def find_orders(session, query: str, limit: int = 8) -> list[dict]:
+    """The orders a search finds, running ones first, then the latest to end."""
+    today = dt.date.today()
+    running = and_(Order.active.is_(True), or_(Order.end_date.is_(None), Order.end_date >= today))
+    found = session.execute(
+        select(Order.id, Order.external_order_id, Order.end_date, running, Client.name, Client.market)
+        .join(Client, Client.id == Order.client_id)
+        .where(_query_clause(query))
+        .order_by(running.desc(), Order.end_date.desc(), Order.id.desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "id": id_,
+            "order": number or "",
+            "client": client,
+            "partner": market or "",
+            "running": bool(on),
+            "end": end.isoformat() if end else None,
+        }
+        for id_, number, end, on, client, market in found
+    ]
+
+
 @dataclass
 class HiddenOrder:
     """An order the search matched and the filters then dropped."""

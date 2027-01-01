@@ -18,7 +18,8 @@
       tip = document.createElement("div");
       tip.className = "mtip floating";
       tip.setAttribute("role", "tooltip");
-      document.body.appendChild(tip);
+      // inside the launcher the panel stays in the pacing view, where its styles are
+      (document.getElementById("pcview") || document.body).appendChild(tip);
     }
     return tip;
   }

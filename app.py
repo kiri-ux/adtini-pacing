@@ -1894,6 +1894,17 @@ def pinned():
         )
 
 
+@app.route("/search")
+@login_required
+def search_orders():
+    """Orders by client, name or number, for the launcher's Ctrl K."""
+    query = (request.args.get("q") or "").strip()
+    if len(query) < 2:
+        return jsonify(orders=[])
+    with session_scope() as db:
+        return jsonify(orders=views.find_orders(db, query))
+
+
 @app.route("/pins")
 @login_required
 def pins_list():

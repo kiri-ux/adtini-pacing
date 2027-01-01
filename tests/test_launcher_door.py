@@ -50,9 +50,12 @@ def test_every_address_stays_under_pacing(site, monkeypatch):  # noqa: F811
 def test_scripts_point_under_pacing_too(site, monkeypatch):  # noqa: F811
     app_module, _ = site
     c = _locked(app_module, monkeypatch)
-    js = c.get("/static/look.js", headers=DOOR).get_data(as_text=True)
+    js = c.get("/static/ordertable.js", headers=DOOR).get_data(as_text=True)
     assert 'fetch("/pacing/pins"' in js and '"/pacing/orders/"' in js
-    assert 'fetch("/pins"' in c.get("/static/look.js").get_data(as_text=True)
+    assert 'fetch("/pins"' in c.get("/static/ordertable.js").get_data(as_text=True)
+    # the launcher's own side names /pacing itself, so nothing in it changes on the way
+    page = c.get("/static/launcher_page.js")
+    assert c.get("/static/launcher_page.js", headers=DOOR).get_data() == page.get_data()
     # Campaign Recs come from Insights, whose addresses stay as they are (1/1: they got /pacing and didn't load)
     assert "api + '/api/line_recs/'" in c.get("/static/sarecs.js", headers=DOOR).get_data(as_text=True)
     again = c.get("/static/look.js", headers={**DOOR, "If-None-Match": c.get("/static/look.js").headers["ETag"]})
@@ -83,3 +86,15 @@ def test_buyer_of():
     assert launcher_door.buyer_of("lauraostrowski@vicimediainc.com", names) == "Laura"
     assert launcher_door.buyer_of("matt@vicimediainc.com", names) is None
     assert launcher_door.buyer_of("", names) is None
+
+
+def test_search_finds_orders_for_ctrl_k(site, monkeypatch):  # noqa: F811
+    app_module, (order_id, _) = site
+    c = _locked(app_module, monkeypatch)
+    assert c.get("/search?q=forrest").status_code == 302
+    for q in ("forrest", "51200", "  Design gr"):
+        got = c.get("/search", query_string={"q": q}, headers=DOOR).get_json()["orders"]
+        assert [(o["id"], o["order"]) for o in got] == [(order_id, "51200")], q
+        assert got[0]["client"] == "Forrest Design Group"
+    assert c.get("/search?q=f", headers=DOOR).get_json() == {"orders": []}
+    assert c.get("/search?q=nobody", headers=DOOR).get_json() == {"orders": []}
