@@ -70,8 +70,8 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
       function render() {
         var done = tab === 'done', nOpen = 0, nDone = 0;
         j.groups.forEach(function (g) { (g.recs || []).forEach(function (r) { if (r.pushed) nDone++; else nOpen++; }); });
-        var tabs = '<div class="seg recseg"><button type="button" data-tab="open"' + (done ? '' : ' class="on"') + '>Open (' + nOpen + ')</button>' +
-          '<button type="button" data-tab="done"' + (done ? ' class="on"' : '') + '>Completed (' + nDone + ')</button></div>';
+        var tabs = '<div class="seg recseg"><button type="button" data-rectab="open"' + (done ? '' : ' class="on"') + '>Open (' + nOpen + ')</button>' +
+          '<button type="button" data-rectab="done"' + (done ? ' class="on"' : '') + '>Completed (' + nDone + ')</button></div>';
         var html = j.groups.map(function (g) {
           var recs = (g.recs || []).filter(function (r) { return !!r.pushed === done; });
           if (done && !recs.length) return '';
@@ -86,7 +86,7 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
       card.hidden = false;
       body.addEventListener('click', function (e) {
         var t = e.target.closest('.recseg button');
-        if (t) { tab = t.dataset.tab; render(); return; }
+        if (t) { tab = t.dataset.rectab; render(); return; }
         var b = e.target.closest('.recpush, .recdrop');
         if (!b || b.disabled) return;
         var drop = b.classList.contains('recdrop');
@@ -103,7 +103,7 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
               td.innerHTML = '<span class="recdone">' + esc(res.result) + '</span>' + (drop ? '' : liveLink(res.result, b.dataset.link));
               var r = byRid[b.dataset.rid];
               if (r) r.pushed = {result: res.result, at: new Date().toISOString()};
-              var seg = body.querySelector('.recseg [data-tab="done"]'), open = body.querySelector('.recseg [data-tab="open"]');
+              var seg = body.querySelector('.recseg [data-rectab="done"]'), open = body.querySelector('.recseg [data-rectab="open"]');
               var n = function (el) { return +(/\((\d+)\)/.exec(el.textContent) || [0, 0])[1]; };
               if (seg && open) { seg.textContent = 'Completed (' + (n(seg) + 1) + ')'; open.textContent = 'Open (' + Math.max(0, n(open) - 1) + ')'; }
             } else {

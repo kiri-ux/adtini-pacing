@@ -1,11 +1,9 @@
-/* Monthly Impressions: search, tiles, sorting, notes. root = the page, or the launcher's #pcview,
-   where every id starts with "pc-" (launcher_page.js). */
-(window.PageStart = window.PageStart || {}).monthly = function (root) {
-  function get(id){ return root.querySelector('[id="'+id+'"],[id="pc-'+id+'"]'); }
-  var page=root.querySelector('[data-page=monthly]'), t=get('mi'), q=get('mi-q'), c=get('mi-count');
+/* Monthly Impressions: search, tiles, sorting, notes. */
+(function(){
+  var page=document.getElementById('orders'), t=document.getElementById('mi'), q=document.getElementById('mi-q'), c=document.getElementById('mi-count');
   if(!t)return;  // still building
   var body=t.tBodies[0];
-  var sc=get('miscroll');
+  var sc=document.getElementById('miscroll');
   sc.addEventListener('scroll',function(){sc.classList.toggle('sideways',sc.scrollLeft>0)},{passive:true});
   body.addEventListener('click',function(e){
     var b=e.target.closest('.pen'); if(!b)return;
@@ -36,10 +34,10 @@
     c.textContent=n.toLocaleString()+' rows';
   }
   q.addEventListener('input',apply);
-  root.querySelectorAll('.stile[data-flag]').forEach(function(b){
+  document.querySelectorAll('.stile[data-flag]').forEach(function(b){
     b.addEventListener('click',function(){
       flag=flag===b.dataset.flag?'':b.dataset.flag;
-      root.querySelectorAll('.stile[data-flag]').forEach(function(x){x.classList.toggle('on',x===b&&!!flag);});
+      document.querySelectorAll('.stile[data-flag]').forEach(function(x){x.classList.toggle('on',x===b&&!!flag);});
       apply();
     });
   });
@@ -57,5 +55,4 @@
       asc=!asc; rows.forEach(function(r){body.appendChild(r);});
     });
   });
-};
-if (!document.getElementById('pcview')) PageStart.monthly(document);
+})();

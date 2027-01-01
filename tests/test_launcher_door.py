@@ -99,3 +99,17 @@ def test_search_finds_orders_for_ctrl_k(site, monkeypatch):  # noqa: F811
         assert got[0]["client"] == "Forrest Design Group"
     assert c.get("/search?q=f", headers=DOOR).get_json() == {"orders": []}
     assert c.get("/search?q=nobody", headers=DOOR).get_json() == {"orders": []}
+
+
+def test_a_form_sent_from_a_launcher_page_says_where_it_goes(site, monkeypatch):  # noqa: F811
+    app_module, (order_id, line_id) = site
+    c = _locked(app_module, monkeypatch)
+    line = f"/orders/{order_id}/details/{line_id}"
+    page = {**DOOR, "X-Launcher-Page": line + "?month=2026-10"}
+    r = c.post(f"/orders/{order_id}/notes", data={"body": "hi"}, headers=page)
+    assert r.status_code == 200 and r.get_json()["go"].startswith(f"/pacing/orders/{order_id}")
+    assert int(r.headers["Content-Length"]) == len(r.data)
+    assert any("path=/pacing" in v.lower() for v in r.headers.getlist("Set-Cookie"))  # carries the saved message
+    # linking a row goes back to the page it was on
+    r = c.post(line + "/link", data={"key": "x"}, headers=page)
+    assert r.get_json()["go"].endswith(f"/pacing{line}?month=2026-10")

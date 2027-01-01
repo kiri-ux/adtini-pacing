@@ -77,3 +77,8 @@
     if (button) apply(button.dataset.range);
   });
 })();
+
+/* "Add note" on the order list lands on the Notes drawer. */
+(function () {
+  if (location.hash === '#notesdrawer') { var nd = document.getElementById('notesdrawer'); if (nd) { nd.open = true; setTimeout(function () { nd.scrollIntoView({ block: 'start' }); var f = nd.querySelector('textarea, input[type=text]'); if (f) f.focus(); }, 50); } }
+})();
