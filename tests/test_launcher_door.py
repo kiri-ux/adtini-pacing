@@ -56,6 +56,7 @@ def test_scripts_point_under_pacing_too(site, monkeypatch):  # noqa: F811
     # the launcher's own side names /pacing itself, so nothing in it changes on the way
     page = c.get("/static/launcher_page.js")
     assert c.get("/static/launcher_page.js", headers=DOOR).get_data() == page.get_data()
+    assert c.get("/static/monthly.js", headers=DOOR).get_data() == c.get("/static/monthly.js").get_data()
     # Campaign Recs come from Insights, whose addresses stay as they are (1/1: they got /pacing and didn't load)
     assert "api + '/api/line_recs/'" in c.get("/static/sarecs.js", headers=DOOR).get_data(as_text=True)
     again = c.get("/static/look.js", headers={**DOOR, "If-None-Match": c.get("/static/look.js").headers["ETag"]})

@@ -68,7 +68,7 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
 </style>
 {% macro initials(n) -%}{{ (n.split()|map('first')|join)[:2]|upper }}{%- endmacro %}
 {% set WORD = {'far': 'Off pace', 'off': 'Off this month', 'mid': 'Mid-month', '': 'On pace'} %}
-<section id="orders" class="panel card">
+<section id="orders" class="panel card" data-page="monthly" data-month="{{ month.strftime('%Y-%m') }}" data-note-url="{{ url_for('monthly_note') }}">
 {% set mtd = rows and rows[0].mtd %}
 <div class="migbar statsrow mistats"><div class="seg ordtabs">
   <a href="{{ url_for('monthly_page', month=last.strftime('%Y-%m'), buyer=buyer or None) }}" class="{{ 'on' if month == last }}">Last month ({{ last.strftime('%b') }})</a>
@@ -98,7 +98,7 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
   </select>
   <span id="mi-count" class="mi-count">{{ '{:,}'.format(rows|length) }} rows</span>
   <label class="fsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="mi-q" type="search" placeholder="Search client, partner, buyer" onkeydown="if(event.key==='Enter')event.preventDefault()"></label>
-  <a class="dlbtn" href="{{ url_for('export_monthly_impressions', month=month.strftime('%Y-%m'), buyer=buyer or None) }}"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download .xlsx</a>
+  <a class="dlbtn" download href="{{ url_for('export_monthly_impressions', month=month.strftime('%Y-%m'), buyer=buyer or None) }}"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download .xlsx</a>
   {% endif %}
 </form>
 
@@ -133,65 +133,8 @@ table.mi td.nt .txt.saved{background:#E3F4EA;border-radius:4px}
   </tbody>
 </table>
 </div>
-<script>
-(function(){
-  var t=document.getElementById('mi'), q=document.getElementById('mi-q'), c=document.getElementById('mi-count');
-  var body=t.tBodies[0];
-  function longs(){}
-  var sc=document.getElementById('miscroll');
-  sc.addEventListener('scroll',function(){sc.classList.toggle('sideways',sc.scrollLeft>0)},{passive:true});
-  body.addEventListener('click',function(e){
-    var b=e.target.closest('.pen'); if(!b)return;
-    var td=b.closest('td'); td.classList.add('edit');
-    var a=td.querySelector('textarea'); a.focus(); a.setSelectionRange(a.value.length,a.value.length);
-  });
-  body.addEventListener('keydown',function(e){
-    var a=e.target; if(a.tagName!=='TEXTAREA')return;
-    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();a.blur();}
-    if(e.key==='Escape'){a.value=a.closest('td').querySelector('.txt').textContent;a.blur();}
-  });
-  body.addEventListener('focusout',function(e){
-    var a=e.target; if(a.tagName!=='TEXTAREA')return;
-    var td=a.closest('td'), txt=td.querySelector('.txt');
-    td.classList.remove('edit');
-    if(a.value===txt.textContent)return;
-    txt.textContent=a.value; var nb=td.querySelector('.nb'); nb.dataset.tip=nb.textContent;
-    fetch('{{ url_for('monthly_note') }}',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({month:'{{ month.strftime('%Y-%m') }}',key:a.dataset.k,body:a.value})})
-      .then(function(r){if(r.ok){txt.classList.add('saved');setTimeout(function(){txt.classList.remove('saved')},1500);}else{txt.style.color='#b42318';}});
-  });
-  var flag='';
-  function apply(){
-    var s=q.value.toLowerCase(), n=0;
-    for(var r of body.rows){var ta=r.querySelector('textarea'); var pc=r.querySelector('td.p');
-      var ok=(!s||(r.textContent+' '+(ta?ta.value:'')).toLowerCase().indexOf(s)>-1)&&(!flag||(pc&&pc.dataset.flag===flag));
-      r.style.display=ok?'':'none'; if(ok)n++;}
-    c.textContent=n.toLocaleString()+' rows';
-  }
-  q.addEventListener('input',apply);
-  document.querySelectorAll('.stile[data-flag]').forEach(function(b){
-    b.addEventListener('click',function(){
-      flag=flag===b.dataset.flag?'':b.dataset.flag;
-      document.querySelectorAll('.stile[data-flag]').forEach(function(x){x.classList.toggle('on',x===b&&!!flag);});
-      apply();
-    });
-  });
-  t.tHead.rows[0].querySelectorAll('th').forEach(function(th,i){
-    var asc=true;
-    th.addEventListener('click',function(){
-      var rows=[].slice.call(body.rows);
-      rows.sort(function(a,b){
-        var x=a.cells[i], y=b.cells[i];
-        var xv=x.dataset.v!==undefined?x.dataset.v:x.textContent, yv=y.dataset.v!==undefined?y.dataset.v:y.textContent;
-        var xn=parseFloat(xv), yn=parseFloat(yv);
-        var r=(!isNaN(xn)&&!isNaN(yn))?xn-yn:String(xv).localeCompare(String(yv));
-        return asc?r:-r;
-      });
-      asc=!asc; rows.forEach(function(r){body.appendChild(r);});
-    });
-  });
-})();
-</script>
 {% endif %}
 </section>
 {% endblock %}
+
+{% block scripts %}<script src="/static/monthly.js" defer></script>{% endblock %}

@@ -7,7 +7,7 @@
    Ids: every id from a pacing page gets "pc-" in front, since the launcher has an #ordtable too. */
 window.PacingPages = (() => {
   const BASE = "/pacing";
-  const HERE = ["", "my-day", "pinned"];  // no slash in front: launcher_door.py would add /pacing
+  const HERE = ["", "my-day", "pinned", "monthly"];  // no slash in front: launcher_door.py would add /pacing
   const view = document.getElementById("pcview"), ext = document.getElementById("extview"), frame = document.getElementById("extframe");
   const body = document.createElement("div"); body.className = "pwrap"; view.append(body);
   let shown = "", html = "", turn = 0;
@@ -22,7 +22,7 @@ window.PacingPages = (() => {
   const go = path => { const h = hashOf(path); if (location.hash === h) show(path, true); else location.hash = h; };
 
   // ---- styles ----
-  const IDS = "ordtable|ordscroll|orders|migstats|ordsrc|search|qviews|myviews|saveview";
+  const IDS = "ordtable|ordscroll|orders|migstats|ordsrc|search|qviews|myviews|saveview|mi|miscroll";
   const scoped = css => css
     .replace(new RegExp(`#(${IDS})(?![\\w-])`, "g"), "#pc-$1")
     .replace(/:root/g, ":scope")
@@ -34,18 +34,25 @@ window.PacingPages = (() => {
     const own = await Promise.all(["adtini", "pacing", "look"].map(n => fetch(`${BASE}/static/${n}.css`).then(r => { if (!r.ok) throw new Error(n); return r.text(); })));
     const launcher = [...document.head.querySelectorAll("style")].map(x => x.textContent).join("\n");
     const el = document.createElement("style");
-    el.textContent = `@scope (#pcview) {\n${scoped([own[0], own[1], launcher, own[2]].join("\n"))}\n}\n#pcview td.tip{display:table-cell}\nbody.dark #sub-pacing a.on{background:#2B4A75;border-color:#2B4A75;color:#fff}`;
+    el.textContent = `@scope (#pcview) {\n${scoped([own[0], own[1], launcher, own[2]].join("\n"))}\n}\n\nbody.dark #sub-pacing a.on{background:#2B4A75;border-color:#2B4A75;color:#fff}`;
     document.head.append(el);
   })();
 
   // ---- one page ----
+  // a page's own <style>, kept to #pcview like the rest; its script is named by data-page (static/<name>.js -> PageStart)
+  const own = document.createElement("style"), js = {};
+  const script = name => js[name] ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = `${BASE}/static/${name}.js`;
+    s.onload = ok; s.onerror = () => { delete js[name]; no(new Error(name)); }; document.head.append(s); });
+  let again = 0;
   const ROW = '<span class="skel" style="height:18px;margin:16px 0;width:W%"></span>';
   const fit = () => { const el = document.getElementById("pc-ordscroll"); if (!el || el.offsetParent === null) return;
     const pg = el.parentElement.querySelector(".pager");
     view.style.setProperty("--ordtop", Math.max(120, el.getBoundingClientRect().top + scrollY + (pg ? pg.offsetHeight + 16 : 0)) + "px"); };
   const ready = (path) => {
     body.querySelectorAll("[id]").forEach(x => { x.id = "pc-" + x.id; });
-    body.querySelectorAll("[data-tip],[data-tt]").forEach(x => x.classList.add("tip"));
+    // the launcher's hover tips want class "tip", which also changes an element's layout: keep the one it had
+    [...body.querySelectorAll("[data-tip]:not(.tip),[data-tt]:not(.tip)")].map(x => [x, getComputedStyle(x)]).map(([x, g]) => [x, g.display, g.position])
+      .forEach(([x, display, position]) => { x.classList.add("tip"); if (display !== "none") Object.assign(x.style, { display, position }); });
     OrderTable.paint(body);
     OrderTable.views(body, { query: () => query(path), href: qs => "/pacing/" + (qs ? "?" + qs : "") });
     const sc = document.getElementById("pc-ordscroll");
@@ -63,12 +70,21 @@ window.PacingPages = (() => {
       const text = await r.text(), doc = new DOMParser().parseFromString(text, "text/html"), got = doc.querySelector(".pwrap");
       if (mine !== turn) return;
       if (!r.ok || !got || !got.querySelector("section")) throw new Error(r.status);
+      // a page still being built asks to be loaded again
+      const meta = got.querySelector("meta[http-equiv=refresh]"); clearTimeout(again);
+      if (meta) { again = setTimeout(() => { if (!view.hidden && shown === path) draw(path, true); }, parseInt(meta.content, 10) * 1000); meta.remove(); }
       if (quiet && text === html) return;
       got.querySelectorAll("script").forEach(x => x.remove());
       got.querySelectorAll("[onchange]").forEach(x => x.removeAttribute("onchange"));  // they'd load over the launcher
+      const css = [...got.querySelectorAll("style")].map(x => { x.remove(); return x.textContent; }).join("\n");
+      const name = got.querySelector("[data-page]")?.dataset.page;
+      if (name) await script(name);
+      if (mine !== turn) return;
+      own.textContent = css ? `@scope (#pcview) {\n${scoped(css)}\n}` : ""; document.head.append(own);
       body.replaceChildren(...got.childNodes);
       shown = path; html = text;
       ready(path);
+      if (name) PageStart[name](body);
     } catch (e) {
       if (mine !== turn) return;
       if (quiet) return;
@@ -121,7 +137,7 @@ window.PacingPages = (() => {
 
   // ---- links and filters on the page ----
   view.addEventListener("click", e => {
-    const a = e.target.closest("a[href]"); if (!a || a.target || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    const a = e.target.closest("a[href]"); if (!a || a.target || a.hasAttribute("download") || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     const to = ours(a); if (to === null) return;
     e.preventDefault(); go(to);
   });
