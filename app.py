@@ -826,15 +826,20 @@ def order_detail(order_id: int):
 def line_card(line: str):
     """One line's pacing and Campaign Recs, for its card in the launcher. Empty until the line serves."""
     with session_scope() as db:
-        item = db.execute(
+        # A line can sit on more than one order (renewals, rows made from serve data alone): the one with goals is it
+        found = db.execute(
             select(LineItem).where(LineItem.external_id == line)
             .join(Order, Order.id == LineItem.order_id)
-            .order_by(Order.active.desc(), LineItem.id.desc())
-        ).scalars().first()
-        view = item and products.is_paced(item.product) and views.order_view(
-            db, item.order_id, as_of=_as_of(), line_item_id=item.id)
-        row = view and next((r for r in view.rows if r.line_item_id == item.id), None)
-        if not row or not row.to_date:
+            .order_by(LineItem.status.is_(None), Order.active.desc(), LineItem.end_date.is_(None),
+                      LineItem.end_date.desc(), LineItem.id.desc())
+        ).scalars().all()
+        for item in found:
+            view = products.is_paced(item.product) and views.order_view(
+                db, item.order_id, as_of=_as_of(), line_item_id=item.id)
+            row = view and next((r for r in view.rows if r.line_item_id == item.id), None)
+            if row and row.to_date and row.total_target:
+                break
+        else:
             return ""
         return render_template("_linecard.html", r=row, line=line, order_id=item.order_id, as_of=view.as_of)
 

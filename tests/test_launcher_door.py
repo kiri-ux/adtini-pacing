@@ -116,11 +116,16 @@ def test_a_form_sent_from_a_launcher_page_says_where_it_goes(site, monkeypatch):
 
 
 def test_a_line_shows_its_pacing_on_its_launcher_card(site, monkeypatch):  # noqa: F811
-    from models import LineItem
+    from models import LineItem, Order
     app_module, (order_id, line_id) = site
     c = _locked(app_module, monkeypatch)
     with app_module.session_scope() as db:
-        ext = db.get(LineItem, line_id).external_id
+        item = db.get(LineItem, line_id)
+        ext = item.external_id
+        # the same line again on a later order with no goals (Haven 135847 showed "59,157 / 0")
+        other = Order(client_id=item.order.client_id, name="Serve data", active=True)
+        other.line_items = [LineItem(name="x", product=item.product, external_id=ext)]
+        db.add(other)
     text = c.get(f"/line/{ext}", headers=DOOR).get_data(as_text=True)
     assert f'href="/pacing/orders/{order_id}/details/{line_id}"' in text and "This month" in text
     assert f'data-line="{ext}"' in text  # Campaign Recs
