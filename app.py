@@ -99,6 +99,15 @@ def _signed_in() -> bool:
     return bool(flask_session.get("ok")) or launcher_door.email(request.environ) is not None
 
 
+@app.before_request
+def _forward_to_launcher():
+    to = launcher_door.forward_to(request)
+    if to:
+        response = redirect(to)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+
 def login_required(view):
     @functools.wraps(view)
     def wrapped(*args, **kwargs):
