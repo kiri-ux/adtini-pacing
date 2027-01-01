@@ -53,6 +53,8 @@ def test_scripts_point_under_pacing_too(site, monkeypatch):  # noqa: F811
     js = c.get("/static/look.js", headers=DOOR).get_data(as_text=True)
     assert 'fetch("/pacing/pins"' in js and '"/pacing/orders/"' in js
     assert 'fetch("/pins"' in c.get("/static/look.js").get_data(as_text=True)
+    # Campaign Recs come from Insights, whose addresses stay as they are (1/1: they got /pacing and didn't load)
+    assert "api + '/api/line_recs/'" in c.get("/static/sarecs.js", headers=DOOR).get_data(as_text=True)
     again = c.get("/static/look.js", headers={**DOOR, "If-None-Match": c.get("/static/look.js").headers["ETag"]})
     assert again.status_code == 304
 
