@@ -41,7 +41,7 @@ window.PacingPages = (() => {
     const own = await Promise.all(["adtini", "pacing", "look"].map(n => fetch(`${BASE}/static/${n}.css`).then(r => { if (!r.ok) throw new Error(n); return r.text(); })));
     const launcher = [...document.head.querySelectorAll("style")].map(x => x.textContent).join("\n");
     const el = document.createElement("style");
-    el.textContent = `@scope (#pcview) {\n${scoped([own[0], own[1], launcher, own[2]].join("\n"))}\n}\nbody.dark #sub-pacing a.on{background:#2B4A75;border-color:#2B4A75;color:#fff}`;
+    el.textContent = `@scope (#pcview, .pccard) {\n${scoped([own[0], own[1], launcher, own[2]].join("\n"))}\n}\nbody.dark #sub-pacing a.on{background:#2B4A75;border-color:#2B4A75;color:#fff}\n.pccard.pccard.pccard{background:none!important;padding:0}\n.tolaunch{display:inline-flex;vertical-align:middle;margin-left:6px;color:#0066B3;cursor:pointer}.tolaunch svg{width:16px;height:16px;fill:currentColor}body.dark .tolaunch{color:#8FC1F2}`;
     document.head.append(el);
   })();
   const own = document.createElement("style");  // the styles a page brings itself
@@ -84,6 +84,19 @@ window.PacingPages = (() => {
     [...body.querySelectorAll("[data-tip]:not(.tip),[data-tt]:not(.tip)")].map(x => [x, getComputedStyle(x)]).map(([x, g]) => [x, g.display, g.position])
       .forEach(([x, display, position]) => { x.classList.add("tip"); if (display !== "none") Object.assign(x.style, { display, position }); });
     OrderTable.paint(body);
+    launchLinks();
+  }
+  // a line on the launcher's list opens its card there
+  const lines = () => typeof ORDERS === "undefined" ? [] : ORDERS;
+  let wait = 0;
+  function launchLinks() {
+    const spots = [...body.querySelectorAll("#elements td.orderid:not(:has(.tolaunch)), .crumbc[data-line]:not(:has(.tolaunch))")];
+    if (!spots.length) return;
+    if (!lines().length) { clearTimeout(wait); wait = setTimeout(launchLinks, 1500); return; }
+    const icon = document.querySelector(".ri[data-rgo=queue] svg");
+    for (const x of spots) { const id = x.dataset.line || x.textContent.trim(); if (!icon || !lines().some(o => String(o.line_item_id) === id)) continue;
+      const a = document.createElement("a"); a.className = "tolaunch tip"; a.dataset.tip = "Open launcher card"; a.href = "#review/" + id; a.append(icon.cloneNode(true));
+      a.onclick = e => { e.preventDefault(); openLine(id); }; x.append(a); }
   }
   let soon = 0;
   new MutationObserver(() => { if (!soon && shown) soon = requestAnimationFrame(() => { soon = 0; if (shown) prep(); }); }).observe(body, { childList: true, subtree: true });
@@ -181,6 +194,30 @@ window.PacingPages = (() => {
     e.preventDefault(); go(to);
   });
 
+  // ---- a line's pacing on its launcher card ----
+  // The launcher draws its cards again and again, so each line's box is kept and put back
+  const boxes = new Map();
+  async function fill(box, id) {
+    try {
+      const [r] = await Promise.all([plain(`${BASE}/line/${encodeURIComponent(id)}`, { credentials: "same-origin" }), styles]);
+      if (!r.ok) throw new Error(r.status);
+      box.innerHTML = await r.text();
+      const urls = [...box.querySelectorAll("script[src]")].map(x => { x.remove(); return x.getAttribute("src"); });
+      const doc = through(document, { querySelectorAll: s => box.querySelectorAll(s), querySelector: s => box.querySelector(s) });
+      for (const u of urls) new Function("document", "fetch", await script(u))(doc, plain);
+      box.hidden = !box.children.length;
+    } catch (e) { boxes.delete(id); box.remove(); }
+  }
+  function cards() {
+    document.querySelectorAll("#revlist .revbox:not(.revoldl)").forEach(card => {
+      const id = card.id.replace(/^rev-/, ""), head = card.querySelector(".revhd"); if (!head || card.querySelector(":scope > .pccard")) return;
+      let b = boxes.get(id);
+      if (!b || Date.now() - b.at > 6e5) { b = { at: Date.now(), el: document.createElement("div") }; b.el.className = "pccard"; b.el.hidden = true; boxes.set(id, b); fill(b.el, id);
+        b.el.addEventListener("click", e => { const a = e.target.closest("a[href]"), to = a && !a.target && ours(a.href); if (to && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go(to); } }); }
+      head.after(b.el);
+    });
+  }
+
   // ---- pages still in the frame ----
   const inFrame = path => {
     try { localStorage.setItem("theme", document.body.classList.contains("dark") ? "dark" : "light"); } catch (e) {}
@@ -225,5 +262,5 @@ window.PacingPages = (() => {
   OrderTable.rows(view, view);
   addEventListener("resize", fit); new ResizeObserver(fit).observe(view);
 
-  return { show, go };
+  return { show, go, cards };
 })();
