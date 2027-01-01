@@ -10,7 +10,7 @@
    No quoted "/name" in this file: launcher_door.py would put /pacing in front. */
 window.PacingPages = (() => {
   const BASE = "/pacing";
-  const HERE = /^.(my-day|pinned|monthly|home|orders.\d+(.details.\d+)?)?$/;
+  const HERE = /^.(my-day|pinned|monthly|home|data|timings|orders.\d+(.details.\d+)?)?$/;
   const SHARED = ["look", "ordertable", "tips"];  // the launcher has its own, or loaded these already
   const IDS = "ordtable|ordscroll|orders|migstats|ordsrc|search|qviews|myviews|saveview|mi|miscroll|buyer";
   const view = document.getElementById("pcview"), ext = document.getElementById("extview"), frame = document.getElementById("extframe");
@@ -26,7 +26,7 @@ window.PacingPages = (() => {
     return (u.pathname.slice(7) || "/") + u.search + u.hash; };
   const hashOf = path => "#pacing" + (path === "/" ? "" : path);
   const go = path => { const h = hashOf(path); if (location.hash === h) show(path, true); else location.hash = h; };
-  const say = (text, kind) => toast(text, kind || (/\b(error|failed|could not|couldn't|can't|cannot)\b/i.test(text) ? "bad" : "ok"));
+  const say = (text, kind) => toast(text, kind || (/\b(error|failed|could not|couldn't|can't|cannot|not loaded|not recognised)\b/i.test(text) ? "bad" : "ok"));
 
   // ---- styles ----
   const scoped = css => css
