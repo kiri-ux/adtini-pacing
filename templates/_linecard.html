@@ -1,0 +1,14 @@
+{# One line's pacing, drawn on its launcher card (static/launcher_page.js cards()). #}
+{% from "_meter.html" import meter %}
+<div class="linepace">
+  <b>Pacing</b>
+  <div><small>This month</small><span class="pair">{{ r.month_to_date|metric(r) }} <i>/ {{ r.month_goal|metric(r) }}</i></span>
+    {{ meter(r.month_to_date, r.month_on_pace, r.month_goal, r.month_delivery_ratio, r.month_pacing_pct|paceclass, r.is_money) }}</div>
+  <div><small>Total</small><span class="pair">{{ r.to_date|metric(r) }} <i>/ {{ r.total_target|metric(r) }}</i></span>
+    {{ meter(r.to_date, r.on_pace, r.total_target, r.delivery_ratio, r.pacing_pct|paceclass, r.is_money) }}</div>
+  <div><small>CTR</small><span>{{ r.ctr|pct }}</span></div>
+  <div><small>Data through</small><span>{{ as_of.strftime('%-m/%-d') }}</span></div>
+  <a class="btn2" href="{{ url_for('details_page', order_id=order_id, line_item_id=r.line_item_id) }}">Open in Pacing</a>
+</div>
+{% with line_id=line, show_line=false %}{% include "_sarecs.html" %}{% endwith %}
+<script src="/static/sarecs.js" defer></script>

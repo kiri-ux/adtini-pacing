@@ -1133,3 +1133,13 @@ nav.rail a.here{background:rgba(255,255,255,.18);color:#fff}
 /* Total pacing outside the thresholds shows red (adtini story 2046). */
 .totalpace .mfill.under,.totalpace .mfill.over{background:#C6362E}
 .totalpace .mval.pill.under,.totalpace .pace.under,.totalpace .mval.pill.over,.totalpace .pace.over{background:#FBE7E6;color:#B3261E}
+
+/* one line's pacing on its launcher card */
+.linepace{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:10px 16px;margin:10px 0;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.linepace>div:not(.meter){display:flex;align-items:center;gap:8px;white-space:nowrap}
+.linepace small{color:var(--muted);font-size:12px}
+.linepace .meter{width:190px}
+.linepace .pair i{font-style:normal;color:var(--muted)}
+.linepace .btn2{margin-left:auto}
+.linepace .btn2{text-decoration:none}
+.linepace+.sarecs{margin:10px 0;border:1px solid var(--line);border-radius:12px;box-shadow:none}

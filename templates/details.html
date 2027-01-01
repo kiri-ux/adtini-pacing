@@ -15,7 +15,7 @@
 <div class="titlebar">
   <p class="crumbs"><a href="/">Pacing</a> &rsaquo;
     <a href="{{ url_for('order_detail', order_id=o.id) }}">Order {{ o.external_order_id or o.id }}</a> &rsaquo;
-    <span class="crumbc">{{ d.item.product or d.item.name }}</span></p>
+    <span class="crumbc" data-line="{{ d.ext_id or '' }}">{{ d.item.product or d.item.name }}</span></p>
   {% if r.status or o.status %}<span class="statusbadge">{{ r.status or o.status }}</span>{% endif %}
   <span class="asof">Data through {{ d.as_of.strftime('%-m/%-d/%Y') }}</span>
   {% if siblings|length > 1 %}
