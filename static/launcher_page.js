@@ -34,7 +34,7 @@ window.PacingPages = (() => {
     const own = await Promise.all(["adtini", "pacing", "look"].map(n => fetch(`${BASE}/static/${n}.css`).then(r => { if (!r.ok) throw new Error(n); return r.text(); })));
     const launcher = [...document.head.querySelectorAll("style")].map(x => x.textContent).join("\n");
     const el = document.createElement("style");
-    el.textContent = `@scope (#pcview) {\n${scoped([own[0], own[1], launcher, own[2]].join("\n"))}\n}\n#pcview td.tip{display:table-cell}`;
+    el.textContent = `@scope (#pcview) {\n${scoped([own[0], own[1], launcher, own[2]].join("\n"))}\n}\n#pcview td.tip{display:table-cell}\nbody.dark #sub-pacing a.on{background:#2B4A75;border-color:#2B4A75;color:#fff}`;
     document.head.append(el);
   })();
 
