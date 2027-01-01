@@ -95,6 +95,7 @@ window.PacingPages = (() => {
     if (at === null) return;
     document.getElementById("extload").classList.add("gone");
     if (location.hash.split("/")[0].split("?")[0] !== "#pacing") return;
+    if (ext.hidden) return;  // Back puts the frame back to an older page behind the one on screen
     if (inHere(at)) { history.replaceState(null, "", hashOf(at)); show(at); return; }
     if (hashOf(at) !== location.hash) { history.replaceState(null, "", hashOf(at)); tabs(at); }
     // a link to a page that is drawn here leaves the frame; Ctrl K is the launcher's
