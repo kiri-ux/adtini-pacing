@@ -549,6 +549,9 @@ class DeliveryMonth(Base):
     conversions: Mapped[float] = mapped_column(Float)
     first_day: Mapped[dt.date] = mapped_column(Date)
     last_day: Mapped[dt.date] = mapped_column(Date)
+    # the first days with impressions and with cost; empty when the month had none
+    first_impressions: Mapped[dt.date | None] = mapped_column(Date)
+    first_cost: Mapped[dt.date | None] = mapped_column(Date)
 
 
 class DeliveryMonthDone(Base):

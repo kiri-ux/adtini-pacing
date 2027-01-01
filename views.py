@@ -364,41 +364,50 @@ def _daily_from_strategies(
     return out
 
 
+def _splits(span: tuple[dt.date, dt.date], start: dt.date | None, end: dt.date | None) -> bool:
+    """Whether a flight starting or ending on these dates cuts through a run of days."""
+    first, last = span
+    return bool((start and first < start <= last) or (end and first <= end < last))
+
+
 def _saved_rows(session, join: _Join, line_items: list[LineItem], saved: set[dt.date],
-                stmt, whole: dict[int, set[dt.date]]) -> list[tuple]:
+                stmt, whole: dict[int, dict[dt.date, tuple]]) -> list[tuple]:
     """The saved months in the daily query's own columns. A month is one row
-    when the line ran through all of it. The month a line starts, ends or
-    first serves in, and every month of a shared campaign, is read by day."""
+    for its impressions, on the first day that had any, and one for its cost.
+    A month the line's dates cut through, and every month of a shared
+    campaign, is read by day."""
     M = DeliveryMonth
     months = session.execute(
         select(
             M.external_order_id, M.external_line_item_id, M.data_source, M.campaign_id,
-            M.first_day, M.impressions, M.clicks, M.cost, M.conversions, M.month,
+            M.first_day, M.last_day, M.month, M.impressions, M.clicks, M.cost, M.conversions,
+            M.first_impressions, M.first_cost,
         ).where(join.where(M), M.month.in_(saved))
     ).all()
-    cut: dict[int, set] = {
-        li.id: {rollups.month_of(d) for d in (li.start_date, li.end_date,
-                                              li.order.start_date, li.order.end_date) if d}
-        for li in line_items
-    }
-    found, first = [], {}
+    flights = {li.id: ((li.start_date, li.end_date), (li.order.start_date, li.order.end_date))
+               for li in line_items}
+    found, spans = [], {}
     for r in months:
         target = None
         if (r.data_source, r.campaign_id) not in join.shared:
             target = join.resolve(*r[:5])
             if target is None:
                 continue
-            first[target] = min(r.month, first.get(target, r.month))
+            span = spans.get((target, r.month), (r.first_day, r.last_day))
+            spans[(target, r.month)] = (min(span[0], r.first_day), max(span[1], r.last_day))
         found.append((target, r))
 
     out: list[tuple] = []
     by_day: dict[dt.date, set] = defaultdict(set)
     for target, r in found:
-        if target is None or r.month in cut[target] or r.month == first[target]:
+        span = spans.get((target, r.month))
+        if target is None or any(_splits(span, *flight) for flight in flights[target]):
             by_day[r.month].add(tuple(r[:4]))
-        else:
-            out.append(tuple(r[:9]))
-            whole.setdefault(target, set()).add(r.month)
+            continue
+        key = tuple(r[:4])
+        out.append((*key, r.first_impressions or r.first_day, r.impressions, r.clicks, 0.0, r.conversions))
+        out.append((*key, r.first_cost or r.first_day, 0.0, 0.0, r.cost, 0.0))
+        whole.setdefault(target, {})[r.month] = span
     for month, keys in by_day.items():
         out.extend(
             tuple(r) for r in session.execute(stmt.where(
@@ -412,14 +421,14 @@ def _saved_rows(session, join: _Join, line_items: list[LineItem], saved: set[dt.
 @timing.timed("daily query")
 def _daily_by_line_item(
     session, line_items: list[LineItem], as_of: dt.date | None = None,
-    whole: dict[int, set[dt.date]] | None = None,
+    whole: dict[int, dict[dt.date, tuple]] | None = None,
 ) -> dict[int, list[DailyPoint]]:
     """Delivery per line item per day, summed across its strategies.
 
-    With `whole`, a finished month that a line ran through start to end may
-    come back as one point on the month's first day served, read from the
-    saved months. Those months are listed in `whole` by line item, so the
-    caller can tell when a total could depend on a day inside one."""
+    With `whole`, a finished month that the line's dates don't cut through
+    comes from the saved months as one point, on its first day served. Those
+    months' first and last days are listed in `whole` by line item, so the
+    caller can tell when a worked-out flight cuts through one after all."""
     join = _delivery_join(session, line_items)
     if not join:
         return {}
@@ -1274,7 +1283,8 @@ def ctr_by_order(session, orders: list[Order], as_of: dt.date) -> dict[int, CtrS
     def within(cond, column):
         return func.sum(case((cond, column), else_=0.0))
 
-    since = as_of - dt.timedelta(days=CTR_PLATFORM_DAYS - 1)
+    # From the start of a month, so older months come from the saved ones.
+    since = rollups.month_of(as_of - dt.timedelta(days=CTR_PLATFORM_DAYS))
     saved = rollups.done(session, before=prior_from, since=since)
     M, zero = DeliveryMonth, literal(0.0)
     months = select(
@@ -1599,8 +1609,8 @@ def hidden_matches(
     return out
 
 
-def _cuts_a_month(row: PacingRow, whole: set[dt.date]) -> bool:
-    return any(d and rollups.month_of(d) in whole for d in (row.start_date, row.end_date, row.first_served))
+def _cuts_a_month(row: PacingRow, whole: dict[dt.date, tuple]) -> bool:
+    return any(_splits(span, row.start_date, row.end_date) for span in whole.values())
 
 
 @timing.timed("overview")
@@ -1661,7 +1671,7 @@ def overview(
     totals, spilled = _totals_by_line_item(session, all_line_items, as_of)
     # Whatever ran outside its own flight still has to be worked out day by
     # day, because only that can tell the two apart.
-    whole: dict[int, set[dt.date]] = {}
+    whole: dict[int, dict[dt.date, tuple]] = {}
     daily = _daily_by_line_item(session, spilled, as_of, whole) if spilled else {}
     # A flight the engine worked out to start or end inside a month that came
     # back as one point needs that month's days after all.
