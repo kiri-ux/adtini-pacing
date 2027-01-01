@@ -44,11 +44,11 @@ def site(tmp_path):
         session.add(client)
         session.flush()
         for external_id, name, kind, status, end, active in (
-            ("44807", "Live", "Insertion Order", "IO Live", dt.date(2026, 12, 31), True),
+            ("44807", "Live", "Insertion Order", "IO Live", dt.date.today() + dt.timedelta(days=200), True),
             ("44808", "Done", "Insertion Order", "IO Complete", dt.date(2026, 5, 31), True),
-            ("44809", "Called off", "Insertion Order", "Cancelled", dt.date(2026, 12, 31), True),
-            ("44810", "A quote", "Proposal", "Approved", dt.date(2026, 12, 31), True),
-            ("44811", "Never ran", "Insertion Order", "Draft", dt.date(2026, 12, 31), False),
+            ("44809", "Called off", "Insertion Order", "Cancelled", dt.date.today() + dt.timedelta(days=200), True),
+            ("44810", "A quote", "Proposal", "Approved", dt.date.today() + dt.timedelta(days=200), True),
+            ("44811", "Never ran", "Insertion Order", "Draft", dt.date.today() + dt.timedelta(days=200), False),
         ):
             order = Order(
                 client_id=client.id, external_order_id=external_id,
