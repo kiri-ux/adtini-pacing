@@ -7,14 +7,14 @@
    Ids: every id from a pacing page gets "pc-" in front, since the launcher has an #ordtable too. */
 window.PacingPages = (() => {
   const BASE = "/pacing";
-  const HERE = ["/"];
+  const HERE = ["", "my-day", "pinned"];  // no slash in front: launcher_door.py would add /pacing
   const view = document.getElementById("pcview"), ext = document.getElementById("extview"), frame = document.getElementById("extframe");
   const body = document.createElement("div"); body.className = "pwrap"; view.append(body);
-  let shown = "", shownAt = 0, turn = 0;
+  let shown = "", html = "", turn = 0;
 
   const local = path => path.split("#")[0].split("?")[0].replace(/\/+$/, "") || "/";
   const query = path => (path.split("#")[0].split("?")[1] || "");
-  const inHere = path => HERE.includes(local(path));
+  const inHere = path => HERE.includes(local(path).slice(1));
   // /pacing/orders/1 (an address on the page) -> /orders/1. Null for anything outside pacing
   const ours = a => { const u = new URL(a.href, location.origin); if (u.origin !== location.origin || !(u.pathname + "/").startsWith("/pacing/")) return null;
     return (u.pathname.slice(7) || "/") + u.search + u.hash; };
@@ -52,22 +52,26 @@ window.PacingPages = (() => {
     if (sc) sc.addEventListener("scroll", () => sc.classList.toggle("sideways", sc.scrollLeft > 0), { passive: true });
     fit();
   };
-  async function draw(path) {
+  // quiet = the page is already on screen: it stays as is until something in it changed
+  async function draw(path, quiet) {
     const mine = ++turn;
     const first = !shown;
     if (first) body.innerHTML = `<section class="panel card">${[96, 90, 94, 88, 95, 91, 93].map(w => ROW.replace("W", w)).join("")}</section>`;
-    view.classList.add("pcbusy");
+    if (!quiet) view.classList.add("pcbusy");
     try {
       const [r] = await Promise.all([fetch(BASE + path, { credentials: "same-origin" }), styles]);
-      const doc = new DOMParser().parseFromString(await r.text(), "text/html"), got = doc.querySelector(".pwrap");
+      const text = await r.text(), doc = new DOMParser().parseFromString(text, "text/html"), got = doc.querySelector(".pwrap");
       if (mine !== turn) return;
       if (!r.ok || !got || !got.querySelector("section")) throw new Error(r.status);
+      if (quiet && text === html) return;
       got.querySelectorAll("script").forEach(x => x.remove());
+      got.querySelectorAll("[onchange]").forEach(x => x.removeAttribute("onchange"));  // they'd load over the launcher
       body.replaceChildren(...got.childNodes);
-      shown = path; shownAt = Date.now();
+      shown = path; html = text;
       ready(path);
     } catch (e) {
       if (mine !== turn) return;
+      if (quiet) return;
       shown = "";
       body.innerHTML = '<section class="panel card"><b>Pacing did not load.</b> <a href="#" data-again class="chklink">Try again</a></section>';
       body.querySelector("[data-again]").onclick = ev => { ev.preventDefault(); draw(path); };
@@ -111,8 +115,7 @@ window.PacingPages = (() => {
     view.hidden = !here; ext.hidden = here;
     if (!here) return inFrame(path);
     if (again || path !== shown) return draw(path);
-    fit();
-    if (Date.now() - shownAt > 5 * 60000) draw(path);
+    fit(); draw(path, true);
   }
 
   // ---- links and filters on the page ----
@@ -122,9 +125,11 @@ window.PacingPages = (() => {
     e.preventDefault(); go(to);
   });
   const filter = f => { const p = new URLSearchParams(); for (const [k, v] of new FormData(f)) if (v !== "") p.append(k, v);
-    const qs = p.toString(); go("/" + (qs ? "?" + qs : "")); };
-  view.addEventListener("submit", e => { if (e.target.matches("form.fbar2")) { e.preventDefault(); filter(e.target); } });
-  view.addEventListener("change", e => { const f = e.target.closest("form.fbar2"); if (f && e.target.matches("select,input[type=checkbox]")) filter(f); });
+    const qs = p.toString(); go(local(shown) + (qs ? "?" + qs : "")); };
+  view.addEventListener("submit", e => { if (e.target.matches("form.fbar2, form.controls")) { e.preventDefault(); filter(e.target); } });
+  view.addEventListener("change", e => {
+    if (e.target.matches(".partnersel")) { if (e.target.value) go(e.target.value.replace(/^.pacing/, "")); return; }
+    const f = e.target.closest("form.fbar2, form.controls"); if (f && e.target.matches("select,input[type=checkbox]")) filter(f); });
   OrderTable.rows(view, view);
   addEventListener("resize", fit); new ResizeObserver(fit).observe(view);
 
