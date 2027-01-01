@@ -55,6 +55,8 @@ window.PacingPages = (() => {
   const through = (real, mine) => new Proxy(real, {
     get(t, k) { if (Object.hasOwn(mine, k)) return mine[k]; const v = t[k]; return typeof v === "function" && !v.prototype ? v.bind(t) : v; },
     set(t, k, v) { t[k] = v; return true; } });
+  // the launcher's fetch adds its own header, which Insights turns away (Campaign Recs)
+  const plain = (typeof _fetch === "function" ? _fetch : fetch).bind(window);
   const listen = (target, signal) => (type, fn, how) => target.addEventListener(type, fn, { ...(typeof how === "object" ? how : { capture: !!how }), signal });
   function run(codes, path) {
     off?.abort(); off = new AbortController();
@@ -65,8 +67,8 @@ window.PacingPages = (() => {
       reload: () => draw(path) };
     const doc = through(document, { getElementById: find, querySelector: s => view.querySelector(pick(s)), querySelectorAll: s => view.querySelectorAll(pick(s)),
       addEventListener: listen(document, signal), body: through(document.body, { classList: body.classList, appendChild: put, append: put, insertBefore: put }), location: loc });
-    const win = through(window, { addEventListener: listen(window, signal), location: loc, document: doc });
-    for (const [url, text] of codes) try { new Function("document", "window", "location", `${text}\n//# sourceURL=${url}`)(doc, win, loc); } catch (e) { console.error(url, e); }
+    const win = through(window, { addEventListener: listen(window, signal), location: loc, document: doc, fetch: plain });
+    for (const [url, text] of codes) try { new Function("document", "window", "location", "fetch", `${text}\n//# sourceURL=${url}`)(doc, win, loc, plain); } catch (e) { console.error(url, e); }
   }
 
   // ---- what a page needs to work here, done again for parts that load later ----
