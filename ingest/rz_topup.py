@@ -373,6 +373,7 @@ def run(client, session_scope, today: dt.date | None = None,
     from ingest.loader import upsert_rows
     import memory
     import pandas as pd
+    import rollups
 
     today = today or dt.date.today()
     w_start, w_end = window(today)
@@ -415,6 +416,7 @@ def run(client, session_scope, today: dt.date | None = None,
                 DailyDelivery.strategy_id.like(PREFIX + ":%"),
             )
         ).rowcount or 0
+        rollups.changed(session, days)
         for i in range(0, len(rows), 5000):
             upsert_rows(session, pd.DataFrame(rows[i:i + 5000]))
         result.rows += len(rows)

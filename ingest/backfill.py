@@ -9,6 +9,7 @@ import logging
 
 from sqlalchemy import text
 
+import rollups
 from db import session_scope
 
 FROM = dt.date(2026, 9, 1)
@@ -48,6 +49,8 @@ def fill_blank_order_ids(log: logging.Logger | None = None,
             if session.get_bind().dialect.name == "postgresql":
                 session.execute(text("SET LOCAL statement_timeout = '300s'"))
             n = session.execute(_SQL, {"start": first, "stop": stop}).rowcount or 0
+            if n:
+                rollups.changed(session, [first])
         if n:
             log.info("order ids: %d blank rows filled for %s", n, first.strftime("%Y-%m"))
         total += n

@@ -44,6 +44,7 @@ from werkzeug.exceptions import HTTPException
 import details
 import exports
 import launcher_door
+import rollups
 import pagecache
 import timing
 import products
@@ -64,6 +65,7 @@ from models import (
     CampaignLink,
     Client,
     DailyDelivery,
+    DeliveryMonth,
     DayNote,
     IngestedFile,
     LineItem,
@@ -2508,15 +2510,22 @@ def _lines_served(db, line: str | None = None) -> dict[str, list]:
     today = dt.date.today()
     day, imps = DailyDelivery.date, DailyDelivery.impressions
     lid = DailyDelivery.external_line_item_id
+    saved = rollups.done(db, before=today - dt.timedelta(days=8))
     rows = db.query(
         lid, func.sum(imps), func.max(day),
         # 12/27 launcher (kiri's December 90% rule for AdLib moves): this month's delivery and the last 7 days per
         # line, so a tool can tell what a line served in December and its current daily rate
         func.sum(case((day >= today.replace(day=1), imps), else_=0.0)),
         func.sum(case(((day >= today - dt.timedelta(days=8)) & (day < today - dt.timedelta(days=1)), imps), else_=0.0)),
-    ).filter((lid == line) if line else lid.isnot(None)).group_by(lid)
-    return {k: [int(total or 0), last.isoformat() if last else None, int(month or 0), int(week or 0)]
-            for k, total, last, month, week in rows}
+    ).filter((lid == line) if line else lid.isnot(None), rollups.days_not_in(saved)).group_by(lid)
+    M = DeliveryMonth
+    ml = M.external_line_item_id
+    past = {k: (total, last) for k, total, last in db.query(ml, func.sum(M.impressions), func.max(M.last_day)).filter(
+        (ml == line) if line else ml.isnot(None), M.month.in_(saved)).group_by(ml)} if saved else {}
+    out = {k: [int((total or 0) + past.get(k, (0, None))[0]), last.isoformat() if last else None, int(month or 0), int(week or 0)]
+           for k, total, last, month, week in rows}
+    out.update({k: [int(total or 0), last.isoformat() if last else None, 0, 0] for k, (total, last) in past.items() if k not in out})
+    return out
 
 
 def _lines_totals(db) -> dict[str, list]:

@@ -28,6 +28,7 @@ from db import engine, session_scope
 from ingest import orders as orders_file
 from ingest import s3
 from ingest.normalize import normalize
+import rollups
 from models import DailyDelivery, DeliveryStaging, IngestedFile
 
 DELIVERY = "delivery"
@@ -125,6 +126,7 @@ def upsert_rows(session, frame: pd.DataFrame) -> int:
         session.execute(stmt)
         written += len(batch)
 
+    rollups.changed(session, set(frame["date"]))
     return written
 
 
@@ -169,6 +171,7 @@ def _merge_staging(session) -> int:
         set_={name: getattr(stmt.excluded, name) for name in UPDATABLE},
     )
     session.execute(stmt)
+    rollups.changed(session, session.execute(sa_select(staging.c.date).distinct()).scalars())
     return session.execute(
         sa_select(func.count()).select_from(grouped)
     ).scalar() or 0
