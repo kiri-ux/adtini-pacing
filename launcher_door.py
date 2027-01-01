@@ -40,6 +40,29 @@ def buyer_of(address: str | None, buyers) -> str | None:
     return hits[0] if len(hits) == 1 else None
 
 
+# The old address. Its pages open in the launcher (kiri 1/1); everything else there (APIs, saves, exports, scripts) answers as before.
+OLD_HOST = "pacing.reporting.zone"
+LAUNCHER = "https://launcher.reporting.zone/"
+_PAGE = re.compile(r"/(?:(?:home|my-day|pinned|monthly|data|data/db-activity|timings|orders/\d+(?:/budgeting|/details/\d+)?)/?)?")
+
+
+def forward_to(request) -> str | None:
+    """Where a page opened at the old address is in the launcher, or None to answer it here. FORWARD_PAGES=0 turns it off."""
+    if (request.method != "GET" or request.host.lower() != OLD_HOST or email(request.environ) is not None
+            or os.getenv("FORWARD_PAGES", "1") == "0"
+            # only an address opened in a tab: an old tab still open keeps loading its own parts
+            or request.headers.get("Sec-Fetch-Mode") != "navigate" or request.headers.get("Sec-Fetch-Dest") != "document"):
+        return None
+    path, query = request.path, request.query_string.decode("latin-1")
+    if path in ("/login", "/logout"):
+        path, query = request.args.get("next", "/"), ""
+        if not _PAGE.fullmatch(path):
+            path = "/"
+    if not _PAGE.fullmatch(path):
+        return None
+    return LAUNCHER + "#pacing" + ("" if path == "/" and not query else path) + (f"?{query}" if query else "")
+
+
 class LauncherDoor:
     def __init__(self, app, wsgi_app):
         self.wsgi_app = wsgi_app

@@ -268,6 +268,11 @@ CNAME  pacing    adtini-pacing.onrender.com
 Render issues the TLS certificate itself once the record resolves, usually
 within a few minutes. No certificate to buy or renew.
 
+Pages opened at this address go to the same page in the launcher
+(`launcher.reporting.zone/#pacing/...`, see `launcher_door.forward_to`). APIs,
+saves and exports still answer here. `FORWARD_PAGES=0` on the web service turns
+the forwarding off.
+
 ### 5. First run
 
 1. Open the site and sign in with `APP_PASSWORD`.
