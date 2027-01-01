@@ -20,7 +20,7 @@ const BUYER_HEX = {"Dan R": "#3A5A99", "Carly M": "#4C8C8C", "Allison G": "#7db5
 const buyerHex = n => { const w = (n || "").trim().split(/\s+/); return BUYER_HEX[`${w[0]} ${(w[1] || "")[0] || ""}`] || BUYER_HEX[w[0]] || (w[0] === "Matt" && w[1] === "Hinckley" ? BUYER_HEX["Matthew H"] : ""); };
 const nameHex = n => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h},45%,48%)`; };
 const initials = n => { const w = String(n || "").trim().split(/\s+/); return ((w[0] || "")[0] || "").toUpperCase() + ((w[1] || "")[0] || "").toUpperCase(); };
-function toast(msg, kind = "info", retry, items) {
+function popToast(msg, kind = "info", retry, items) {
   let box = document.getElementById("toasts");
   if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.appendChild(box); }
   const t = document.createElement("div"), icon = { ok: "✓", bad: "!", warn: "!", info: "i" }[kind] || "i";
@@ -32,7 +32,7 @@ function toast(msg, kind = "info", retry, items) {
   box.prepend(t); [...box.children].slice(3).forEach(x => x.remove());
   if (kind !== "bad") { let h; const go = () => h = setTimeout(bye, 4200); t.onmouseenter = () => clearTimeout(h); t.onmouseleave = go; go(); }
 }
-window.toast = (m, k) => toast(m, k === "err" ? "bad" : (k || (/\b(error|failed|could not|couldn't|can't|cannot)\b/i.test(m) ? "bad" : "info")));
+window.toast = (m, k) => popToast(m, k === "err" ? "bad" : (k || (/\b(error|failed|could not|couldn't|can't|cannot)\b/i.test(m) ? "bad" : "info")));
 document.querySelectorAll("p.flash[data-toast]").forEach(p => toast(p.textContent.trim()));
 
 // theme + rail pin + glide

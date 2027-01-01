@@ -8,6 +8,7 @@ once, without the prefix, so both addresses share the same copy.
 from __future__ import annotations
 
 import hmac
+import json
 import os
 import re
 from urllib.parse import urlsplit
@@ -15,6 +16,7 @@ from urllib.parse import urlsplit
 PREFIX = "/pacing"
 TOKEN_HEADER = "HTTP_X_LAUNCHER_TOKEN"
 EMAIL_HEADER = "HTTP_X_LAUNCHER_EMAIL"
+PAGE_HEADER = "HTTP_X_LAUNCHER_PAGE"  # a form sent from a page drawn in the launcher: which page
 KEY = "pacing.launcher_email"  # in environ only on a request the launcher passed on
 
 _TEXT = ("text/html", "text/javascript", "application/javascript", "text/css")
@@ -62,6 +64,7 @@ class LauncherDoor:
     def __call__(self, environ, start_response):
         sent = environ.pop(TOKEN_HEADER, "")
         address = environ.pop(EMAIL_HEADER, "")
+        page = environ.pop(PAGE_HEADER, "")
         environ.pop(KEY, None)
         if not sent or not any(hmac.compare_digest(t.encode(), sent.encode()) for t in _tokens()):
             return self.wsgi_app(environ, start_response)
@@ -71,6 +74,11 @@ class LauncherDoor:
         back = urlsplit(environ.get("HTTP_REFERER", ""))
         if back.path.startswith(PREFIX + "/"):
             environ["HTTP_REFERER"] = host + back.path[len(PREFIX):] + (f"?{back.query}" if back.query else "")
+
+        if page.startswith("/") and not page.startswith("//"):
+            environ["HTTP_REFERER"] = host + page
+        else:
+            page = ""
 
         held: dict = {}
 
@@ -88,6 +96,11 @@ class LauncherDoor:
                 elif low == "set-cookie":
                     v = re.sub(r"(?i)(;\s*path=)/(?=;|$)", rf"\1{PREFIX}", v)
                 out.append((k, v))
+            if page and status.startswith("3") and any(k.lower() == "location" for k, _ in out):
+                # a browser follows a redirect out of sight and drops its #part, so say where it goes instead
+                held.update(status="200 OK", exc=exc_info, go=next(v for k, v in out if k.lower() == "location"), html=False,
+                            headers=[("Content-Type", "application/json")] + [(k, v) for k, v in out if k.lower() == "set-cookie"])
+                return lambda data: None
             if kind in _TEXT and not coded and not status.startswith("304"):
                 held.update(status=status, headers=out, html=kind == "text/html", exc=exc_info)
                 return lambda data: held.setdefault("early", []).append(data)
@@ -101,7 +114,10 @@ class LauncherDoor:
         finally:
             if hasattr(body, "close"):
                 body.close()
-        if environ.get("REQUEST_METHOD") != "HEAD":
+        if "go" in held:
+            raw = json.dumps({"go": held["go"]}).encode()
+            held["headers"].append(("Content-Length", str(len(raw))))
+        elif environ.get("REQUEST_METHOD") != "HEAD":
             raw = self._prefixed(raw.decode("utf-8"), held["html"]).encode("utf-8")
             held["headers"] = [(k, v) for k, v in held["headers"] if k.lower() != "content-length"]
             held["headers"].append(("Content-Length", str(len(raw))))
