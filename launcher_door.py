@@ -45,12 +45,13 @@ class LauncherDoor:
         self._known = None
 
     def _paths(self) -> re.Pattern:
-        # first path parts of this app's own routes: what a quoted "/..." in a page or script can point at
+        # first path parts of this app's own routes: what a quoted "/..." in a page or script can point at.
+        # After a + it's the end of another site's address (sarecs.js: Insights + '/api/line_recs/')
         if self._known is None:
             first = {r.rule.split("/")[1] for r in self._app.url_map.iter_rules()} - {""}
             first = {f for f in first if "<" not in f}
             names = "|".join(sorted(map(re.escape, first)))
-            self._known = re.compile(r"""(["'`(])/(?=(?:%s)(?:[/?#"'`)&]|$))""" % names)
+            self._known = re.compile(r"""(?<!\+ )(?<!\+)(["'`(])/(?=(?:%s)(?:[/?#"'`)&]|$))""" % names)
         return self._known
 
     def _prefixed(self, text: str, html: bool) -> str:
