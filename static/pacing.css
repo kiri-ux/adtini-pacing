@@ -1138,7 +1138,7 @@ nav.rail a.here{background:rgba(255,255,255,.18);color:#fff}
 .linepace{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:8px 16px;margin:10px 0;border:1px solid var(--line);border-radius:12px;font-size:13px}
 .linepace>div:not(.meter){display:flex;align-items:center;gap:8px;white-space:nowrap}
 .linepace small{color:var(--muted);font-size:12px}
-.linepace .meter{width:150px}
+.linepace .meter{width:150px;min-width:0}
 .linepace .pair i{font-style:normal;color:var(--muted)}
 .linepace .btn2{margin-left:auto}
 .linepace .btn2{text-decoration:none}
