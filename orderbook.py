@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
+import partners
 import products
 import ratecard
 from ingest.normalize import bound_id, name_key
@@ -467,13 +468,13 @@ def import_orders(session, frame, cache: dict | None = None) -> ImportResult:
 
         client = clients.get(client_name)
         if client is None:
-            client = Client(name=client_name, market=row.get("business_unit"))
+            client = Client(name=client_name, market=partners.current(row.get("business_unit")))
             session.add(client)
             session.flush()
             clients[client_name] = client
             result.clients_added += 1
         elif not client.market and row.get("business_unit"):
-            client.market = row.get("business_unit")
+            client.market = partners.current(row.get("business_unit"))
 
         # The RZ sync carries the short name ("META") where the export
         # carries the full one, so the same product read as two names.
@@ -742,7 +743,7 @@ def adopt_unmatched_delivery(session) -> AdoptResult:
 
         client = clients.get(client_name)
         if client is None:
-            client = Client(name=client_name, market=row.business_unit)
+            client = Client(name=client_name, market=partners.current(row.business_unit))
             session.add(client)
             session.flush()
             clients[client_name] = client

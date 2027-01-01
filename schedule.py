@@ -23,6 +23,7 @@ from pathlib import Path
 
 from sqlalchemy import delete, func, select
 
+import partners
 from models import Client, Order, ScheduleEntry
 
 SNAPSHOT = Path(__file__).parent / "data" / "update_schedule.csv"
@@ -68,7 +69,7 @@ def parse(text: str) -> list[Entry]:
             buyer = _cell(row, col + 2)
             if not buyer:
                 continue
-            out.append(Entry(market, weekday, buyer, emails.get(buyer)))
+            out.append(Entry(partners.current(market), weekday, buyer, emails.get(buyer)))
     return out
 
 
