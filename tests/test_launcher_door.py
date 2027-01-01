@@ -1,0 +1,83 @@
+"""Pacing opened through the launcher, at launcher.reporting.zone/pacing."""
+from __future__ import annotations
+
+import re
+import types
+
+import launcher_door
+from tests.test_details import site  # noqa: F401  (fixture)
+
+DOOR = {"X-Launcher-Token": "t", "X-Launcher-Email": "laura@vicimediainc.com"}
+
+
+def _locked(app_module, monkeypatch):
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    monkeypatch.setattr(app_module, "settings", types.SimpleNamespace(**{**vars(app_module.settings), "app_password": "pw"}))
+    return app_module.app.test_client()
+
+
+def test_the_launcher_sign_in_is_enough(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = _locked(app_module, monkeypatch)
+    assert c.get("/pinned").status_code == 302
+    assert c.get("/pinned", headers={**DOOR, "X-Launcher-Token": "nope"}).status_code == 302
+    assert c.get("/pinned", headers={"X-Launcher-Email": "laura@vicimediainc.com"}).status_code == 302
+    assert c.get("/pinned", headers=DOOR).status_code == 200
+    assert c.get("/pinned").status_code == 302  # and it leaves no login behind
+
+
+def test_every_address_stays_under_pacing(site, monkeypatch):  # noqa: F811
+    app_module, (order_id, line_id) = site
+    c = _locked(app_module, monkeypatch)
+    for path in ("/", "/?show=all", f"/orders/{order_id}", f"/orders/{order_id}/budgeting", f"/orders/{order_id}/details/{line_id}", "/pinned", "/my-day",
+                 "/monthly", "/home", "/data", "/timings"):
+        r = c.get(path, headers=DOOR)
+        assert r.status_code in (200, 302), path
+        if r.status_code == 302:
+            assert r.headers["Location"].startswith("/pacing/"), (path, r.headers["Location"])
+            continue
+        text = r.get_data(as_text=True)
+        assert int(r.headers["Content-Length"]) == len(r.data)
+        stray = [m for m in re.findall(r"""(?:href|src|action|value|data-[\w-]+)=["'](/[^"']*)""", text)
+                 if not m.startswith(("/pacing/", "//"))]
+        assert not stray, (path, stray[:5])
+        assert "/pacing/pacing" not in text
+        assert not re.search(r"""fetch\(['"`]/(?!pacing/)""", text), path
+        plain = c.get(path, headers={"X-Export-Token": "t"})
+        assert "/pacing/" not in plain.get_data(as_text=True)
+
+
+def test_scripts_point_under_pacing_too(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = _locked(app_module, monkeypatch)
+    js = c.get("/static/look.js", headers=DOOR).get_data(as_text=True)
+    assert 'fetch("/pacing/pins"' in js and '"/pacing/orders/"' in js
+    assert 'fetch("/pins"' in c.get("/static/look.js").get_data(as_text=True)
+    again = c.get("/static/look.js", headers={**DOOR, "If-None-Match": c.get("/static/look.js").headers["ETag"]})
+    assert again.status_code == 304
+
+
+def test_a_save_goes_back_under_pacing_with_the_right_name(site, monkeypatch):  # noqa: F811
+    from models import DayNote
+    app_module, (order_id, line_id) = site
+    c = _locked(app_module, monkeypatch)
+    r = c.post(f"/orders/{order_id}/notes", data={"body": "hi"}, headers=DOOR)
+    assert r.status_code == 302 and r.headers["Location"].startswith(f"/pacing/orders/{order_id}")
+    assert all("path=/pacing" in v.lower() for v in r.headers.getlist("Set-Cookie"))
+    with app_module.session_scope() as db:
+        assert db.query(DayNote).filter(DayNote.body == "hi").one().author == "Laura"
+
+
+def test_my_day_opens_on_the_buyer_signed_in(site, monkeypatch):  # noqa: F811
+    app_module, _ = site
+    c = _locked(app_module, monkeypatch)
+    monkeypatch.setattr(app_module.schedule, "buyers", lambda db: ["Hanna", "Laura", "Matt"])
+    r = c.get("/my-day", headers=DOOR)
+    assert r.status_code == 302 and r.headers["Location"] == "/pacing/my-day?buyer=Laura"
+
+
+def test_buyer_of():
+    names = ["Laura", "Matt O", "Matt H", "Hanna"]
+    assert launcher_door.buyer_of("lauraostrowski@vicimediainc.com", names) == "Laura"
+    assert launcher_door.buyer_of("matt@vicimediainc.com", names) is None
+    assert launcher_door.buyer_of("", names) is None

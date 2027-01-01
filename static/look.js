@@ -202,7 +202,7 @@ setTimeout(() => document.body.classList.add("norowanim"), 6000);
     load().forEach((v, i) => {
       const a = document.createElement("a");
       a.className = "qv mine" + (clean(v.qs) === here ? " on" : "");
-      a.href = "/" + (v.qs ? "?" + v.qs : "");
+      a.href = (/^\/pacing(\/|$)/.test(location.pathname) ? "/pacing/" : "/") + (v.qs ? "?" + v.qs : "");
       a.innerHTML = esc(v.name) + '<span class="x" title="Remove">&times;</span>';
       a.querySelector(".x").addEventListener("click", e => {
         e.preventDefault(); e.stopPropagation();
@@ -302,7 +302,7 @@ setTimeout(() => document.body.classList.add("norowanim"), 6000);
 /* Ctrl K / Cmd K focuses the header search, like the launcher */
 (function () {
   var inp = document.getElementById('gsearchin'); if (!inp) return;
-  try { var q = new URLSearchParams(location.search).get('q'); if (q && location.pathname === '/') inp.value = q; } catch (e) {}
+  try { var q = new URLSearchParams(location.search).get('q'); if (q && /^\/(pacing\/?)?$/.test(location.pathname)) inp.value = q; } catch (e) {}
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); inp.focus(); inp.select(); }
   });

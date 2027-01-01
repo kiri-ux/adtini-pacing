@@ -43,6 +43,7 @@ from werkzeug.exceptions import HTTPException
 
 import details
 import exports
+import launcher_door
 import pagecache
 import timing
 import products
@@ -79,6 +80,7 @@ logging.basicConfig(level=logging.INFO)
 settings = get_settings()
 app = Flask(__name__)
 app.secret_key = settings.session_secret
+app.wsgi_app = launcher_door.LauncherDoor(app, app.wsgi_app)
 app.config["MAX_CONTENT_LENGTH"] = 512 * 1024 * 1024  # the drops are ~70MB
 
 # The schema is owned by Alembic, applied by the deploy's pre-deploy command.
@@ -90,10 +92,15 @@ app.config["MAX_CONTENT_LENGTH"] = 512 * 1024 * 1024  # the drops are ~70MB
 # --------------------------------------------------------------------------
 # Login gate. One shared password, the same as the quote builder's.
 # --------------------------------------------------------------------------
+def _signed_in() -> bool:
+    """Signed in here, or passed on by the launcher, which did the sign-in."""
+    return bool(flask_session.get("ok")) or launcher_door.email(request.environ) is not None
+
+
 def login_required(view):
     @functools.wraps(view)
     def wrapped(*args, **kwargs):
-        if settings.app_password and not flask_session.get("ok"):
+        if settings.app_password and not _signed_in():
             return redirect(url_for("login", next=request.path))
         return view(*args, **kwargs)
 
@@ -102,7 +109,7 @@ def login_required(view):
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if not settings.app_password:
+    if not settings.app_password or launcher_door.email(request.environ) is not None:
         return redirect(url_for("overview"))
     error = None
     if request.method == "POST":
@@ -1082,7 +1089,7 @@ def note_add(order_id: int):
     """
     raw_date = (request.form.get("date") or "").strip()
     body = (request.form.get("body") or "").strip()
-    author = (request.form.get("author") or "").strip() or None
+    author = _note_author(request.form.get("author"))
     line_item_id = request.form.get("line_item_id", type=int)
 
     if not body:
@@ -1589,7 +1596,7 @@ def details_check(order_id: int, line_item_id: int):
             db,
             view,
             checked_on=checked_on,
-            author=(form.get("author") or "").strip() or None,
+            author=_note_author(form.get("author")),
             tracking_conversions=tracking,
             search_terms_checked=bool(form.get("search_terms_checked")),
             optimizations=(form.get("optimizations") or "").strip() or None,
@@ -1809,10 +1816,13 @@ def my_day():
     stamp, _, saved = (request.cookies.get(MY_DAY_DAY_COOKIE) or "").partition(":")
     if stamp == dt.date.today().isoformat() and saved.isdigit():
         remembered_day = saved
-    if (not buyer and request.cookies.get(MY_DAY_COOKIE)) or (day is None and remembered_day):
+    remembered = request.cookies.get(MY_DAY_COOKIE)
+    if buyer is None and not remembered:
+        remembered = _launcher_buyer()
+    if (not buyer and remembered) or (day is None and remembered_day):
         args = {k: v for k, v in request.args.items()}
-        if not buyer and request.cookies.get(MY_DAY_COOKIE):
-            args["buyer"] = request.cookies[MY_DAY_COOKIE]
+        if not buyer and remembered:
+            args["buyer"] = remembered
         if day is None and remembered_day:
             args["day"] = remembered_day
         return redirect(url_for("my_day", **args))
@@ -1823,6 +1833,26 @@ def my_day():
         response.set_cookie(MY_DAY_DAY_COOKIE, f"{dt.date.today().isoformat()}:{day}",
                             max_age=60 * 60 * 24, samesite="Lax")
     return response
+
+
+def _launcher_buyer() -> str | None:
+    """The buyer signed in to the launcher, by the schedule's names."""
+    address = launcher_door.email(request.environ)
+    if not address:
+        return None
+    with session_scope() as db:
+        schedule.seed_if_empty(db)
+        return launcher_door.buyer_of(address, schedule.buyers(db))
+
+
+def _note_author(typed: str | None) -> str | None:
+    """Who wrote a note: the name typed, else the person signed in to the launcher."""
+    if (typed or "").strip():
+        return typed.strip()
+    address = launcher_door.email(request.environ)
+    if not address:
+        return None
+    return _launcher_buyer() or re.split(r"[._+-]", address.split("@")[0])[0].title()
 
 
 def _my_day_weekday() -> int:
@@ -2150,7 +2180,7 @@ def export_monthly_impressions():
     export token, so a scheduled job can pull it on the 1st."""
     import monthly
 
-    if settings.app_password and not flask_session.get("ok") and not _adtini_token_ok():
+    if settings.app_password and not _signed_in() and not _adtini_token_ok():
         return redirect(url_for("login", next=request.full_path))
 
     month = monthly.last_month()
