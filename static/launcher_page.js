@@ -238,7 +238,7 @@ window.PacingPages = (() => {
     if (frame.dataset.app === "pacing" && at === path) return;
     frame.dataset.app = "pacing"; frame.onload = null; clearTimeout(frame._t);
     const load = document.getElementById("extload"); load.classList.remove("gone");
-    document.getElementById("extmsg").textContent = "Loading Pacing…";
+    const say1 = document.getElementById("extmsg"); say1.className = "barmsg"; say1.textContent = barMsg();
     document.getElementById("extopen").hidden = true;
     frame.contentWindow.location.replace(BASE + path);
   };

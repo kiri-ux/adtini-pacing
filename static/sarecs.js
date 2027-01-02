@@ -80,6 +80,17 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
         tip.style.left = Math.max(8, Math.min(rc.left, window.innerWidth - (tip.offsetWidth || 340) - 8)) + 'px';
         tip.style.top = (rc.bottom + 4) + 'px';
       });
+      // kiri 1/2: what the CPM bids are set to now, next to the average. The launcher reads them
+      var bids = [];
+      function bidtip(r) {
+        if (r.kind !== 'Budget' || !bids.length) return '';
+        var v = bids.map(function (b) { return b.bid; }), lo = Math.min.apply(0, v), hi = Math.max.apply(0, v);
+        return '<span class="brktag" tabindex="0">' + (v.length > 1 ? 'Bids ' : 'Bid ') + '$' + lo.toFixed(2) + (hi > lo ? ' to $' + hi.toFixed(2) : '') +
+          '<span class="tipbox"><span class="bgrid bids"><span class="bh">Campaign</span><span class="bh bv">CPM bid</span>' +
+          bids.map(function (b) { return '<span class="bn">' + esc(b.name) + '</span><span class="bv">$' + b.bid.toFixed(2) + '</span>'; }).join('') + '</span></span></span>';
+      }
+      if (window.saBids && j.groups.some(function (g) { return (g.recs || []).some(function (r) { return r.kind === 'Budget' && !r.pushed; }); }))
+        window.saBids(line).then(function (b) { bids = b; if (b.length) render(); }).catch(function () {});
       // What the rec answers, words on hover.
       var WHY = {under: ['Underpacing', '<path d="M5 7l6 6 3-3 5 6"/><path d="M19 11v5h-5"/>'],
         over: ['Overpacing', '<path d="M5 16l6-6 3 3 5-6"/><path d="M19 12V7h-5"/>'],
@@ -93,9 +104,9 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
       function row(r) {
         var cell = r.pushed ? '<span class="recdone" title="' + esc(r.pushed.at) + '">' + esc(r.pushed.result) + '</span>' + (r.pushed.result === 'Dropped' ? '' : liveLink(r.pushed.result, r.link))
           : (r.can_push ? '<button type="button" class="recpush" data-rid="' + esc(r.rid) + '" data-link="' + esc(r.link || '') + '">Push</button>' : '') +
-            (dropUrl && !r.info ? ' <button type="button" class="recdrop" data-rid="' + esc(r.rid) + '">Drop</button>' : '');
-        return '<tr><td class="nowrap">' + why(r) + '<span class="recflag ' + esc(r.tone) + '">' + esc(label(r.action)) + '</span></td>' +
-          '<td>' + esc(r.scope || 'All in group') + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.target) + brk(r) + '</td>' +
+            (dropUrl ? ' <button type="button" class="recdrop" data-rid="' + esc(r.rid) + '">Drop</button>' : '');
+        return '<tr><td class="nowrap">' + why(r) + '<b>' + esc(label(r.action)) + '</b></td>' +
+          '<td>' + esc(r.scope || 'All in group') + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.target) + bidtip(r) + brk(r) + '</td>' +
           '<td class="num">' + num(r.impressions) + '</td><td class="num">' + (r.share ? pct(r.share, 0) : '—') + '</td>' +
           '<td class="num">' + (r.impressions ? pct(r.ctr) : '—') + '</td><td class="' + (r.pushed ? 'pushcell donecell' : 'nowrap pushcell') + '">' + cell + '</td></tr>';
       }
@@ -108,8 +119,8 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
           var recs = (g.recs || []).filter(function (r) { return !!r.pushed === done; });
           if (done && !recs.length) return '';
           var head = '<p class="recgroup"><a href="' + esc(g.sa_url) + '" target="_blank" rel="noopener">' + esc(g.name) + '</a>' +
-            (g.goal ? ' <span class="pace ' + (g.status === 'On goal' ? 'on-pace' : 'under') + '">CTR ' + pct(g.ctr) + ' vs ' + pct(g.goal) + ' goal</span>' : '') +
-            (pace ? ' <span class="pace ' + pace + '">' + esc(card.dataset.pacetext) + '</span>' : '') + '</p>';
+            (g.goal ? ' <span class="pnum ' + (g.status === 'On goal' ? '' : 'under') + '">CTR ' + pct(g.ctr) + ' vs ' + pct(g.goal) + ' goal</span>' : '') +
+            (pace ? ' <span class="pnum ' + pace + '">' + esc(card.dataset.pacetext) + '</span>' : '') + '</p>';
           return head + (recs.length ? '<div class="scroller"><table class="overview satable"><thead><tr><th>Action</th><th>Applies to</th><th>Type</th><th>Target</th><th>Impr</th><th>Share</th><th>CTR</th><th></th></tr></thead><tbody>' + recs.map(row).join('') + '</tbody></table></div>'
             : '<p class="dsub recempty">No recs.</p>');
         }).join('');

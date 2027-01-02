@@ -691,7 +691,7 @@ a.detlink:hover{text-decoration:underline}
 .infocard small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}
 .infocard b{font-size:14px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
 .cardhead{display:flex;align-items:center;gap:12px;padding:0 18px 0 18px}
-.cardhead h3{margin:16px 0 14px;font-size:15px;font-weight:600}
+.cardhead h3{margin:16px 0 14px;font:400 20px/1.2 Jost,Poppins,sans-serif}
 .cardhead .scopetabs{padding:0;margin-left:auto}
 table.elements.show-all tbody tr{display:table-row}
 @media (max-width:900px){.infocard{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -738,7 +738,7 @@ table.elements.show-all tbody tr{display:table-row}
 
 .tabbody .tablecard{box-shadow:0 1px 3px rgba(16,40,70,.10);border:1px solid var(--line,#E4E4E4);border-radius:8px}
 .tabbody .cardhead{padding:0 10px}
-.tabbody .cardhead h3{font-size:14px;font-weight:600;margin:12px 0 10px}
+.tabbody .cardhead h3{margin:10px 0 8px}
 .tabbody thead th{background:var(--adt-navy);font-weight:500;font-size:12px;padding:9px 8px}
 .tabbody tbody td{font-size:12.5px;padding:8px 8px}
 .tabbody a.detlink{color:var(--text,#1A2330);font-weight:500;text-decoration:underline}
@@ -779,12 +779,12 @@ table.elements.show-all tbody tr{display:table-row}
 .titlebar .prodpick label{font-size:12px}
 .gridrange{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
 .gridrange a{margin-left:10px;color:var(--adt-blue);font-weight:600}
-/* Day-by-day pacing: colored text, not pills, so a row of them stays quiet. */
-.pacetxt{font-weight:600;font-size:12px}
-.pacetxt.on-pace{color:#0E8A5F}
-.pacetxt.under{color:#A6192E}
-.pacetxt.over{color:#6B4A00}
-.pacetxt.unknown{color:var(--muted)}
+/* kiri 1/2 "getting a little colorful": a pacing number is plain text, a gold dot says it's off pace */
+.pnum{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+:is(td,.recgroup) .pnum{font-size:12px}
+.pnum.unknown{color:var(--muted)}
+.pnum:is(.under,.over)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#F1B434;margin-right:6px;vertical-align:1px}
+.brktag .tipbox .bgrid.bids{grid-template-columns:minmax(0,max-content) auto}
 .gridrange{display:flex;align-items:center;gap:10px}
 .gridrange b{color:var(--text);font-size:13px}
 .gridrange a{margin-left:0;text-decoration:none;font-size:13px}
@@ -982,13 +982,7 @@ table.overview .ctrchg.down{color:#A6192E}
 .recempty{margin:4px 16px 10px}
 .recwhy{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;margin-right:7px;vertical-align:middle;background:#E0EDF6;color:#0066B3}
 .recwhy svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.recwhy.under{background:#FCEED2;color:#6B4A00}
-.recwhy.over{background:#F4E3E6;color:#A6192E}
-.recwhy.perf{background:#EFE5EE;color:#78286E}
-.recflag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FCEED2;color:#6B4A00}
-.recflag.bad{background:#FBE2E0;color:#8E2A1F}
-.recflag.ok{background:#DDF3E4;color:#1D6B3A}
-.recdone{color:#1D6B3A;font-size:12px}
+.recdone{color:var(--muted);font-size:12px}
 .recerr{color:#8E2A1F;font-size:12px}
 table.satable td.pushcell{text-align:right}
 table.satable td.donecell{text-align:left;white-space:normal;min-width:340px}
@@ -1027,12 +1021,12 @@ table.daily.pinned.detailgrid tbody th.prodcell:has(details[open]){z-index:20}
 .hctag:hover .tipbox,.hctag:focus .tipbox{display:block}
 .dspicon { width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px; }
 .brktag{position:relative;display:inline-block;margin-left:8px;padding:1px 6px;border-radius:999px;
-  background:var(--fill-2,#EEF1F5);color:#3A4A5E;font-size:10.5px;font-weight:600;cursor:help;white-space:nowrap}
+  background:var(--fill);color:var(--muted);font-size:10.5px;font-weight:600;cursor:help;white-space:nowrap}
 .brktag .tipbox{display:none;position:fixed;z-index:50;min-width:260px;width:max-content;max-width:min(440px,calc(100vw - 16px));background:var(--card,#fff);color:var(--ink,#1a1a1a);
   border:1px solid var(--line,#D6E2F0);border-radius:8px;padding:6px 9px;font-size:11.5px;font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .brktag:hover .tipbox,.brktag:focus .tipbox{display:block}
 .brktag .tipbox .bgrid{display:grid;grid-template-columns:minmax(0,max-content) auto auto auto;column-gap:14px;white-space:normal}
-.brktag .tipbox .bgrid>span{padding:3px 0;border-bottom:1px solid #EEF1F5;font-size:11.5px;font-weight:500}
+.brktag .tipbox .bgrid>span{padding:3px 0;border-bottom:1px solid var(--row-line,#EEF1F5);font-size:11.5px;font-weight:500}
 .brktag .tipbox .bn{max-width:240px;overflow-wrap:anywhere}
 .brktag .tipbox .bv{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .brktag .tipbox .bh{font-weight:700 !important;border-bottom:1px solid var(--line,#D6E2F0) !important}

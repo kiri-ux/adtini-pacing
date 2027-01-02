@@ -78,7 +78,7 @@ html.dark .pagetabs{background:#04203D}
 .tabbody .infocard b{font-size:16px;color:var(--navy,#002D58)}html.dark .tabbody .infocard b{color:#fff}
 .tabbody details.drawer{border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--card);margin:16px 0 0}
 .tabbody details.drawer > summary{background:var(--card)!important;padding:16px 22px!important;border-bottom:1px solid var(--row-line)}
-.tabbody details.drawer > summary b,.tabbody details.drawer > summary:hover b{color:var(--text)!important;font-size:15px!important;font-weight:700!important}
+.tabbody details.drawer > summary b,.tabbody details.drawer > summary:hover b{color:var(--text)!important;font:400 20px/1.2 Jost,Poppins,sans-serif!important}
 .tabbody details.drawer > summary::before{color:var(--muted)!important}
 .tabbody .drawerbody{padding:14px 18px!important}
 .rangepick.on,.scopetab.on,.dtab.on,.metricpick button.on,.tabbody .scopetab.on{background:var(--card)!important;color:var(--blue)!important;
@@ -309,4 +309,4 @@ table.detailgrid td > .hctag{position:static!important;transform:none!important;
 .foldbody{padding:0 14px 12px}
 .prodcell .pill-prod,.foldprod .pill-prod{background:color-mix(in srgb,var(--pc) 15%,var(--card));color:color-mix(in srgb,var(--pc) 85%,#000)}
 html.dark .prodcell .pill-prod,html.dark .foldprod .pill-prod{background:color-mix(in srgb,var(--pc) 55%,var(--card));color:#fff}
-html.dark .pacetxt.under{color:#FF9C9C}html.dark .pacetxt.over{color:#F1B434}html.dark .pacetxt.on-pace{color:#5FD3A6}
+.tabbody .mval.pill.pill.pill{background:none;color:inherit;padding:0}
