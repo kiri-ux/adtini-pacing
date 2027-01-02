@@ -10,15 +10,31 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
   // Insights restarts on each deploy for about a minute: try again then.
   var tries = 0;
   function load() {
-  fetch(api + '/api/line_recs/' + encodeURIComponent(line))
-    .then(function (r) { if (!r.ok && r.status >= 500) throw new Error('down'); return r.ok ? r.json() : null; })
-    .then(function (j) {
+  // A line ahead or behind also gets its pacing rec, on every channel.
+  var pace = card.dataset.pace;
+  var pacing = !pace ? null : fetch(api + '/api/pace_recs/' + encodeURIComponent(line) + '?pace=' + pace + '&goal=' + (card.dataset.goal || 0))
+    .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  Promise.all([fetch(api + '/api/line_recs/' + encodeURIComponent(line))
+    .then(function (r) { if (!r.ok && r.status >= 500) throw new Error('down'); return r.ok ? r.json() : null; }), pacing])
+    .then(function (both) {
+      var j = both[0], extra = (both[1] || {}).groups || [];
       if (!j) return;
+      if (extra.length) {
+        j.groups = j.groups || [];
+        if (!j.groups.length) j.push_url = both[1].push_url;
+        extra.forEach(function (x) {
+          var g = j.groups.filter(function (y) { return y.id === x.id; })[0];
+          if (!g) { j.groups.push(x); return; }
+          var has = {};
+          g.recs.forEach(function (r) { if (!r.pushed) has[r.action] = 1; });
+          g.recs = x.recs.filter(function (r) { return !r.pushed && !has[r.action]; }).concat(g.recs);
+        });
+      }
       if (!j.groups || !j.groups.length) {
         if (j.impressions == null) return;
         // kiri 1/2 (order 49442): a line with no recs says so, or it looks left out
         if (j.impressions >= (j.min_impr || 10000)) {
-          sub.textContent = (card.dataset.product || '') + ' · ' + (/CTV|Connected TV|Audio|DOOH/i.test(card.dataset.product) ? 'No recs. They come from CTR, and this product has no CTR goal' : 'No recs right now');
+          sub.textContent = (card.dataset.product || '') + ' · No recs right now';
           card.querySelector('.recchev').remove();
           card.hidden = false;
           return;
@@ -35,7 +51,7 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
         var t = new Date(j.updated);
         sub.textContent = 'StackAdapt, last 30 days · updated ' + t.toLocaleString([], {month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'});
       } else {
-        sub.textContent = 'From Insights report ' + (j.report_name || report);
+        sub.textContent = report && report !== 'live' ? 'From Insights report ' + (j.report_name || report) : 'StackAdapt';
       }
       function liveLink(result, fallback) {
         var cp = /Copied to (\d+)/.exec(result || '');
@@ -64,11 +80,21 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
         tip.style.left = Math.max(8, Math.min(rc.left, window.innerWidth - (tip.offsetWidth || 340) - 8)) + 'px';
         tip.style.top = (rc.bottom + 4) + 'px';
       });
+      // What the rec answers, words on hover.
+      var WHY = {under: ['Underpacing', '<path d="M5 7l6 6 3-3 5 6"/><path d="M19 11v5h-5"/>'],
+        over: ['Overpacing', '<path d="M5 16l6-6 3 3 5-6"/><path d="M19 12V7h-5"/>'],
+        perf: ['Underperforming', '<path d="M12 8v5"/><path d="M12 16.5v.01"/><path d="M12 3.5l9 16H3z"/>'],
+        top: ['Performing well', '<path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7l5.6-.7z"/>'],
+        margin: ['Low margin', '<path d="M12 4v16"/><path d="M16 8c-1-1.3-2.4-1.8-4-1.8-2.2 0-4 1-4 2.8 0 4 8 2 8 6 0 1.8-1.8 2.8-4 2.8-1.7 0-3.3-.6-4.3-2"/>']};
+      function why(r) {
+        var w = WHY[r.why];
+        return w ? '<span class="recwhy ' + r.why + '" data-tip="' + w[0] + '" aria-label="' + w[0] + '" role="img"><svg viewBox="0 0 24 24" aria-hidden="true">' + w[1] + '</svg></span>' : '';
+      }
       function row(r) {
         var cell = r.pushed ? '<span class="recdone" title="' + esc(r.pushed.at) + '">' + esc(r.pushed.result) + '</span>' + (r.pushed.result === 'Dropped' ? '' : liveLink(r.pushed.result, r.link))
           : (r.can_push ? '<button type="button" class="recpush" data-rid="' + esc(r.rid) + '" data-link="' + esc(r.link || '') + '">Push</button>' : '') +
-            (dropUrl ? ' <button type="button" class="recdrop" data-rid="' + esc(r.rid) + '">Drop</button>' : '');
-        return '<tr><td class="nowrap"><span class="recflag ' + esc(r.tone) + '">' + esc(label(r.action)) + '</span></td>' +
+            (dropUrl && !r.info ? ' <button type="button" class="recdrop" data-rid="' + esc(r.rid) + '">Drop</button>' : '');
+        return '<tr><td class="nowrap">' + why(r) + '<span class="recflag ' + esc(r.tone) + '">' + esc(label(r.action)) + '</span></td>' +
           '<td>' + esc(r.scope || 'All in group') + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.target) + brk(r) + '</td>' +
           '<td class="num">' + num(r.impressions) + '</td><td class="num">' + (r.share ? pct(r.share, 0) : '—') + '</td>' +
           '<td class="num">' + (r.impressions ? pct(r.ctr) : '—') + '</td><td class="' + (r.pushed ? 'pushcell donecell' : 'nowrap pushcell') + '">' + cell + '</td></tr>';
@@ -82,7 +108,8 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
           var recs = (g.recs || []).filter(function (r) { return !!r.pushed === done; });
           if (done && !recs.length) return '';
           var head = '<p class="recgroup"><a href="' + esc(g.sa_url) + '" target="_blank" rel="noopener">' + esc(g.name) + '</a>' +
-            ' <span class="pace ' + (g.status === 'On goal' ? 'on-pace' : 'under') + '">CTR ' + pct(g.ctr) + ' vs ' + pct(g.goal) + ' goal</span></p>';
+            (g.goal ? ' <span class="pace ' + (g.status === 'On goal' ? 'on-pace' : 'under') + '">CTR ' + pct(g.ctr) + ' vs ' + pct(g.goal) + ' goal</span>' : '') +
+            (pace ? ' <span class="pace ' + pace + '">' + esc(card.dataset.pacetext) + '</span>' : '') + '</p>';
           return head + (recs.length ? '<div class="scroller"><table class="overview satable"><thead><tr><th>Action</th><th>Applies to</th><th>Type</th><th>Target</th><th>Impr</th><th>Share</th><th>CTR</th><th></th></tr></thead><tbody>' + recs.map(row).join('') + '</tbody></table></div>'
             : '<p class="dsub recempty">No recs.</p>');
         }).join('');

@@ -236,6 +236,21 @@ class PacingRow:
     DONE_WORDS = ("complete", "finished", "fulfilled", "closed")
 
     @property
+    def recs_pace(self) -> tuple[str, str, float] | None:
+        """('over' | 'under', which pacing, its percent) when Campaign Recs should
+        act on this line's pacing. Ahead on the total wins: that line is being
+        slowed on purpose. A month needs 3 days before it counts."""
+        if self.is_money or not self.monthly_target:
+            return None
+        month = self.month_pacing_pct if self.month_on_pace >= 2.99 * self.month_daily_target else None
+        pair = (("Total pacing", self.pacing_pct), ("Monthly pacing", month))
+        for want in ("over", "under"):
+            for label, value in pair:
+                if health(value) == want:
+                    return want, label, value
+        return None
+
+    @property
     def state(self) -> str:
         """"running", "ended" or "cancelled".
 
