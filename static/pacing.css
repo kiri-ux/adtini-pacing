@@ -486,8 +486,8 @@ tr.gridnotes th.pin,tr.gridnotes td{border-top:2px solid var(--line)}
 /* under the Checks and Settings buttons, and it follows the scroll with them */
 .logwrap.floating{position:absolute;right:16px;top:96px;bottom:0;z-index:60;pointer-events:none}
 .logfab{position:sticky;top:16px;margin-top:12px;pointer-events:auto}
-#pcrow.sp :scope .logfab{top:116px;margin-top:112px}
-#pcrow.on :scope .logwrap.floating{right:478px}
+/* in the launcher the notes button is in the round button strip; the hover script sets a display on this one */
+#pcrow.sp :scope #notebtn{display:none!important}
 .tabbody.tabbody.tabbody>:not(.infocard,.logwrap){margin-right:50px}
 .notebtn{white-space:nowrap}
 .logwrap.floating .notebtn{width:38px;height:38px;border:0;border-radius:50%;
