@@ -743,40 +743,12 @@ def overview():
 # The order page's views. The template's tab bar is built from this, so a
 # tab cannot be added to one and forgotten in the other - which is exactly
 # how renaming Campaign to Product left the new link falling back to Order.
-# What a product can be sold on, as the page offers it. Performance Max
-# paces the client's budget against the client's cost, which is a kind of
-# spend - it does not need a third name in the picker, and a buyer choosing
-# "Ad spend" on a Performance Max line must not quietly turn it into a
-# platform-spend line and lose the client-cost gross.
-PACING_CHOICES = (
-    ("impression", "Impressions"),
-    ("click", "Ad spend"),
-)
-
-
-# The goal boxes on the order page for each pacing type: monthly, total, rate.
-GOAL_FIELDS = {
-    "impression": ("monthly_impressions", "total_impressions", "goal_cpm"),
-    "click": ("monthly_spend", "total_spend", "goal_cpc"),
-    "event": ("client_monthly_budget", "client_total_budget", "goal_cpe"),
-}
-
-
 def _add_trends(db, rows, as_of) -> None:
     if not rows or as_of is None:
         return
     trends = views.trend_by_order(db, [r.order for r in rows], as_of)
     for r in rows:
         r.trend = trends.get(r.order.id)
-
-
-def _chosen_pacing_type(chosen: str, current: str | None) -> str | None:
-    """Map the two choices onto the three the engine works in."""
-    if chosen == "impression":
-        return "impression"
-    if chosen == "click":
-        return "event" if current == "event" else "click"
-    return None
 
 
 @app.route("/orders/<int:order_id>")
@@ -817,15 +789,12 @@ def order_detail(order_id: int):
                         and not li.external_id.startswith("name:")],
             v=view,
             t=view.total,
-            pacing_choices=PACING_CHOICES,
-            product_names=sorted(p.name for p in products.registry().values()),
             notes=views.day_log(db, order_id),
             linking=views.linking_view(
                 db, view.order, as_of=view.as_of,
                 daily=view.daily_by_line_item,
             ),
             lineitem_names={li.id: li.name for li in view.order.line_items},
-            pacing_types=PACING_TYPES,
         )
 
 
@@ -910,108 +879,6 @@ def _grid_window() -> tuple[bool, dt.date | None]:
     return request.args.get("days") == "all", month
 
 
-@app.route("/orders/<int:order_id>/save", methods=["POST"])
-@login_required
-def order_save(order_id: int):
-    """Save the sold terms a buyer typed into the order's sheet."""
-    form = request.form
-
-    def as_date(key):
-        raw = (form.get(key) or "").strip()
-        try:
-            return dt.date.fromisoformat(raw) if raw else None
-        except ValueError:
-            return None
-
-    def as_float(key):
-        raw = (form.get(key) or "").strip().replace(",", "").replace("$", "")
-        try:
-            return float(raw) if raw else None
-        except ValueError:
-            return None
-
-    with session_scope() as db:
-        order = db.get(Order, order_id)
-        if order is None:
-            abort(404)
-
-        order.pacing_type = form.get("pacing_type") or order.pacing_type
-        order.start_date = as_date("start_date")
-        order.end_date = as_date("end_date")
-        order.buyer = (form.get("buyer") or "").strip() or None
-        # The monthly note and the adjustment moved to the day log, which
-        # dates and attributes them and keeps more than one. The columns stay
-        # for what they already hold; nothing writes them any more.
-        # Saving by hand means these are the buyer's now: the next orders
-        # import leaves them alone. Budgets get adjusted mid-flight and the
-        # adjustment has to survive.
-        order.terms_locked = True
-
-        for item in order.line_items:
-            prefix = f"li-{item.id}-"
-            if prefix + "name" not in form:
-                continue
-            item.name = (form.get(prefix + "name") or item.name).strip()
-            old_product, old_cpm = item.product, item.goal_cpm
-            if (form.get(prefix + "product") or "").strip():
-                item.product = form.get(prefix + "product").strip()
-            kind = _chosen_pacing_type(
-                (form.get(prefix + "pacing_type") or "").strip(), item.pacing_type
-            )
-            # Stored only when it differs from the order's, so a line item
-            # keeps following the order when the order changes.
-            item.pacing_type = kind if kind and kind != order.pacing_type else None
-            item.start_date = as_date(prefix + "start_date")
-            item.end_date = as_date(prefix + "end_date")
-            # Only what the form carries. The goal boxes are named for the
-            # pacing type the page was drawn with, so the fields of every
-            # other type are absent - and setting them from the form blanked
-            # them. Switching a line to Ad spend wiped its sold spend.
-            for field_name in (
-                "monthly_impressions", "total_impressions", "goal_cpm",
-                "monthly_spend", "total_spend", "goal_cpc",
-                "client_monthly_budget", "client_total_budget",
-                "google_monthly_spend", "google_total_spend", "goal_cpe",
-                "monthly_events", "total_events", "months_running",
-            ):
-                if prefix + field_name in form:
-                    setattr(item, field_name, as_float(prefix + field_name))
-            # Switched type in the same save: what was typed in the goal boxes
-            # is the new type's goal. A blank box leaves the stored goal alone.
-            wanted = GOAL_FIELDS.get(kind or order.pacing_type or "impression")
-            drawn = next(
-                (f for f in GOAL_FIELDS.values() if prefix + f[0] in form), None
-            )
-            if wanted and drawn and drawn != wanted:
-                for src, dst in zip(drawn[:2], wanted[:2]):
-                    value = as_float(prefix + src)
-                    if value is not None:
-                        setattr(item, dst, value)
-            if item.product != old_product:
-                _reprice_for_product(db, item, keep_cpm=item.goal_cpm != old_cpm)
-            item.terms_locked = True
-
-    flash("Saved.")
-    return redirect(url_for("order_detail", order_id=order_id))
-
-
-def _reprice_for_product(db, item, keep_cpm: bool) -> None:
-    """A product picked by hand takes that product's card rates: the goal
-    CPM (unless one was typed in the same save) and each split row's. A CTV
-    + Video row is priced at its own half, CTV or Video."""
-    import ratecard
-    from models import StrategyTerms
-
-    if not keep_cpm:
-        card = ratecard.setup_cpm(item.product, restricted=bool(item.restricted))
-        if card:
-            item.goal_cpm, item.goal_cpm_source = card, "rate card"
-    for term in db.execute(
-        select(StrategyTerms).where(StrategyTerms.line_item_id == item.id)
-    ).scalars():
-        term.rate = ratecard.merged_strategy_cpm(item.product, term.label) or item.goal_cpm
-
-
 @app.route("/orders/<int:order_id>/unlock", methods=["POST"])
 @login_required
 def order_unlock(order_id: int):
@@ -1027,93 +894,6 @@ def order_unlock(order_id: int):
         for item in order.line_items:
             item.terms_locked = False
     flash("Unlocked. The next orders import will overwrite these terms.")
-    return redirect(url_for("order_detail", order_id=order_id))
-
-
-@app.route("/orders/<int:order_id>/line-items", methods=["POST"])
-@login_required
-def line_item_add(order_id: int):
-    with session_scope() as db:
-        order = db.get(Order, order_id)
-        if order is None:
-            abort(404)
-        db.add(
-            LineItem(
-                order_id=order.id,
-                name=(request.form.get("name") or "New line item").strip(),
-                sort_order=len(order.line_items),
-            )
-        )
-    return redirect(url_for("order_detail", order_id=order_id))
-
-
-@app.route("/orders/<int:order_id>/line-items/<int:line_item_id>/delete", methods=["POST"])
-@login_required
-def line_item_delete(order_id: int, line_item_id: int):
-    with session_scope() as db:
-        item = db.get(LineItem, line_item_id)
-        if item and item.order_id == order_id:
-            db.delete(item)
-    return redirect(url_for("order_detail", order_id=order_id))
-
-
-# --------------------------------------------------------------------------
-# Delivery for one order
-# --------------------------------------------------------------------------
-@app.route("/orders/<int:order_id>/delivery", methods=["POST"])
-@login_required
-def order_delivery_upload(order_id: int):
-    """Load a day of delivery for this order, without waiting for a sweep.
-
-    A buyer chasing a number today should not have to wait for tonight's
-    drop, or load the whole book to see one order.
-
-    Only this order's rows are kept. A drop that happens to carry the rest
-    of the book must not arrive through a page that says it is about one -
-    nothing on the page would say it had.
-    """
-    upload = request.files.get("file")
-    if not upload or not upload.filename:
-        flash("Pick a file first.")
-        return redirect(url_for("order_detail", order_id=order_id))
-
-    with session_scope() as db:
-        order = db.get(Order, order_id)
-        if order is None:
-            abort(404)
-        external_id = order.external_order_id
-
-    if not external_id:
-        flash("This order has no order number, so its rows cannot be told apart.")
-        return redirect(url_for("order_detail", order_id=order_id))
-
-    path = _spool(upload)
-    try:
-        with session_scope() as db:
-            written, summary = loader.load_delivery_file(
-                db, path, source_label=f"upload:{upload.filename}",
-                only_order=external_id,
-            )
-        if written:
-            covers = ""
-            if summary.get("min_date") and summary.get("max_date"):
-                covers = (
-                    f" covering {summary['min_date']:%-d %b}"
-                    f" to {summary['max_date']:%-d %b}"
-                )
-            flash(f"Loaded {written:,} days for this order{covers}.")
-        else:
-            flash(
-                f"Nothing in that file carries order {external_id}. "
-                "It may be a drop for other clients."
-            )
-    except Exception as exc:  # the file is whatever someone had to hand
-        app.logger.exception("order delivery upload failed")
-        flash(f"That file could not be read: {exc}")
-    finally:
-        if os.path.exists(path):
-            os.unlink(path)
-
     return redirect(url_for("order_detail", order_id=order_id))
 
 
@@ -1299,8 +1079,6 @@ def strategies_save(order_id: int):
             term.monthly_target = as_float(prefix + "monthly")
             term.total_target = as_float(prefix + "total")
             term.rate = as_float(prefix + "rate")
-            if prefix + "targets" in form:
-                term.targets = (form.get(prefix + "targets") or "").strip() or None
 
     flash("Saved.")
     return _back(order_id)

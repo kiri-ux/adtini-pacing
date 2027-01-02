@@ -89,7 +89,6 @@ html.dark .pagetabs{background:#04203D}
 .tabbody .scopetab.on::before{content:none}
 table.daily.pinned thead th.pin,table.daily.pinned thead th.pin0{background:var(--th-bg)!important;color:var(--muted)!important}
 .adtcard{background:none!important;box-shadow:none!important;border-radius:0!important}
-html.dark details.subdrawer > summary{color:var(--text)}
 
 
 /* ---- pacing grid inside the launcher's #ordtable ---- */

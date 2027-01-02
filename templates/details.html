@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_detailgrid.html" import grid, demo with context %}
+{% from "_detailgrid.html" import grid with context %}
 {% set nav = 'overview' %}
 {% set o = d.order %}
 {% set money = d.is_money %}
@@ -89,7 +89,6 @@
   <input type="text" name="label" placeholder="Add a strategy row">
   <button class="btn2 addprod" type="submit">&#43; Add row</button>
 </form>
-{{ demo([d]) }}
   </div>
 </details>
 
