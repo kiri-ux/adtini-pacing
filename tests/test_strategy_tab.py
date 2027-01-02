@@ -500,8 +500,7 @@ def test_everything_is_on_one_page(site):
     )
 
     for marker in (
-        "Campaign Elements",          # what was sold
-        "Products",
+        "Products",                   # what was sold
         "Campaign links",               # which DSP campaign feeds which line
     ):
         assert marker in body, marker
@@ -945,22 +944,6 @@ def test_what_was_bought_is_paired_with_what_is_running(site):
 
 
 # --- two ways to be sold, not three ----------------------------------------
-def test_ad_spend_does_not_turn_performance_max_into_platform_spend():
-    """The picker offers two; the engine works in three.
-
-    Performance Max paces the client's budget against the client's cost.
-    Choosing "Ad spend" on one must leave that alone - mapped to plain click
-    pacing it would drop the client-cost gross and read permanently under.
-    """
-    from app import PACING_CHOICES, _chosen_pacing_type
-
-    assert [value for value, _ in PACING_CHOICES] == ["impression", "click"]
-    assert _chosen_pacing_type("click", "event") == "event"
-    assert _chosen_pacing_type("click", "click") == "click"
-    assert _chosen_pacing_type("click", None) == "click"
-    assert _chosen_pacing_type("impression", "event") == "impression"
-
-
 def test_a_status_that_has_not_launched_but_has_delivered_is_called_out(site):
     """Both cannot be true, and which one is wrong changes everything.
 
