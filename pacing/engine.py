@@ -101,6 +101,7 @@ class PacingRow:
 
     # Delivered side, current month.
     month_days: int = 0
+    in_month: bool = True  # False when the flight does not touch the month being paced
     month_daily_target: float = 0.0
     # This month's goal. The monthly goal, unless the line is not sold in
     # whole months (`prorated`): then the flight's daily share times the
@@ -441,6 +442,7 @@ def compute_row(
     flight = (start, end) if paceable else None
     window = month_window(as_of, start, end) if paceable else None
     through = month_through(as_of)
+    row.in_month = bool(window) or not paceable
     if window:
         month_bounds_used = (window[0], min(through, window[1]))
     else:

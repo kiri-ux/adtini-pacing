@@ -300,3 +300,21 @@ def test_delivery_for_a_known_line_item_is_not_adopted_twice(session):
     result = adopt_unmatched_delivery(session)
     assert result.orders_added == 0 and result.orders_removed == 1
     assert session.query(Order).filter(Order.status == "Unmatched").count() == 0
+
+
+def test_an_order_with_nothing_launched_is_not_behind():
+    """Ask Me NC starts 3/1/27, with a line cancelled in November: it read
+    0 of 1,422,186 and 100% behind in December."""
+    import types
+    def row(status, start, end):
+        line = types.SimpleNamespace(
+            id=1, external_id="1", product="Social Mirror Ads", status=status, start_date=start, end_date=end,
+            monthly_impressions=222200.0, total_impressions=222200.0, goal_cpm=2.0, months_running=1,
+            goal_cpm_source=None, restricted=False, pacing_type=None, label=None, name=None)
+        return views.compute_row(line, types.SimpleNamespace(
+            start_date=dt.date(2026, 11, 1), end_date=dt.date(2027, 3, 31), pacing_type="impression", client=None, status=status),
+            [], dt.date(2026, 12, 31))
+    rows = [row("Cancelled", dt.date(2026, 11, 1), dt.date(2026, 12, 31)),
+            row("IO Pending Launch", dt.date(2027, 3, 1), dt.date(2027, 3, 31))]
+    total = views.header_total(rows, "impression")
+    assert total.total_target == 222200 and total.month_goal == 0 and total.month_pacing_pct is None
