@@ -798,28 +798,42 @@ def order_detail(order_id: int):
         )
 
 
+def _line_row(db, line: str, ok):
+    """(line item, order view, its row) for the first order with this line on it that passes ``ok(row)``, or None.
+
+    A line can sit on more than one order (renewals, rows made from serve data alone): the one with goals is it."""
+    for item in db.execute(
+            select(LineItem).where(LineItem.external_id == line)
+            .join(Order, Order.id == LineItem.order_id)
+            .order_by(LineItem.status.is_(None), Order.active.desc(), LineItem.end_date.is_(None),
+                      LineItem.end_date.desc(), LineItem.id.desc())).scalars().all():
+        view = products.is_paced(item.product) and views.order_view(db, item.order_id, as_of=_as_of(), line_item_id=item.id)
+        row = view and next((r for r in view.rows if r.line_item_id == item.id), None)
+        if row and ok(row):
+            return item, view, row
+    return None
+
+
 @app.route("/line/<line>")
 @login_required
 @cached_page
 def line_card(line: str):
     """One line's pacing and Campaign Recs, for its card in the launcher. Empty until the line serves."""
     with session_scope() as db:
-        # A line can sit on more than one order (renewals, rows made from serve data alone): the one with goals is it
-        found = db.execute(
-            select(LineItem).where(LineItem.external_id == line)
-            .join(Order, Order.id == LineItem.order_id)
-            .order_by(LineItem.status.is_(None), Order.active.desc(), LineItem.end_date.is_(None),
-                      LineItem.end_date.desc(), LineItem.id.desc())
-        ).scalars().all()
-        for item in found:
-            view = products.is_paced(item.product) and views.order_view(
-                db, item.order_id, as_of=_as_of(), line_item_id=item.id)
-            row = view and next((r for r in view.rows if r.line_item_id == item.id), None)
-            if row and row.to_date and row.total_target:
-                break
-        else:
+        found = _line_row(db, line, lambda row: row.to_date and row.total_target)
+        if not found:
             return ""
+        item, view, row = found
         return render_template("_linecard.html", r=row, line=line, order_id=item.order_id, as_of=view.as_of)
+
+
+@app.route("/line/<line>/order")
+@login_required
+def line_order(line: str):
+    """The order page with this line on it, so the launcher can open it. None when there isn't one."""
+    with session_scope() as db:
+        found = _line_row(db, line, lambda row: row.total_target) or _line_row(db, line, lambda row: row.to_date)
+        return jsonify(order=found[0].order_id if found else None)
 
 
 @app.route("/orders/<int:order_id>/budgeting")

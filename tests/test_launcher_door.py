@@ -130,4 +130,7 @@ def test_a_line_shows_its_pacing_on_its_launcher_card(site, monkeypatch):  # noq
     assert f'href="/pacing/orders/{order_id}/details/{line_id}"' in text and "This month" in text
     assert f'data-line="{ext}"' in text  # Campaign Recs
     assert c.get("/line/000", headers=DOOR).get_data() == b""
+    # a live line opens its order page from the launcher
+    assert c.get(f"/line/{ext}/order", headers=DOOR).get_json() == {"order": order_id}
+    assert c.get("/line/000/order", headers=DOOR).get_json() == {"order": None}
     assert c.get(f"/line/{ext}").status_code == 302
