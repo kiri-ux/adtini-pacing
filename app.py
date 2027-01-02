@@ -784,6 +784,7 @@ def order_detail(order_id: int):
         return render_template(
             "order.html",
             sa_alerts=views.sa_alerts(db, [li.external_id for li in view.order.line_items]),
+            pace_rows={r.line_item_id: r for r in view.rows},
             recs_lines=[li for li in sorted(view.order.line_items, key=lambda li: (li.sort_order, li.id))
                         if products.is_paced(li.product) and li.external_id
                         and not li.external_id.startswith("name:")],

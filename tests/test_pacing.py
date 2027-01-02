@@ -679,3 +679,15 @@ def test_a_late_launch_sold_for_fewer_months_owes_part_of_its_launch_month():
 def test_a_line_launching_the_1st_to_4th_owes_the_full_month():
     row = _launch(dt.date(2026, 11, 4), dt.date(2026, 11, 21))
     assert row.month_goal == 142_857
+
+
+def test_recs_pace_says_ahead_or_behind_and_which_number():
+    row = PacingRow(line_item_id=1, label="x", pacing_type="impression", monthly_target=66_666,
+                    start_date=None, end_date=None)
+    row.month_daily_target, row.month_on_pace = 2_000, 20_000
+    row.pacing_pct, row.month_pacing_pct = -1.1, 0.3
+    assert row.recs_pace == ("over", "Total pacing", -1.1)  # slowed on purpose
+    row.pacing_pct = 0.02
+    assert row.recs_pace == ("under", "Monthly pacing", 0.3)
+    row.month_on_pace = 2_000  # one day into the month
+    assert row.recs_pace is None

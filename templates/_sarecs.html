@@ -1,8 +1,9 @@
 {# Campaign recs for one line from campaign-insights (loaded in the browser).
-   Set line_id and product; show_line adds the product ID to the title. Include
+   Set line_id, product and r (its PacingRow, for the pacing recs); show_line adds the product ID to the title. Include
    _sarecs_js.html once per page. #}
 {% if line_id and not line_id.startswith('name:') %}
-<div class="tablecard sarecs" data-line="{{ line_id }}" data-product="{{ product or '' }}" data-api="{{ insights_url }}" hidden>
+{% set p = r.recs_pace if r else none %}
+<div class="tablecard sarecs" data-line="{{ line_id }}" data-product="{{ product or '' }}" data-api="{{ insights_url }}"{% if p %} data-pace="{{ p[0] }}" data-goal="{{ r.monthly_target|round|int }}" data-pacetext="{{ p[1] }} {{ p[2]|pct }}"{% endif %} hidden>
   <div class="cardhead recshead" role="button" tabindex="0" aria-expanded="true">
     <svg class="recchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
     <h3>Campaign Recs{% if show_line %} · {{ line_id }}{% endif %}</h3>

@@ -980,6 +980,11 @@ table.overview .ctrchg.down{color:#A6192E}
 .recgroup{margin:10px 16px 6px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .recgroup a{font-weight:600;color:inherit}
 .recempty{margin:4px 16px 10px}
+.recwhy{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;margin-right:7px;vertical-align:middle;background:#E0EDF6;color:#0066B3}
+.recwhy svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.recwhy.under{background:#FCEED2;color:#6B4A00}
+.recwhy.over{background:#F4E3E6;color:#A6192E}
+.recwhy.perf{background:#EFE5EE;color:#78286E}
 .recflag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FCEED2;color:#6B4A00}
 .recflag.bad{background:#FBE2E0;color:#8E2A1F}
 .recflag.ok{background:#DDF3E4;color:#1D6B3A}
