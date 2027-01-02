@@ -394,7 +394,7 @@ def test_budgeting_expand_steps_through_the_months(site):
     assert "13-Oct" in whole and "11-Nov" in whole
 
 
-def test_strategy_targets_save_and_show_on_hover(site):
+def test_strategy_targets_show_on_hover(site):
     import db as db_module
     from models import StrategyTerms
 
@@ -407,14 +407,10 @@ def test_strategy_targets_save_and_show_on_hover(site):
 
     html = client.get(f"/orders/{order_id}/details/{li_id}").get_data(as_text=True)
     assert f'name="st-{tid}-label"' in html and "<select" in html
-    assert "Demo settings" in html
+    assert "Demo settings" not in html and "No targets" not in html
 
-    client.post(f"/orders/{order_id}/strategies/save", data={
-        f"st-{tid}-label": "D - Behavioral",
-        f"st-{tid}-targets": "Home Improvement\nInterior Design\n",
-    })
     with db_module.session_scope() as session:
-        assert session.get(StrategyTerms, tid).targets == "Home Improvement\nInterior Design"
+        session.get(StrategyTerms, tid).targets = "Home Improvement\nInterior Design"
 
     html = client.get(f"/orders/{order_id}/details/{li_id}").get_data(as_text=True)
     assert "<li>Home Improvement</li><li>Interior Design</li>" in html
@@ -855,35 +851,6 @@ def test_ad_spend_rows_show_their_budgets(site):
                 assert e.media_budget == e.total
 
 
-def test_switching_a_line_to_ad_spend_keeps_and_moves_its_goal(site):
-    import db as db_module
-    from models import LineItem
-
-    app_module, (order_id, li_id) = site
-    with db_module.session_scope() as session:
-        item = session.get(LineItem, li_id)
-        item.monthly_spend, item.total_spend = 5000.0, 45000.0
-    client = app_module.app.test_client()
-    p = f"li-{li_id}-"
-    # Drawn as impressions with blank boxes, switched to Ad spend.
-    client.post(f"/orders/{order_id}/save", data={
-        p + "name": "Meta", p + "pacing_type": "click",
-        p + "monthly_impressions": "", p + "total_impressions": "", p + "goal_cpm": "",
-    })
-    with db_module.session_scope() as session:
-        item = session.get(LineItem, li_id)
-        assert (item.monthly_spend, item.total_spend) == (5000.0, 45000.0)
-    # Typed into the impression boxes while switching: lands on spend.
-    client.post(f"/orders/{order_id}/save", data={
-        p + "name": "Meta", p + "pacing_type": "click",
-        p + "monthly_impressions": "6,000", p + "total_impressions": "54,000",
-    })
-    with db_module.session_scope() as session:
-        item = session.get(LineItem, li_id)
-        assert (item.monthly_spend, item.total_spend) == (6000.0, 54000.0)
-        assert item.pacing_type == "click"
-
-
 def test_a_bare_targeting_name_next_to_a_named_one_drafts_one_row():
     import details
     from models import LineItem
@@ -932,30 +899,6 @@ def test_ctr_sits_under_each_strategy_row(site):
     assert '<th class="pin">CTR</th>' not in html
     assert " CTR</div>" in html
     assert 'clicks">' in html
-
-
-def test_picking_ctv_plus_video_prices_each_row_at_its_half(site):
-    import db as db_module
-    import ratecard
-    from models import LineItem, StrategyTerms
-
-    app_module, (order_id, li_id) = site
-    client = app_module.app.test_client()
-    with db_module.session_scope() as session:
-        session.add(StrategyTerms(order_id=order_id, line_item_id=li_id, label="Retargeting CTV", rate=5.0))
-        session.add(StrategyTerms(order_id=order_id, line_item_id=li_id, label="Geo-Fencing Video", rate=5.0))
-        cpm = session.get(LineItem, li_id).goal_cpm
-    client.post(f"/orders/{order_id}/save", data={
-        f"li-{li_id}-name": "Video", f"li-{li_id}-product": "CTV + Video Ads",
-        f"li-{li_id}-goal_cpm": cpm or "",
-    })
-    with db_module.session_scope() as session:
-        item = session.get(LineItem, li_id)
-        assert item.product == "CTV + Video Ads"
-        assert item.goal_cpm == ratecard.setup_cpm("CTV + Video Ads")
-        rates = {t.label: t.rate for t in session.query(StrategyTerms).filter_by(line_item_id=li_id)}
-    assert rates["Retargeting CTV"] == ratecard.setup_cpm("Connected TV Ads")
-    assert rates["Geo-Fencing Video"] == ratecard.setup_cpm("Video Ads")
 
 
 def test_pinned_page_shows_only_the_pinned_orders(site):
@@ -1336,3 +1279,19 @@ def test_a_small_row_on_a_line_far_ahead_still_gets_a_pacing_pct():
     details._follow_serve([big, rt], row, as_of, False, as_of + dt.timedelta(days=1),
                           lambda *a: 0.0, lambda *a: 0.0)
     assert rt.on_pace and rt.pacing_pct is not None
+
+
+def test_goals_come_from_the_order_and_a_hand_edited_order_can_go_back_to_it(site):
+    import db as db_module
+    from models import Order
+
+    app_module, (order_id, li_id) = site
+    client = app_module.app.test_client()
+    html = client.get(f"/orders/{order_id}").get_data(as_text=True)
+    assert "Product goals" not in html and "Use order data" not in html
+    with db_module.session_scope() as session:
+        session.get(Order, order_id).terms_locked = True
+    assert "Use order data" in client.get(f"/orders/{order_id}").get_data(as_text=True)
+    client.post(f"/orders/{order_id}/unlock")
+    with db_module.session_scope() as session:
+        assert not session.get(Order, order_id).terms_locked

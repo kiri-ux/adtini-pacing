@@ -185,12 +185,12 @@
               <span class="linkchip">+ {{ d.short_label(l) }} <button type="submit" title="Unlink">&times;</button></span>
             </form>
             {%- endfor -%}
-            <span class="targettip{% if e.target_list %} has{% endif %}" tabindex="0">i
+            {%- if e.target_list %}
+            <span class="targettip has" tabindex="0">i
               <span class="tipbox"><b>{{ d.short_label(d.selected_option(e.label) or e.label) }}</b>
-                {%- if e.target_list -%}
                 <ul>{% for t in e.target_list %}<li>{{ t }}</li>{% endfor %}</ul>
-                {%- else -%}<em>No targets</em>{%- endif -%}
               </span></span>
+            {%- endif %}
             {%- if e.cpm_over %} <span class="cpmflag over" tabindex="0" aria-label="{{ e.cpm_over }}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1.6 15.2 14.2H.8Z" fill="#D92D20" stroke="#A3201A" stroke-width="1" stroke-linejoin="round"/><path d="M8 6v4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12.1" r=".9" fill="#fff"/></svg><span class="tipbox">{{ e.cpm_over }}</span></span>
             {%- elif e.cpm_flag %} <span class="cpmflag" tabindex="0" aria-label="{{ e.cpm_flag }}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1.6 15.2 14.2H.8Z" fill="#F1B434" stroke="#F1B434" stroke-width="1" stroke-linejoin="round"/><path d="M8 6v4" stroke="#3A2E00" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12.1" r=".9" fill="#3A2E00"/></svg><span class="tipbox">{{ e.cpm_flag }}</span></span>{% endif -%}
             {%- if (e.sold or e.ordered) and not (r.start_date and r.start_date > d.as_of) and 'pending' not in (r.status or '')|lower %}{{ servegap(e) }}{% endif -%}
@@ -310,24 +310,4 @@
         </tr>
         {%- endif %}
 
-{%- endmacro %}
-
-{# Targets typed in by hand, one strategy per box, until the adtini forms
-   carry them. Shown on hover over the strategy. #}
-{% macro demo(grids) -%}
-{% set sold = [] %}
-{% for g in grids %}{% for e in g.elements if e.sold %}{% set _ = sold.append((g, e)) %}{% endfor %}{% endfor %}
-{% if sold %}
-<details class="drawer demo">
-  <summary><b>Demo settings</b></summary>
-  <div class="drawerbody demogrid">
-    {% for g, e in sold %}
-    <label class="f"><span>{% if grids|length > 1 %}{{ g.item.product or g.item.name }} - {% endif %}{{ g.short_label(g.selected_option(e.label) or e.label) }}</span>
-      <textarea form="splitform" name="st-{{ e.strategy_id }}-targets" rows="3"
-        placeholder="Categories, keywords, one per line">{{ e.targets or '' }}</textarea></label>
-    {% endfor %}
-    <div class="cardfoot"><button class="btn save" type="submit" form="splitform">Save</button></div>
-  </div>
-</details>
-{% endif %}
 {%- endmacro %}
