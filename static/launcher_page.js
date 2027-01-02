@@ -156,7 +156,7 @@ window.PacingPages = (() => {
       off?.abort(); shown = ""; dirty = false;
       body.innerHTML = '<section class="panel card"><b>Pacing did not load.</b> <a href="#" data-again class="chklink">Try again</a></section>';
       body.querySelector("[data-again]").onclick = ev => { ev.preventDefault(); draw(path); };
-    } finally { if (mine === turn) view.classList.remove("pcbusy"); }
+    } finally { if (mine === turn) { view.classList.remove("pcbusy"); dispatchEvent(new Event("pacingpage")); } }
   }
 
   // ---- saving ----
