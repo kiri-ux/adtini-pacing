@@ -404,3 +404,21 @@ def test_a_high_ctr_copy_push_note_is_short():
         "result": "Copied to 3478797 with 5 High CTR packages; Group budget +$430",
     })
     assert with_budget == "High CTR copy added: AI Display · Group budget +$430"
+
+
+def test_notes_api_adds_one_dated_note_per_edit(site, monkeypatch):
+    monkeypatch.setenv("EXPORT_TOKEN", "t")
+    import app as app_module
+
+    c, h = app_module.app.test_client(), {"X-Export-Token": "t"}
+    note = {"line": "122628", "body": "january budget $102 to $85", "date": "2026-02-03", "campaign": "Keyword"}
+    assert c.post("/api/notes", json=note).status_code == 403
+    sent = c.post("/api/notes", json={"notes": [note, {"line": "1", "body": "x"}]}, headers=h).json["notes"]
+    assert sent[0]["added"] and "not found" in sent[1]["error"]
+    assert c.post("/api/notes", json=note, headers=h).json["notes"][0]["added"] is False
+    got = c.get("/api/notes?line=122628", headers=h).json["notes"]
+    assert [(n["date"], n["body"], n["by"]) for n in got] == [("2026-02-03", "Keyword: january budget $102 to $85", "Claude")]
+    page = c.get(f"/orders/{sent[0]['order_page']}", follow_redirects=True).get_data(as_text=True)
+    assert "Keyword: january budget $102 to $85" in page
+    assert c.delete(f"/api/notes?id={got[0]['id']}", headers=h).json["ok"]
+    assert c.get("/api/notes?line=122628", headers=h).json["notes"] == []

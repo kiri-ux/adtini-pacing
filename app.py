@@ -522,7 +522,7 @@ def _timed(response, how: str, seconds: float = 0.0):
 # POSTs from the launcher and the adtini poller. No cached page shows what they
 # save, and they come every few seconds: each one used to drop every page, so
 # nearly every visit waited for a full build.
-_NO_PAGE_POSTS = {"launcher_activity", "launcher_edits", "adtini_orders_post", "api_rz_sync"}
+_NO_PAGE_POSTS = {"api_notes", "launcher_activity", "launcher_edits", "adtini_orders_post", "api_rz_sync"}
 
 
 @app.after_request
@@ -2804,6 +2804,69 @@ def launcher_edits():
             out[r.line_item_id] = {"data": json.loads(r.data), "at": r.updated_at.isoformat() + "Z" if r.updated_at else None,
                                    "by": r.updated_by}
     return out
+
+
+@app.route("/api/notes", methods=["GET", "POST", "DELETE"])
+def api_notes():
+    """Dated notes on a line, shown on its order page (kiri 1/2/27: every pacing or performance edit gets one).
+    POST {line, body, date?, campaign?, author?}, or {notes: [...]} for up to 200; sending one again adds nothing.
+    GET ?line=; DELETE ?id= takes back a note. Notes stay with the line: no sync or load touches them.
+    Token auth like /api/lines."""
+    if not _adtini_token_ok():
+        abort(403)
+    if request.method == "DELETE":
+        with session_scope() as db:
+            note = db.get(DayNote, request.args.get("id", type=int) or 0)
+            order_id = note.order_id if note else None
+            if note:
+                db.delete(note)
+        if order_id:
+            pagecache.edited(order_id)
+        return {"ok": bool(order_id)}
+    if request.method == "GET":
+        line = (request.args.get("line") or "").strip()
+        with session_scope() as db:
+            rows = db.execute(select(DayNote).join(LineItem, LineItem.id == DayNote.line_item_id)
+                              .where(LineItem.external_id == line)
+                              .order_by(DayNote.date.desc(), DayNote.id.desc())).scalars().all()
+            return {"notes": [{"id": n.id, "date": n.date.isoformat(), "body": n.body, "by": n.by,
+                               "order_page": n.order_id} for n in rows]}
+    from zoneinfo import ZoneInfo
+
+    sent = request.get_json(silent=True) or {}
+    today, out, orders = dt.datetime.now(ZoneInfo("America/New_York")).date(), [], set()
+    with session_scope() as db:
+        for b in (sent.get("notes") or [sent])[:200]:
+            line, body = str(b.get("line") or "").strip(), str(b.get("body") or "").strip()[:2000]
+            campaign = str(b.get("campaign") or "").strip()
+            try:
+                on = dt.date.fromisoformat(b["date"]) if b.get("date") else today
+            except (TypeError, ValueError):
+                out.append({"line": line, "error": "date must be YYYY-MM-DD"})
+                continue
+            if not line or not body:
+                out.append({"line": line, "error": "line and body needed"})
+                continue
+            found = _line_row(db, line, lambda row: row.total_target)
+            item = found[0] if found else db.execute(
+                select(LineItem).where(LineItem.external_id == line).order_by(LineItem.id.desc())).scalars().first()
+            if item is None:
+                out.append({"line": line, "error": "line not found in pacing"})
+                continue
+            body = f"{campaign}: {body}" if campaign else body
+            note = db.execute(select(DayNote).where(
+                DayNote.line_item_id == item.id, DayNote.date == on, DayNote.body == body)).scalars().first()
+            added = note is None
+            if added:
+                note = DayNote(order_id=item.order_id, line_item_id=item.id, date=on, body=body,
+                               author=str(b.get("author") or "Claude").strip()[:120])
+                db.add(note)
+                db.flush()
+                orders.add(item.order_id)
+            out.append({"line": line, "id": note.id, "added": added, "order_page": item.order_id})
+    for order_id in orders:
+        pagecache.edited(order_id)
+    return {"notes": out}, 200 if any("id" in n for n in out) else 400
 
 
 @app.route("/healthz")
