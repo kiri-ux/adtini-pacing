@@ -67,9 +67,10 @@ html.dark .mtrack{background:var(--fill)}
 .pager .perpage a{padding:4px 12px;border-radius:999px;color:var(--muted);font-weight:600;text-decoration:none}
 .pager .perpage a.on{background:var(--card);color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.05)}
 /* order page header like adtini's Order Details (kiri 1/2): navy tab bar on top of the facts card, gold line on the open tab */
-.pagetabs{background:#002D58;border-radius:16px 16px 0 0}
+.pagetabs{background:#1C4C7E;border-radius:16px 16px 0 0}
 .pagetabs button{padding:11px 12px 9px;border-bottom-width:3px;border-radius:0;min-height:0}
 .pagetabs button{border-color:transparent!important}.pagetabs button.on{border-bottom-color:#F1B434!important;font-weight:600}
+.pagetabs button:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
 html.dark .pagetabs{background:#04203D}
 .tabbody{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 .tabbody .infocard{background:var(--card)!important;border:0!important;border-radius:0 0 16px 16px!important;box-shadow:var(--shadow)!important;padding:16px 20px 18px!important;gap:16px 18px}
