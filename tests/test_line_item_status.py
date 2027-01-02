@@ -156,8 +156,8 @@ def test_the_page_opens_on_running_and_carries_both_totals(site):
         as_text=True
     )
 
-    # Products opens on Current, like adtini's Current / All toggle.
-    assert 'breakout show-open" id="elements"' in body
+    # Products opens on Live when anything is.
+    assert 'breakout show-live" id="elements"' in body
     assert body.count('data-state="ended"') == 1
     assert body.count('data-state="cancelled"') == 1
     assert body.count('data-state="running"') == 1

@@ -1,7 +1,8 @@
 {% from "_detailgrid.html" import grid with context %}
-{% if nav.multi %}
+{% if nav.multi or grids %}
 <p class="gridrange">
-  {% if not nav.show_all %}
+  {% if not nav.multi %}
+  {% elif not nav.show_all %}
   {% if nav.prev %}<a class="gridnav" href="#" data-q="month={{ nav.prev }}">&lsaquo;</a>{% endif %}
   <b>{{ nav.month.strftime('%B %Y') }}</b>
   {% if nav.next %}<a class="gridnav" href="#" data-q="month={{ nav.next }}">&rsaquo;</a>{% endif %}
@@ -9,6 +10,7 @@
   {% else %}
   <b>Total</b> <a class="gridnav" href="#" data-q="">Current month</a>
   {% endif %}
+  {% if grids %}<button type="button" class="btn2 morecols"></button>{% endif %}
 </p>
 {% endif %}
 {% if grids %}

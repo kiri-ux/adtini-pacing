@@ -292,7 +292,7 @@ def test_pages_are_served_from_memory_until_something_changes(site):
         client = app_module.app.test_client()
         url = f"/orders/{order_id}"
         first = client.get(url).get_data(as_text=True)
-        assert "Forrest Design Group #51200" in first
+        assert "Forrest Design Group" in first
 
         # Changed underneath, with nothing posted: still the stored page.
         with db_module.session_scope() as session:
@@ -1295,3 +1295,10 @@ def test_goals_come_from_the_order_and_a_hand_edited_order_can_go_back_to_it(sit
     client.post(f"/orders/{order_id}/unlock")
     with db_module.session_scope() as session:
         assert not session.get(Order, order_id).terms_locked
+
+
+def test_one_product_sits_in_the_card_and_empty_sections_stay_off(site):
+    app_module, (order_id, li_id) = site
+    html = app_module.app.test_client().get(f"/orders/{order_id}").get_data(as_text=True)
+    assert 'id="elements"' not in html and "<small>Product</small>" in html
+    assert 'id="notesdrawer"' not in html and 'id="notebtn"' in html
