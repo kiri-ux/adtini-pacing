@@ -857,21 +857,26 @@ def line_card(line: str):
 @login_required
 @cached_page
 def order_budgeting(order_id: int):
-    """The Budgeting expand: the details sheet for each product still running.
+    """The Budgeting expand: the details sheet for each live product, with
+    the products that aren't live listed under it, folded.
 
     Fetched when the expand opens, so the order page itself never waits on
-    a grid per product.
+    a grid per product. A folded product's sheet loads when it is opened
+    (?line=<id>).
     """
+    only = request.args.get("line", type=int)
     with session_scope() as db:
         view = views.order_view(db, order_id, as_of=_as_of())
         if view is None:
             abort(404)
+        rows = [r for r in view.rows
+                if r.line_item_id and r.line_item and products.is_paced(r.line_item.product)]
+        live = [r for r in rows if r.is_open and "live" in (r.status or "live").lower()]
+        folded = [] if only else [r for r in rows if r not in live]
         grids = [
             g for g in (
                 details.details_view(db, order_id, r.line_item_id, as_of=view.as_of)
-                for r in (view.open_rows or view.rows)
-                if r.line_item_id and r.line_item
-                and products.is_paced(r.line_item.product)
+                for r in ([r for r in rows if r.line_item_id == only] if only else live)
             ) if g is not None
         ][:20]
         show_all, month = _grid_window()
@@ -892,7 +897,8 @@ def order_budgeting(order_id: int):
             "prev": months[i - 1].strftime("%Y-%m") if i > 0 else None,
             "next": months[i + 1].strftime("%Y-%m") if 0 <= i < len(months) - 1 else None,
         }
-        return render_template("_budgeting.html", o=view.order, grids=grids, nav=nav)
+        return render_template("_budgeting.html", o=view.order, grids=grids, nav=nav,
+                               folded=[(r, products.abbreviation(r.line_item.product), products.lookup(r.line_item.product)) for r in folded])
 
 
 def _grid_window() -> tuple[bool, dt.date | None]:

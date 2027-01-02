@@ -2,7 +2,7 @@
    the pacing states, the editable element table and the daily grid. Every
    colour is one of adtini's own tokens so the two tools read as one product. */
 
-.flash{background:#EAF2FE;border-radius:10px;color:var(--ink,var(--navy));
+.flash{background:#E0EDF6;border-radius:10px;color:var(--ink,var(--navy));
   font-size:12.5px;font-weight:600;margin:0 0 14px;padding:10px 14px}
 .empty{color:var(--muted);text-align:center;padding:28px 8px}
 .note{max-width:none;padding-left:0}
@@ -14,9 +14,9 @@
 .pace{display:inline-flex;align-items:center;border-radius:999px;
   font-size:12px;font-weight:600;padding:4px 11px;white-space:nowrap;
   font-variant-numeric:tabular-nums}
-.pace.on-pace{background:#DCE8FB;color:#1D4ED8}
-.pace.under{background:#FBEBC2;color:#7A4C09}
-.pace.over{background:#FBEBC2;color:#7A4C09}
+.pace.on-pace{background:#E0EDF6;color:#0066B3}
+.pace.under{background:#FCEED2;color:#6B4A00}
+.pace.over{background:#FCEED2;color:#6B4A00}
 .pace.unknown{background:var(--fill);color:var(--muted)}
 .qtile .pace{font-size:20px;padding:2px 12px;margin-top:2px}
 .qtile b.small{font-size:14px;word-break:break-all}
@@ -87,7 +87,7 @@ table.elements td.elname{min-width:320px}
 table.elements td.elname input{min-width:300px}
 table.elements td.elname input{text-align:left;font-weight:500}
 table.elements tr.needssetup td.elname input{border-color:var(--gold)}
-.setupflag{display:inline-block;margin-top:5px;background:#FBEBC2;color:#7A4C09;
+.setupflag{display:inline-block;margin-top:5px;background:#FCEED2;color:#6B4A00;
   border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.04em;
   padding:3px 9px;text-transform:uppercase}
 table.elements tr.totalrow td{background:var(--fill);font-weight:600;
@@ -110,7 +110,7 @@ table.elements tr.totalrow td{background:var(--fill);font-weight:600;
 .dailygrid > summary{padding:14px 18px;font-size:13.5px;color:var(--ink,var(--navy))}
 .dailygrid > *:not(summary){margin:0}
 table.daily{min-width:0;font-size:12px}
-table.daily thead th{background:var(--navbg,#123A63);font-size:11px;padding:9px 7px;
+table.daily thead th{background:var(--navbg,#002D58);font-size:11px;padding:9px 7px;
   text-align:right;white-space:nowrap}
 table.daily thead th:first-child{text-align:left}
 table.daily td{padding:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -161,7 +161,7 @@ body.loginpage{padding-left:0;display:flex;align-items:center;justify-content:ce
    was as wide as the number and read as a second column. */
 span.partial{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;
   font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:help}
-.warnbar{background:#FBEBC2;border-radius:10px;color:#7A4C09;font-size:12.5px;
+.warnbar{background:#FCEED2;border-radius:10px;color:#6B4A00;font-size:12.5px;
   margin:0 0 16px;padding:11px 15px}
 .pager a{color:var(--blue);font-weight:600;text-decoration:none}
 .pager a:hover{text-decoration:underline}
@@ -207,7 +207,7 @@ span.partial{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;
 .strategytable > summary{padding:14px 18px;font-size:13.5px;color:var(--ink,var(--navy))}
 .strategytable > *:not(summary){margin:0}
 table.daily td.muted{color:var(--muted)}
-.lockmark{margin-right:auto;background:#EAF2FE;color:var(--ink,var(--navy));border-radius:999px;
+.lockmark{margin-right:auto;background:#E0EDF6;color:var(--ink,var(--navy));border-radius:999px;
   font-size:11px;font-weight:700;letter-spacing:.04em;padding:5px 11px;
   text-transform:uppercase}
 .datarow .btn:disabled{opacity:.55;cursor:default}
@@ -228,18 +228,18 @@ table.daily td.muted{color:var(--muted)}
   overflow:visible}
 .mfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--blue)}
 
-.mfill.on-pace{background:#3B6FD8}
-.mfill.under{background:#D9922B}
-.mfill.over{background:#D9922B}
+.mfill.on-pace{background:#0066B3}
+.mfill.under{background:#F1B434}
+.mfill.over{background:#F1B434}
 .mfill.unknown{background:#BFC6CF}
 /* The target. Dark and full height so it reads against any fill colour. */
-.mmark{position:absolute;z-index:1;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--navbg,#123A63);
+.mmark{position:absolute;z-index:1;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--navbg,#002D58);
   border-radius:1px;transform:translateX(-1px)}
 .mval{flex:0 0 auto;min-width:62px;justify-content:flex-end;background:none;padding:0;
   font-size:12px;font-variant-numeric:tabular-nums}
-.mval.on-pace{color:#1D4ED8;background:none}
-.mval.under{color:#7A4C09;background:none}
-.mval.over{color:#7A4C09;background:none}
+.mval.on-pace{color:#0066B3;background:none}
+.mval.under{color:#6B4A00;background:none}
+.mval.over{color:#6B4A00;background:none}
 .mval.unknown{color:var(--muted);background:none}
 table.overview th.meterhead{min-width:200px}
 
@@ -252,7 +252,7 @@ table.overview th.meterhead{min-width:200px}
    on the body, because every table these sit in scrolls and a box that
    scrolls on one axis clips on both. */
 .mtip{position:absolute;top:calc(100% + 7px);left:0;z-index:20;
-  background:var(--navbg,#123A63);color:#fff;border-radius:8px;padding:8px 10px;
+  background:var(--navbg,#002D58);color:#fff;border-radius:8px;padding:8px 10px;
   font-size:11.5px;line-height:1.55;white-space:nowrap;pointer-events:none;
   opacity:0;visibility:hidden;transition:opacity .12s;
   box-shadow:0 6px 18px rgba(11,36,64,.28)}
@@ -272,9 +272,9 @@ table.overview th.meterhead{min-width:200px}
   box-shadow:inset 0 0 0 1px rgba(16,40,70,.14)}
 .pdot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;
   box-shadow:0 0 0 1px rgba(255,255,255,.55)}
-.pdot.on-pace{background:#3B6FD8}
-.pdot.under{background:#B77400}
-.pdot.over{background:#B77400}
+.pdot.on-pace{background:#0066B3}
+.pdot.under{background:#F1B434}
+.pdot.over{background:#F1B434}
 .pdot.unknown{background:#7A8593}
 .pill-more{font-size:10.5px;font-weight:700;color:var(--muted)}
 
@@ -309,7 +309,7 @@ body.showlife .life{display:inline}
   font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
 .lifetoggle input{accent-color:var(--blue);width:15px;height:15px}
 
-.linkwarn{margin:0;padding:10px 18px;background:#FDF3E7;color:#8A4B06;
+.linkwarn{margin:0;padding:10px 18px;background:#FCEED2;color:#6B4A00;
   font-size:12.5px;font-weight:600;border-bottom:1px solid var(--line)}
 
 .pchip{display:inline-block;border-radius:6px;font-size:10.5px;font-weight:700;
@@ -317,17 +317,17 @@ body.showlife .life{display:inline}
 
 .linkstate{display:inline-block;border-radius:999px;font-size:11px;
   font-weight:700;padding:3px 9px;white-space:nowrap}
-.linkstate.verified{background:#E4F3EA;color:#1E7D46}
-.linkstate.linked{background:#E7EEFA;color:#1C5BC4}
+.linkstate.verified{background:#E4F3EA;color:#0E8A5F}
+.linkstate.linked{background:#E7EEFA;color:#0066B3}
 .linkstate.matched{background:var(--fill);color:var(--muted)}
-.linkstate.unmatched{background:#FBE7E6;color:#B3261E}
+.linkstate.unmatched{background:#F4E3E6;color:#A6192E}
 table.linktable tr.state-unmatched td{background:#FFF8F8}
 
 .byhand{display:inline-block;margin-left:6px;font-size:10px;font-weight:600;
   color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 td.linkact{white-space:nowrap}
 td.linkact .inlineform{display:inline;padding:0;margin-left:6px}
-.btn2.danger{color:#B3261E;border-color:#F0C9C6}
+.btn2.danger{color:#A6192E;border-color:#F0C9C6}
 .nowrap{white-space:nowrap}
 
 /* ---- the dialog ---------------------------------------------------------- */
@@ -350,7 +350,7 @@ table.dlgtable label{cursor:pointer;display:block}
 table.dlgtable input[type=radio]{accent-color:var(--blue);width:15px;height:15px}
 /* The campaign already on the row being edited is the current answer, not a
    campaign to take off something else. */
-table.dlgtable tr.ismine .takenby{color:#1E7D46;font-weight:600}
+table.dlgtable tr.ismine .takenby{color:#0E8A5F;font-weight:600}
 table.dlgtable tr.ismine .takenby::after{content:" (this row)"}
 
 .dlgfoot{display:flex;align-items:center;gap:12px;padding:16px 22px;
@@ -384,8 +384,8 @@ ul.camplist li + li{border-top:1px dotted var(--line)}
   border-bottom:2px solid transparent;margin-bottom:-1px}
 .tab:hover{color:var(--text)}
 .tab.on{color:var(--ink,var(--navy));border-bottom-color:var(--rail)}
-.tabflag{font-style:normal;font-size:10.5px;font-weight:700;background:#FBE7E6;
-  color:#B3261E;border-radius:999px;padding:1px 7px}
+.tabflag{font-style:normal;font-size:10.5px;font-weight:700;background:#F4E3E6;
+  color:#A6192E;border-radius:999px;padding:1px 7px}
 .pane[hidden]{display:none}
 
 /* An order can carry products sold different ways, so the elements table is
@@ -404,12 +404,12 @@ select.rowpace:focus{outline:2px solid var(--blue-lt);outline-offset:-1px;
 .stratblock{margin-bottom:18px}
 .stratblock .charthead h3{display:flex;align-items:center;gap:2px;margin:0;
   font-size:14px}
-.unclaimed{font-size:12px;font-weight:600;color:#8A4B06;background:#FDF3E7;
+.unclaimed{font-size:12px;font-weight:600;color:#6B4A00;background:#FCEED2;
   border-radius:8px;padding:6px 10px;margin-right:auto}
 .stratblock .cardfoot{display:flex;align-items:center;gap:12px}
 .stratblock table.elements td.rowdel button.x{background:none;border:0;
   cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:2px 6px}
-.stratblock table.elements td.rowdel button.x:hover{color:#B3261E}
+.stratblock table.elements td.rowdel button.x:hover{color:#A6192E}
 
 /* ---- what is running under a product ------------------------------------ */
 details.running{border-top:1px solid var(--line)}
@@ -473,9 +473,9 @@ tr.mixednote td{font-size:11.5px;color:var(--muted);padding:8px 12px;
 
 /* An off-pace number has to be findable scanning forty rows. */
 .mval.pill{border-radius:999px;padding:3px 9px;font-weight:700;font-size:11.5px}
-.mval.pill.on-pace{background:#E6EEFC;color:#1D4ED8}
-.mval.pill.under{background:#FDF3E7;color:#8A4B06}
-.mval.pill.over{background:#FDF3E7;color:#8A4B06}
+.mval.pill.on-pace{background:#E0EDF6;color:#0066B3}
+.mval.pill.under{background:#FCEED2;color:#6B4A00}
+.mval.pill.over{background:#FCEED2;color:#6B4A00}
 .mval.pill.unknown{background:var(--fill);color:var(--muted)}
 
 /* The daily grid runs product, then its targeting beneath. */
@@ -488,7 +488,7 @@ tr.gridstrategy td{color:var(--muted)}
 .rangepick{font-size:12px;font-weight:600;color:var(--muted);text-decoration:none;
   padding:5px 11px;border-radius:999px;background:var(--fill)}
 .rangepick:hover{color:var(--text)}
-.rangepick.on{background:var(--navbg,#123A63);color:#fff}
+.rangepick.on{background:var(--navbg,#002D58);color:#fff}
 
 /* The row labels stay put while the days scroll under them. Unpinned, a
    scrolled grid showed numbers with nothing saying which row they were. */
@@ -499,7 +499,7 @@ table.daily.pinned th.pin{position:sticky;left:0;z-index:2;text-align:left;
   box-shadow:1px 0 0 var(--line)}
 table.daily.pinned td{padding-left:14px;padding-right:14px}
 table.daily.pinned thead th.num{padding-left:14px;padding-right:14px}
-table.daily.pinned thead th.pin{z-index:3;background:var(--navbg,#123A63);color:#fff}
+table.daily.pinned thead th.pin{z-index:3;background:var(--navbg,#002D58);color:#fff}
 .gridscroll{overflow-x:auto}
 
 /* Product, then its targeting under it. */
@@ -517,7 +517,7 @@ tr.gridnotes th.pin,tr.gridnotes td{border-top:2px solid var(--line)}
 .logwrap.floating{position:fixed;right:22px;top:96px;z-index:60}
 .notebtn{white-space:nowrap}
 .logwrap.floating .notebtn{width:52px;height:52px;border:0;border-radius:50%;
-  background:var(--navbg,#123A63);color:#fff;cursor:pointer;font-size:20px;line-height:1;
+  background:var(--navbg,#002D58);color:#fff;cursor:pointer;font-size:20px;line-height:1;
   box-shadow:0 8px 24px rgba(12,24,40,.3);padding:0}
 .logwrap.floating .notebtn:hover{background:var(--rail)}
 .noteicon{display:block}
@@ -555,7 +555,7 @@ tr.gridnotes th.pin,tr.gridnotes td{border-top:2px solid var(--line)}
 .dlmeta .inlineform{padding:0;margin-left:auto}
 .dlmeta .x{background:none;border:0;cursor:pointer;color:var(--muted);
   font-size:16px;line-height:1}
-.dlmeta .x:hover{color:#B3261E}
+.dlmeta .x:hover{color:#A6192E}
 @media (max-width:720px){.daylog{width:min(92vw,380px)}}
 
 .pager .perpage{display:inline-flex;align-items:center;gap:4px;font-size:12px;
@@ -563,7 +563,7 @@ tr.gridnotes th.pin,tr.gridnotes td{border-top:2px solid var(--line)}
 .pager .perpage a{padding:3px 8px;border-radius:999px;text-decoration:none;
   color:var(--muted);font-weight:600}
 .pager .perpage a:hover{color:var(--text);background:var(--fill)}
-.pager .perpage a.on{background:var(--navbg,#123A63);color:#fff}
+.pager .perpage a.on{background:var(--navbg,#002D58);color:#fff}
 
 /* The grid holds the whole flight; the range buttons hide columns. */
 .gridscroll.range-month .gcell:not(.in-month){display:none}
@@ -590,7 +590,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   font-weight:600;color:var(--muted);background:var(--fill);border-radius:999px;
   padding:5px 11px}
 .metricpick button:hover{color:var(--text)}
-.metricpick button.on{background:var(--navbg,#123A63);color:#fff}
+.metricpick button.on{background:var(--navbg,#002D58);color:#fff}
 
 /* A manual load for one order's delivery, beside the delivery it loads. */
 .orderupload{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
@@ -603,10 +603,10 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
 
 /* A day that missed its own target, in the grid. */
 .daypill{display:inline-block;border-radius:999px;padding:2px 7px;font-weight:700}
-.daypill.under{background:#FDF3E7;color:#8A4B06}
-.daypill.over{background:#FDF3E7;color:#8A4B06}
-.runcpm.over{color:#B3261E;font-weight:600}
-.runcpm.under{color:#9A6408;font-weight:600}
+.daypill.under{background:#FCEED2;color:#6B4A00}
+.daypill.over{background:#FCEED2;color:#6B4A00}
+.runcpm.over{color:#A6192E;font-weight:600}
+.runcpm.under{color:#6B4A00;font-weight:600}
 
 .statusro{display:inline-block;font-size:12.5px;font-weight:600;color:var(--text);
   background:var(--fill);border-radius:10px;padding:10px 12px;min-height:41px;
@@ -623,7 +623,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
   border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;
   font-weight:600;cursor:pointer}
 .scopetab:hover{border-color:var(--blue);color:var(--text)}
-.scopetab.on{background:var(--navbg,#123A63);border-color:var(--ink,var(--navy));color:#FFFFFF}
+.scopetab.on{background:var(--navbg,#002D58);border-color:var(--ink,var(--navy));color:#FFFFFF}
 .scopetab .scopen{opacity:.72;margin-left:5px;font-variant-numeric:tabular-nums}
 
 table.elements.show-open tbody tr[data-state="ended"],
@@ -651,15 +651,15 @@ table.elements th.idhead,table.elements td.idcell{width:1%;white-space:nowrap;
   text-transform:uppercase;color:var(--muted);margin-right:2px}
 .schip{display:inline-block;background:var(--fill);border:1px solid var(--line);
   border-radius:999px;padding:3px 10px;font-size:12px;font-weight:500}
-.schip.off{background:#FBEBC2;border-color:#EBD08A;color:#7A4C09}
+.schip.off{background:#FCEED2;border-color:#EBD08A;color:#6B4A00}
 .soldnote{font-size:12px;color:var(--muted)}
 
 /* Orders the search matched and the filters dropped. Returning fewer rows
    than exist, with nothing saying so, is how an order somebody worked on
    all week disappears. */
 .hiddenbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-  background:#FBEBC2;border:1px solid #EBD08A;border-radius:12px;
-  padding:12px 16px;margin:0 0 14px;font-size:13px;color:#7A4C09}
+  background:#FCEED2;border:1px solid #EBD08A;border-radius:12px;
+  padding:12px 16px;margin:0 0 14px;font-size:13px;color:#6B4A00}
 .hiddenbar b{font-size:12px;font-weight:700;letter-spacing:.04em;
   text-transform:uppercase}
 .hchip{display:inline-flex;align-items:center;gap:7px;background:var(--card);
@@ -672,7 +672,7 @@ table.elements th.idhead,table.elements td.idcell{width:1%;white-space:nowrap;
 .dtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .dtab{background:var(--card);border:1px solid var(--line);border-radius:999px;
   padding:6px 12px;font-size:12.5px;color:var(--ink,var(--navy));text-decoration:none;font-weight:500}
-.dtab.on{background:var(--navbg,#123A63);border-color:var(--ink,var(--navy));color:#fff}
+.dtab.on{background:var(--navbg,#002D58);border-color:var(--ink,var(--navy));color:#fff}
 .sheethead{display:grid;grid-template-columns:2fr repeat(5,minmax(0,1fr));gap:10px;
   background:var(--card);border-radius:14px;padding:14px 18px;margin-bottom:14px;
   box-shadow:0 1px 3px rgba(16,40,70,.08)}
@@ -701,7 +701,7 @@ table.detailgrid tr.totalrow th.pin,table.detailgrid tr.totalrow td{background:v
 table.detailgrid tr.cumrow.first th.pin,table.detailgrid tr.cumrow.first td{
   border-top:2px solid var(--line)}
 table.detailgrid tr.cumrow.target td,table.detailgrid tr.cumrow.target th.pin{color:var(--muted)}
-table.detailgrid .behind{color:#B3261E}
+table.detailgrid .behind{color:#A6192E}
 table.detailgrid .ahead{color:#17603A}
 table.detailgrid tr.clickrow th.pin{padding-left:28px;font-weight:500;color:var(--muted)}
 table.detailgrid td.note{text-align:center}
@@ -830,9 +830,9 @@ details.subdrawer > summary{cursor:pointer;padding:8px 2px;color:var(--adt-navy)
 .gridrange a{margin-left:10px;color:var(--adt-blue);font-weight:600}
 /* Day-by-day pacing: colored text, not pills, so a row of them stays quiet. */
 .pacetxt{font-weight:600;font-size:12px}
-.pacetxt.on-pace{color:#17603A}
-.pacetxt.under{color:#B3261E}
-.pacetxt.over{color:#9A6408}
+.pacetxt.on-pace{color:#0E8A5F}
+.pacetxt.under{color:#A6192E}
+.pacetxt.over{color:#6B4A00}
 .pacetxt.unknown{color:var(--muted)}
 .gridrange{display:flex;align-items:center;gap:10px}
 .gridrange b{color:var(--text);font-size:13px}
@@ -854,7 +854,7 @@ table.detailgrid th.pin.hastargets select{border-left:3px solid var(--adt-blue)}
 table.daily.pinned th.pin0{position:sticky;left:0;z-index:2;background:var(--card);
   min-width:84px;max-width:84px;text-align:left;vertical-align:top;padding:12px 10px;
   border-right:1px solid var(--line)}
-table.daily.pinned thead th.pin0{z-index:3;background:var(--navbg,#123A63);color:#fff;vertical-align:middle}
+table.daily.pinned thead th.pin0{z-index:3;background:var(--navbg,#002D58);color:#fff;vertical-align:middle}
 table.daily.pinned.detailgrid th.pin{left:84px}
 table.detailgrid tr.prodstart > *{border-top:2px solid var(--navy)}
 table.detailgrid tbody:first-of-type tr:first-child > *{border-top:0}
@@ -866,9 +866,9 @@ table.detailgrid th.pin .stratcell select{flex:1 1 0;width:auto;min-width:120px;
 /* Flags take their own line under the name so the dropdown keeps its width. */
 table.detailgrid th.pin .stratcell .setupflag{order:3;margin-top:0}
 table.detailgrid th.pin .stratcell .targettip,table.detailgrid th.pin .stratcell .servegap{flex:0 0 auto}
-.servegap{position:relative;flex:0 0 auto;color:#B3261E;font-size:14px;line-height:1;cursor:help}
+.servegap{position:relative;flex:0 0 auto;color:#A6192E;font-size:14px;line-height:1;cursor:help}
 .servegap .tipbox{display:none;position:absolute;left:20px;top:-4px;z-index:20;white-space:nowrap;
-  background:var(--card,#fff);color:#B3261E;border:1px solid #F0C4C4;border-radius:8px;padding:5px 9px;
+  background:var(--card,#fff);color:#A6192E;border:1px solid #F0C4C4;border-radius:8px;padding:5px 9px;
   font-size:11.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .servegap:hover .tipbox,.servegap:focus .tipbox{display:block}
 table.detailgrid th.pin .feednames{margin-top:4px;font-size:10.5px;font-weight:400;color:var(--muted);
@@ -910,9 +910,9 @@ table.detailgrid th.pin .stratcell select{appearance:none;-webkit-appearance:non
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2303294D' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 10px center;cursor:pointer}
 table.detailgrid td input.pctin{width:56px}
-table.detailgrid td input.pctin.under{color:#B3261E;background:#FBE3E3;border-color:#F2B8B5}
+table.detailgrid td input.pctin.under{color:#A6192E;background:#FBE3E3;border-color:#F2B8B5}
 table.detailgrid td.pcttotal{white-space:nowrap}
-table.detailgrid .pctsum.off{color:#B3261E}
+table.detailgrid .pctsum.off{color:#A6192E}
 table.detailgrid .pctfix{margin-left:6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);
   background:var(--card);color:var(--adt-blue);font-size:13px;line-height:1;cursor:pointer;vertical-align:middle}
 table.detailgrid .pctfix:hover{background:var(--fill)}
@@ -942,11 +942,11 @@ table.daily.pinned.detailgrid thead tr:not(.addhead) th.colhot{background:#1C4A7
 .tabbody .saalerts{margin:14px 0}
 table.overview.satable{min-width:0;width:100%}
 .saflag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;
-  background:#FBEBC2;color:#7A4C09}
+  background:#FCEED2;color:#6B4A00}
 .saflag.low_ecpm{background:#E3EEFB;color:var(--text,#03294D)}
 /* Home and My Day */
 .hometiles{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 22px}
-.hometile{flex:1 1 200px;max-width:280px;background:var(--card,#fff);border:1px solid var(--line,#E3E8EF);border-radius:12px;
+.hometile{flex:1 1 200px;max-width:280px;background:var(--card,#fff);border:1px solid var(--line,#E3E7EC);border-radius:12px;
   padding:16px 18px;display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none}
 .hometile b{font-size:16px}
 .hometile span{font-size:13px;color:var(--muted)}
@@ -958,11 +958,11 @@ table.overview.satable{min-width:0;width:100%}
 .daytabs a.on{background:var(--navy,#0F2A47);color:#fff}
 .partnerchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .pchip{font-size:12px;padding:4px 9px;border-radius:999px;background:var(--fill-2,#EEF2F7)}
-.pchip.none{background:#FBEFE0;color:#7A4A09}
+.pchip.none{background:#FCEED2;color:#6B4A00}
 .pchip i{font-style:normal;opacity:.75}
 .linkform{display:inline-block;margin:4px 0 0 4px}
 .linkform select{font-size:11px;padding:1px 4px;max-width:140px}
-.linkchip{display:inline-block;font-size:11px;background:#E6EEF7;color:#123A63;border-radius:9px;padding:1px 6px}
+.linkchip{display:inline-block;font-size:11px;background:#E6EEF7;color:#002D58;border-radius:9px;padding:1px 6px}
 .linkchip button{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 2px;font-size:12px}
 
 /* Every note on the order in one list, newest first. */
@@ -989,23 +989,22 @@ table.detailgrid th.pin .stratcell.matched:not(.editing){flex-wrap:nowrap}
   font-size:11.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .cpmflag:hover .tipbox,.cpmflag:focus .tipbox{display:block}
 .stratcell .strdel{flex:0 0 auto;order:5;border:0;background:none;color:#8A94A6;font-size:16px;line-height:1;padding:0 2px;cursor:pointer}
-.stratcell .strdel:hover{color:#B3261E}
+.stratcell .strdel:hover{color:#A6192E}
 .stratcell.matched:not(.editing) .strdel{display:none}
 .stratcell.editing .strdel{order:3}
 table.detailgrid .clicksub{text-align:inherit;font-size:10.5px;color:var(--muted);font-weight:500;margin-top:2px;white-space:nowrap}
 table.detailgrid td:has(> input) .clicksub{text-align:right}
 
 .dlgtable .datematch{display:none;margin-left:6px;border-radius:999px;font-size:10.5px;
-  font-weight:600;padding:1px 7px;background:#E4F3EA;color:#1E7D46}
+  font-weight:600;padding:1px 7px;background:#E4F3EA;color:#0E8A5F}
 .dlgtable tr.datehit .datematch{display:inline-block}
 
 /* Live only: products whose status is not IO Live are hidden, in the
    products table and the budgeting grid both. */
-.liveonly table.elements tbody tr[data-live="0"],
-.liveonly table.detailgrid tbody[data-live="0"]{display:none}
+.liveonly table.elements tbody tr[data-live="0"]{display:none}
 .pausedflag{position:relative;display:inline-flex;vertical-align:-2px;margin-left:4px;cursor:help}
 .pausedflag .tipbox{display:none;position:absolute;left:18px;top:-4px;z-index:20;white-space:nowrap;
-  background:var(--navbg,#123A63);color:#fff;font-size:11.5px;font-weight:500;padding:5px 8px;border-radius:6px}
+  background:var(--navbg,#002D58);color:#fff;font-size:11.5px;font-weight:500;padding:5px 8px;border-radius:6px}
 .pausedflag:hover .tipbox,.pausedflag:focus .tipbox{display:block}
 td.lnk.clip:has(.pausedflag){overflow:visible}
 /* Overflow stays visible for the tip, so the name clips itself and the flag sits after it. */
@@ -1025,10 +1024,10 @@ td.moncell input.prorated{border-color:var(--accent,#2b59c3)}
 .pinstar{background:none;border:1px solid var(--line,#d9dee7);border-radius:999px;width:30px;height:30px;
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-right:6px;color:#9aa3b2}
 .pinstar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
-.pinstar.on{color:var(--gold,#F5B82E);border-color:var(--gold,#F5B82E)}
+.pinstar.on{color:var(--gold,#F1B434);border-color:var(--gold,#F1B434)}
 .pinstar.on svg{fill:currentColor}
-.pinstar:hover{color:var(--gold,#F5B82E)}
-#pinbtn.haspins{color:var(--gold,#F5B82E)}
+.pinstar:hover{color:var(--gold,#F1B434)}
+#pinbtn.haspins{color:var(--gold,#F1B434)}
 .pinmenu{max-height:70vh;overflow-y:auto}
 .pinhead{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 12px 4px}
 .pinempty{font-size:13px;color:var(--muted);padding:8px 12px 10px}
@@ -1039,16 +1038,16 @@ td.elname .prodpick{display:block;margin-top:4px;font-size:11.5px;max-width:260p
 .cpmnote form{text-align:right;margin:14px 0 0}
 table.detailgrid .pctlive{display:inline-block;padding:4px 6px;font-variant-numeric:tabular-nums}
 table.overview .ctrcell{white-space:nowrap}
-table.overview .ctrcell.saunder{color:#B42318;font-weight:600}
-table.overview .ctrchg{font-size:11px;color:var(--muted,#667085)}
+table.overview .ctrcell.saunder{color:#A6192E;font-weight:600}
+table.overview .ctrchg{font-size:11px;color:var(--muted,#5B6678)}
 table.overview .ctrchg.up{color:#067647}
-table.overview .ctrchg.down{color:#B42318}
+table.overview .ctrchg.down{color:#A6192E}
 /* Campaign recs from campaign-insights */
 .tabbody .sarecs{margin:14px 0}
 .recgroup{margin:10px 16px 6px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .recgroup a{font-weight:600;color:inherit}
 .recempty{margin:4px 16px 10px}
-.recflag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FBEBC2;color:#7A4C09}
+.recflag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FCEED2;color:#6B4A00}
 .recflag.bad{background:#FBE2E0;color:#8E2A1F}
 .recflag.ok{background:#DDF3E4;color:#1D6B3A}
 .recdone{color:#1D6B3A;font-size:12px}
@@ -1112,8 +1111,8 @@ table.overview th.meterhead{min-width:190px}
 .stratcell .strpause{flex:0 0 auto;order:4;border:0;background:none;color:#B0B7C3;padding:0 2px;cursor:pointer;line-height:1}
 .stratcell .strpause:hover{color:var(--text,#475467)}
 .stratcell .strpause.on{color:#B54708}
-tr.pausedrow th.pin,tr.pausedrow td{font-style:italic;color:#667085}
-tr.pausedrow input{font-style:italic;color:#667085}
+tr.pausedrow th.pin,tr.pausedrow td{font-style:italic;color:#5B6678}
+tr.pausedrow input{font-style:italic;color:#5B6678}
 
 /* Order lists: pacing bars at half width (kiri 11/25) */
 table.ordertable .meter{min-width:0}
@@ -1131,8 +1130,8 @@ nav.rail a.here{background:rgba(255,255,255,.18);color:#fff}
 @media(max-width:700px){nav.rail{overflow:visible}nav.rail .railfoot{margin-top:0;margin-left:auto}.railgrp .railmenu-up{bottom:auto;top:calc(100% + 6px);left:auto;right:0}}
 
 /* Total pacing outside the thresholds shows red (adtini story 2046). */
-.totalpace .mfill.under,.totalpace .mfill.over{background:#C6362E}
-.totalpace .mval.pill.under,.totalpace .pace.under,.totalpace .mval.pill.over,.totalpace .pace.over{background:#FBE7E6;color:#B3261E}
+.totalpace .mfill.under,.totalpace .mfill.over{background:#A6192E}
+.totalpace .mval.pill.under,.totalpace .pace.under,.totalpace .mval.pill.over,.totalpace .pace.over{background:#F4E3E6;color:#A6192E}
 
 /* one line's pacing on its launcher card */
 .linepace{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:8px 16px;margin:10px 0;border:1px solid var(--line);border-radius:12px;font-size:13px}

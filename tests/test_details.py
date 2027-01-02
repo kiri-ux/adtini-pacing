@@ -362,6 +362,24 @@ def test_budgeting_expand_loads_each_products_grid(site):
     assert 'title="Add strategy"' in grids
 
 
+def test_budgeting_folds_the_products_that_are_not_live(site):
+    """kiri 1/2: every product is listed, and one that isn't live loads when it's opened."""
+    import db as db_module
+    from models import LineItem
+
+    app_module, (order_id, li_id) = site
+    client = app_module.app.test_client()
+    url = f"/orders/{order_id}/budgeting"
+    assert "foldprod" not in client.get(url).get_data(as_text=True)
+    with db_module.session_scope() as db:
+        db.get(LineItem, li_id).status = "IO Pending Launch: Element Missing"
+    page = client.get(url).get_data(as_text=True)
+    assert f'class="foldprod" data-src="{url}?line={li_id}"' in page
+    assert "IO Pending Launch: Element Missing" in page and "13-Oct" not in page
+    one = client.get(f"{url}?line={li_id}").get_data(as_text=True)
+    assert "13-Oct" in one and "foldprod" not in one
+
+
 def test_budgeting_expand_steps_through_the_months(site):
     app_module, (order_id, li_id) = site
     client = app_module.app.test_client()

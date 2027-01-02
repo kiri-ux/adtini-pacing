@@ -21,4 +21,12 @@
   <button class="btn save" type="submit" form="splitform">Save split</button>
 </div>
 {% endif %}
+{% for r, code, entry in folded %}
+{% set item = r.line_item %}
+<details class="foldprod" data-src="{{ url_for('order_budgeting', order_id=o.id, line=item.id) }}">
+  <summary>{% if code %}<span class="pill-prod" style="--pc:{{ entry.hex if entry else '#002D58' }}" title="{{ item.product }}">{{ code }}</span>{% endif %}<b>{{ item.product or item.name }}</b><i>{{ item.external_id if item.external_id and not item.external_id.startswith('name:') else item.id }}</i><i>{{ r.status or r.state|capitalize }}</i>
+    {%- if r.start_date and r.end_date %}<i>{{ r.start_date.strftime('%-m/%-d/%y') }} - {{ r.end_date.strftime('%-m/%-d/%y') }}</i>{% endif %}</summary>
+  <div class="foldbody"><p class="empty">Loading</p></div>
+</details>
+{% endfor %}
 {{ demo(grids) }}

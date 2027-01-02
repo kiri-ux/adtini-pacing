@@ -1132,7 +1132,7 @@ class ProductChip:
 
     code: str
     name: str
-    hex: str = "#123A63"
+    hex: str = "#002D58"
     text_hex: str = "#FFFFFF"
     served: float = 0.0
     expected: float = 0.0
@@ -1741,7 +1741,7 @@ def overview(
                 chip = ProductChip(
                     code=products.abbreviation(name),
                     name=name,
-                    hex=entry.hex if entry else "#123A63",
+                    hex=entry.hex if entry else "#002D58",
                     text_hex=entry.text_hex if entry else "#FFFFFF",
                     is_money=row.is_money,
                 )
@@ -2466,7 +2466,7 @@ def linking_view(
                 line_item=item,
                 label=item.product or item.name,
                 code=products.abbreviation(item.product),
-                hex=entry.hex if entry else "#123A63",
+                hex=entry.hex if entry else "#002D58",
                 text_hex=entry.text_hex if entry else "#FFFFFF",
                 links=links.get(item.id, []),
                 matched_campaigns=[
@@ -3093,7 +3093,7 @@ def strategy_blocks(session, view: "OrderView") -> list[StrategyBlock]:
             line_item=item,
             label=item.product or item.name,
             code=products.abbreviation(item.product),
-            hex=entry.hex if entry else "#123A63",
+            hex=entry.hex if entry else "#002D58",
             text_hex=entry.text_hex if entry else "#FFFFFF",
             terms=by_product.get(item.id, []),
         )
