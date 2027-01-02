@@ -15,6 +15,7 @@
 
   function fill(into, src, query) {
     into.dataset.loaded = "1";
+    if (window.LDR && !into.style.opacity) into.innerHTML = window.LDR();  // the launcher's own loader
     fetch(src + (query ? (src.indexOf("?") < 0 ? "?" : "&") + query : ""), { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
       .then(function (html) { into.innerHTML = html; into.style.opacity = ""; into.classList.remove("dirty"); })

@@ -43,8 +43,8 @@
   <div><small>Start Date</small><b>{{ r.start_date.strftime('%-m/%-d/%Y') if r.start_date else '—' }}</b></div>
   <div><small>End Date</small><b>{{ r.end_date.strftime('%-m/%-d/%Y') if r.end_date else '—' }}</b></div>
   <div><small>Months / Days</small><b>{{ d.months or '—' }} / {{ r.flight_days or d.dates|length or '—' }}</b></div>
-  <div><small>Monthly Pacing</small><b><span class="pace {{ r.month_pacing_pct|paceclass }}">{{ r.month_pacing_pct|pct }}</span></b></div>
-  <div><small>Total Pacing</small><b><span class="pace {{ r.pacing_pct|paceclass }}">{{ r.pacing_pct|pct }}</span></b></div>
+  <div><small>Monthly Pacing</small><b><span class="pnum {{ r.month_pacing_pct|paceclass }}">{{ r.month_pacing_pct|pct }}</span></b></div>
+  <div><small>Total Pacing</small><b><span class="pnum {{ r.pacing_pct|paceclass }}">{{ r.pacing_pct|pct }}</span></b></div>
   <div><small>Strategies Sold</small><b>{{ d.sold_names|join(', ') if d.sold_names else '—' }}</b></div>
 </div>
 
@@ -119,9 +119,9 @@
           <td>{{ c.author or '—' }}</td>
           <td class="num">{{ c.ctr|pct }}</td>
           <td class="num pair">{{ val(c.to_date) }} <i>/ {{ val(c.on_pace) }}</i></td>
-          <td class="num"><span class="pace {{ c.pacing_pct|paceclass }}">{{ c.pacing_pct|pct }}</span></td>
+          <td class="num"><span class="pnum {{ c.pacing_pct|paceclass }}">{{ c.pacing_pct|pct }}</span></td>
           <td class="num pair">{{ val(c.month_to_date) }} <i>/ {{ val(c.month_on_pace) }}</i></td>
-          <td class="num"><span class="pace {{ c.month_pacing_pct|paceclass }}">{{ c.month_pacing_pct|pct }}</span></td>
+          <td class="num"><span class="pnum {{ c.month_pacing_pct|paceclass }}">{{ c.month_pacing_pct|pct }}</span></td>
           <td>{% if c.tracking_conversions %}{{ c.conversions|num }}{% elif c.tracking_conversions is sameas false %}not tracked{% else %}—{% endif %}</td>
           {% if d.is_search %}<td>{{ '✓' if c.search_terms_checked else '' }}</td>{% endif %}
           <td class="wrap">{{ c.optimizations or '' }}</td>
@@ -161,12 +161,12 @@
     <div class="qtile"><small>Served to date</small><b>{{ val(r.to_date) }}</b>
       <u>on pace {{ val(r.on_pace) }}</u></div>
     <div class="qtile"><small>Overall pacing</small>
-      <b class="pace {{ r.pacing_pct|paceclass }}">{{ r.pacing_pct|pct }}</b>
+      <b class="pnum {{ r.pacing_pct|paceclass }}">{{ r.pacing_pct|pct }}</b>
       <u>{{ val(r.to_date - r.on_pace) }} vs even</u></div>
     <div class="qtile"><small>Month to date</small><b>{{ val(r.month_to_date) }}</b>
       <u>on pace {{ val(r.month_on_pace) }}</u></div>
     <div class="qtile"><small>Month pacing</small>
-      <b class="pace {{ r.month_pacing_pct|paceclass }}">{{ r.month_pacing_pct|pct }}</b>
+      <b class="pnum {{ r.month_pacing_pct|paceclass }}">{{ r.month_pacing_pct|pct }}</b>
       <u>{{ val(r.month_to_date - r.month_on_pace) }} vs even</u></div>
     <div class="qtile"><small>Conversions</small><b>{{ r.conversions|num }}</b>
       <u>{% if d.last_check and d.last_check.tracking_conversions is not none %}tracking: {{ 'yes' if d.last_check.tracking_conversions else 'no' }}{% else %}tracking not set{% endif %}</u></div>
