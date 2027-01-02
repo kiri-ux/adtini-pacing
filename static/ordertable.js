@@ -1,16 +1,16 @@
 /* The order table's own behavior: product and buyer colors, saved views, row hover actions.
    Shared by pacing's own pages (look.js) and the launcher's Pacing tab (launcher_page.js),
-   where every id from a pacing page starts with "pc-". Uses onColor, buyerHex, nameHex,
+   where every id from a pacing page starts with "pc-". Uses nameHex,
    PRODUCT_HEX and prodIcon, which both pages have. */
 window.OrderTable = (() => {
   const find = (root, id) => root.querySelector(`[id="${id}"],[id="pc-${id}"]`);
   const say = m => { try { window.toast && window.toast(m); } catch (e) {} };
 
-  // buyer avatars + product chips, same colors as the launcher
+  // product chips as in the launcher. Avatars: the style guide's blues and plums, one per first name, so a
+  // person has the same color on every pacing page (Monthly only has first names)
   const paint = root => {
-    root.querySelectorAll(".ava[data-name]:not([data-p])").forEach(a => { a.dataset.p = 1; const n = a.dataset.name, h = buyerHex(n);
-      if (h) { a.style.background = h; a.style.color = onColor(h); a.style.setProperty("--ring", h + "66"); }
-      else { const c = nameHex(n); a.style.background = c; a.style.setProperty("--ring", c.replace("hsl", "hsla").replace(")", ",.4)")); } });
+    root.querySelectorAll(".ava[data-name]:not([data-p])").forEach(a => { a.dataset.p = 1; const c = nameHex(a.dataset.name.split(" ")[0]);
+      a.style.background = c; a.style.setProperty("--ring", c + "66"); });
     root.querySelectorAll(".pchip[data-prod]:not([data-p])").forEach(p => { p.dataset.p = 1; const h = PRODUCT_HEX[p.dataset.prod]; if (h) p.style.setProperty("--pc", h); if (!p.querySelector("svg")) p.insertAdjacentHTML("afterbegin", prodIcon(p.dataset.prod || "")); });
   };
 

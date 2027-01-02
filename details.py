@@ -412,7 +412,7 @@ class DetailsView:
         entry = products.lookup(self.item.product)
         return {
             "code": code,
-            "hex": entry.hex if entry else "#123A63",
+            "hex": entry.hex if entry else "#002D58",
             "text_hex": entry.text_hex if entry else "#FFFFFF",
         }
 

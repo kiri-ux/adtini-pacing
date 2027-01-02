@@ -3,14 +3,14 @@
    modal -- so these pages can be held against a screenshot rather than
    approximated. Shared by the quote list and the forecast page. */
 :root{
-  --navy:#123A63;
-  --navy-2:#0E2E4F;
-  --blue:#1C5BC4;
-  --blue-lt:#2E86DE;
-  --orange:#E2761B;
-  --gold:#E9A93C;
+  --navy:#002D58;
+  --navy-2:#002D58;
+  --blue:#0066B3;
+  --blue-lt:#0066B3;
+  --orange:#F1B434;
+  --gold:#F1B434;
   --fill:#F1F2F4;
-  --line:#E3E6EA;
+  --line:#E3E7EC;
   --text:#1A2330;
   --muted:#667084;
   --page:#F4F5F7;
@@ -25,7 +25,7 @@ html,body{margin:0;padding:0}
 nav.rail{position:fixed;top:0;left:0;bottom:0;width:54px;background:var(--rail);
   display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;z-index:60}
 nav.rail a{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;
-  justify-content:center;color:#E8F0FB;text-decoration:none;font-size:16px}
+  justify-content:center;color:#E0EDF6;text-decoration:none;font-size:16px}
 nav.rail svg{width:20px;height:20px;fill:currentColor}
 nav.rail a:hover{background:rgba(255,255,255,.14);color:#fff}
 nav.rail a.mark{background:var(--gold);color:#3A2508}
@@ -33,7 +33,7 @@ nav.rail a.mark.on{background:var(--orange);color:#fff}
 /* the + opens the product choice, so it is a button with a menu beside it */
 .railnew{position:relative;display:flex}
 .railbtn{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;
-  justify-content:center;color:#E8F0FB;background:none;border:0;cursor:pointer;padding:0}
+  justify-content:center;color:#E0EDF6;background:none;border:0;cursor:pointer;padding:0}
 .railbtn svg{width:20px;height:20px;fill:currentColor}
 .railbtn:hover{background:rgba(255,255,255,.14);color:#fff}
 /* THE FLYOUT IS NOT A RAIL ICON. nav.rail a forces a 38px square and pale
@@ -136,7 +136,7 @@ nav.tabs a.on{background:var(--page);color:var(--ink,var(--navy))}
   font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;
   background:none;border:0;color:var(--text);padding:9px 18px;
 }
-.seg button.on{background:#EAF2FE;color:var(--blue);font-weight:600}
+.seg button.on{background:#E0EDF6;color:var(--blue);font-weight:600}
 .recseg{margin:0 0 10px}
 .recseg button{padding:6px 14px}
 
@@ -151,7 +151,7 @@ h3.products{display:flex;align-items:center;gap:10px}
 .scroller{overflow-x:auto;padding-bottom:12px}
 table{border-collapse:collapse;width:100%;min-width:1080px}
 thead th{
-  background:var(--navbg,#123A63);color:#fff;text-align:left;
+  background:var(--navbg,#002D58);color:#fff;text-align:left;
   font-size:12.5px;font-weight:600;padding:13px 8px;white-space:nowrap;
 }
 thead th:first-child,tbody td:first-child{padding-left:14px}
@@ -181,7 +181,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   display:inline-flex;border-radius:999px;padding:5px 14px;
   font-size:12.5px;font-weight:500;background:#D6F2E0;
 }
-.due.warn{background:#FBEBC2}
+.due.warn{background:#FCEED2}
 
 .pager{
   display:flex;align-items:center;justify-content:flex-end;gap:16px;
@@ -206,7 +206,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
 .ptabs{display:flex;margin:10px 0 0;border-radius:10px 10px 0 0;overflow:hidden;width:max-content}
 .ptabs button{
   font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
-  background:var(--navbg,#123A63);color:#fff;border:0;padding:11px 30px;
+  background:var(--navbg,#002D58);color:#fff;border:0;padding:11px 30px;
   border-bottom:3px solid transparent;
 }
 .ptabs button.on{border-bottom-color:var(--gold)}
@@ -229,7 +229,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
 .btn.kbexpand:disabled{opacity:.6;cursor:default}
 .btn.gemini{background:var(--gold)}
 .btn.claude{background:#D2691E}
-.btn.adtini{background:var(--navbg,#123A63)}
+.btn.adtini{background:var(--navbg,#002D58)}
 .spark{color:var(--gold);font-size:15px}
 
 /* history table inside a product row */
@@ -246,7 +246,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
   border-radius:999px;cursor:pointer;font-family:inherit;font-size:13px;
   line-height:1;padding:5px 10px;
 }
-.btn-del:hover{background:#FDECEC;border-color:#E9B9B9;color:#B3261E}
+.btn-del:hover{background:#FDECEC;border-color:#E9B9B9;color:#A6192E}
 
 .note{max-width:1760px;margin:0 auto;padding:14px 26px 0;color:var(--muted);font-size:12.5px}
 
@@ -267,7 +267,7 @@ h3.products{margin:0 0 16px;font-size:22px;font-weight:600}
   max-width:1180px;box-shadow:0 18px 50px rgba(11,36,64,.35);
 }
 .sheet > .top{
-  background:var(--navbg,#123A63);color:#fff;display:flex;align-items:center;gap:12px;padding:13px 16px;
+  background:var(--navbg,#002D58);color:#fff;display:flex;align-items:center;gap:12px;padding:13px 16px;
 }
 .sheet > .top .x{
   background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;opacity:.9;
@@ -376,7 +376,7 @@ form input:focus,form textarea:focus,form select:focus{outline:2px solid var(--b
 .tmg{margin-top:12px;font-size:11px;color:var(--muted)}
 .tmg summary{cursor:pointer;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
 .tmg div{margin-top:5px;line-height:1.6}
-.widen{margin-top:14px;background:#FDF3E2;border-radius:12px;padding:14px 16px;font-size:12.5px}
+.widen{margin-top:14px;background:#FCEED2;border-radius:12px;padding:14px 16px;font-size:12.5px}
 .widen b{display:block;margin-bottom:8px}
 .widen table{min-width:0;width:100%}
 .widen td{padding:3px 0;border:0;font-size:12.5px}
@@ -389,7 +389,7 @@ form input:focus,form textarea:focus,form select:focus{outline:2px solid var(--b
   letter-spacing:.02em;padding-right:4px}
 .legacy a{display:inline;padding:0 4px;color:#CFE0F2;text-decoration:underline}
 .rowmsg{font-size:12.5px;color:var(--muted)}
-.rowmsg.err{color:#B3261E}
+.rowmsg.err{color:#A6192E}
 .qres{border-top:1px solid var(--line);font-size:13px}
 .qres > summary{list-style:none;cursor:pointer;padding:13px 18px;font-weight:600;
   color:var(--ink,var(--navy));display:flex;align-items:center;gap:8px}
@@ -504,7 +504,7 @@ table.send td:first-child span{display:block;font-weight:400;color:var(--muted);
   font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 table.send tr.sec th{background:var(--fill);font-size:11px;color:var(--ink,var(--navy));
   letter-spacing:.05em;padding:8px 12px}
-table.send tr.gap td:nth-child(2){color:#B3261E}
+table.send tr.gap td:nth-child(2){color:#A6192E}
 table.send tr:last-child td{border-bottom:0}
 .sendfoot{margin:8px 14px 0 !important}
 
@@ -648,7 +648,7 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
 }
 .btn2:hover{background:var(--fill)}
 .btn2:disabled{color:var(--muted);cursor:default}
-.qacts .btn{background:var(--navbg,#123A63)}
+.qacts .btn{background:var(--navbg,#002D58)}
 .qacts .hint{color:var(--muted)}
 .sharein{
   font-family:inherit;font-size:12px;background:var(--card);border:1px solid var(--line);
@@ -657,7 +657,7 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
 .volwide{cursor:help}
 .serpmsg:empty{display:none}
 .volwide{font-style:normal;font-size:11px;color:var(--muted);margin-left:7px}
-.unplaced{color:#B3261E}
+.unplaced{color:#A6192E}
 .unplaced b{font-weight:600}
 .rkmsg{font-weight:500;color:var(--muted)}
 
@@ -769,9 +769,9 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
   font-size:11px;color:var(--muted)}
 #scWarn{display:grid;gap:8px;margin:0 0 12px}
 #scWarn:empty{margin:0}
-.scw{background:#FDF3E2;border:1px solid #E8C98A;border-radius:10px;
+.scw{background:#FCEED2;border:1px solid #E8C98A;border-radius:10px;
   padding:9px 12px;font-size:12.5px;line-height:1.5;color:var(--text)}
-.scw.bad{background:#FDECEA;border-color:#E0A49C;color:#7A2318}
+.scw.bad{background:#F4E3E6;border-color:#E0A49C;color:#7A2318}
 .scw a{color:inherit;font-weight:600}
 .scq{color:var(--muted);font-size:11.5px;margin-top:3px;line-height:1.45}
 /* one tag shape for owned / 3rd party / tactic / term class */
@@ -779,10 +779,10 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
   text-transform:uppercase;letter-spacing:.04em;border-radius:5px;
   padding:2px 5px;margin-left:6px;background:var(--fill);color:var(--muted);
   vertical-align:middle}
-.tg.bad{background:#FDECEA;color:#9B2C1C}
+.tg.bad{background:#F4E3E6;color:#A6192E}
 .tg.own{background:#E7F0FB;color:var(--blue)}
 .tg.ok{background:#E8F5EC;color:#1E6B39}
-.tg.act{background:#FDF3E2;color:#8A5A12}
+.tg.act{background:#FCEED2;color:#8A5A12}
 .sctbl{background:var(--card);border-radius:12px;padding:12px;margin-top:12px}
 .scth{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
   color:var(--muted);display:flex;justify-content:space-between;gap:12px;
@@ -808,12 +808,12 @@ nav.rail a.legacy{margin-top:auto;color:#9FB3CC}
 /* the auto-suggest facsimile: Google's own row shape, from live data */
 .col li.ac{gap:8px;align-items:center}
 .col li.ac .mag{font-size:10px;opacity:.5;flex:0 0 auto}
-.col li.ac.neg{color:#9B2C1C}
+.col li.ac.neg{color:#A6192E}
 .col li.ac.neg .mag{opacity:.8}
 
 /* the built list is editable */
 .col li{position:relative;padding-right:14px}
-.col li .kwrm{position:absolute;right:0;top:0;color:#B3261E;font-weight:700;cursor:pointer;
+.col li .kwrm{position:absolute;right:0;top:0;color:#A6192E;font-weight:700;cursor:pointer;
   opacity:0;font-size:13px;line-height:1.2}
 .col li:hover .kwrm,.col li .kwrm:focus{opacity:1}
 .col li .v.wide{color:var(--orange);cursor:help}

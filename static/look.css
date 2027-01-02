@@ -1,7 +1,7 @@
 /* Pacing-only styles on top of launcher.css (the launcher's own stylesheet,
    copied as is). Dark mode: the launcher uses body.dark, pacing's older css
    html.dark; look.js sets both. */
-:root{--fill-2:#F7F8FA;--th-bg:#FAFBFC;--row-line:#F1F3F6;--pill-line:#E3E8EF;--navbg:#123A63;
+:root{--fill-2:#F7F8FA;--th-bg:#FAFBFC;--row-line:#F1F3F6;--pill-line:#E3E7EC;--navbg:#002D58;
   --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -4px rgba(16,24,40,.10),0 24px 48px -12px rgba(28,91,196,.10);
   --ease:cubic-bezier(.2,.8,.2,1)}
 body.dark{--ink:#D6E4F7;--fill-2:#26324A;--th-bg:#26324A;--row-line:#34425A;--pill-line:#34425A;--navbg:#17304F}
@@ -47,7 +47,7 @@ html.dark .pace.on-pace{background:#1F3358;color:#9CC0FF}
 .mi-stat[data-flag]:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
 .mi-stat.on{box-shadow:inset 0 0 0 2px var(--velocity),var(--shadow)!important}
 html.dark .mi-stat.off b{color:#7FB0FF}html.dark .mi-stat.mid b{color:#C58BFF}html.dark .mi-stat.far b{color:#FF8A80}
-.btn{background:linear-gradient(180deg,#2669D6,#1C5BC4);text-decoration:none}
+.btn{text-decoration:none}
 .mi-search input,.mi-search input:focus{background:transparent!important;outline:0}
 html.embed .wrap{padding:14px 12px 60px}
 
@@ -55,8 +55,8 @@ html.embed .wrap{padding:14px 12px 60px}
 .mtrack{height:8px;border-radius:999px;background:#EDF0F5;overflow:hidden}
 html.dark .mtrack{background:var(--fill)}
 .mfill{border-radius:999px;transition:width .6s var(--ease)}
-.mfill.on-pace{background:linear-gradient(90deg,#2E86DE,#1C5BC4)}
-.mfill.under,.mfill.over{background:linear-gradient(90deg,#F1B434,#D9922B)}
+.mfill.on-pace{background:linear-gradient(90deg,#0066B3,#0066B3)}
+.mfill.under,.mfill.over{background:linear-gradient(90deg,#F1B434,#F1B434)}
 .totalpace .mfill.under,.totalpace .mfill.over{background:linear-gradient(90deg,#D2435A,#A6192E)}
 .mmark{display:none!important}
 .mval.pill{border-radius:999px!important;padding:3px 10px!important;font-weight:600}
@@ -140,7 +140,7 @@ thead tr.addhead th{background:transparent!important;border-bottom:0!important;p
 /* monthly report table: launcher light header */
 table.mi th{background:#FAFBFC!important;color:var(--muted)!important;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:10px 6px!important;border-bottom:1px solid var(--line)}
 body.dark table.mi th{background:var(--fill)!important}
-.mipanel .mi-stat{box-shadow:none!important;border:1px solid #E3E8EF!important;background:var(--card)!important}
+.mipanel .mi-stat{box-shadow:none!important;border:1px solid #E3E7EC!important;background:var(--card)!important}
 body.dark .mipanel .mi-stat{border-color:var(--line)!important}
 
 /* ---- pacing column widths (kiri 12/18) ---- */
@@ -170,12 +170,12 @@ body.dark .mipanel .mi-stat{border-color:var(--line)!important}
 /* needs action tabs + clickable tiles */
 .stile.stlink{cursor:pointer;text-decoration:none!important;color:inherit;transition:border-color .15s,background .15s,transform .15s}
 .stile.stlink:hover{border-color:#B9D3EE;transform:translateY(-1px)}
-.stile.stlink.on{background:#E6F0FA;border-color:#B9D3EE}
+.stile.stlink.on{background:#E0EDF6;border-color:#B9D3EE}
 body.dark .stile.stlink.on{background:#2B4A75;border-color:#3D5F8C}
-.stile .sic.behind{background:#FDF3DC;color:#B7791F}
-.stile .sic.ahead{background:#F9E3E6;color:#A6192E}
+.stile .sic.behind{background:#FCEED2;color:#6B4A00}
+.stile .sic.ahead{background:#EFE5EE;color:#78286E}
 body.dark .stile .sic.behind{background:#4A3B17;color:#F1B434}
-body.dark .stile .sic.ahead{background:#4A1F27;color:#F08A98}
+body.dark .stile .sic.ahead{background:#432741;color:#D9A5DD}
 body.dark .ordtabs{background:var(--fill)!important}body.dark .ordtabs a.on{background:#2B4A75!important;color:#fff!important}
 
 /* ---- 7-day trend (kiri 12/18: imps or spend + clicks) ---- */
@@ -185,9 +185,9 @@ body.dark .ordtabs{background:var(--fill)!important}body.dark .ordtabs a.on{back
 .spk svg{width:69px;height:18px;flex:none;overflow:visible}
 .spk polyline{fill:none;stroke:#0066B3;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .spk circle{fill:#0066B3}
-.spk + .spk polyline{stroke:#C98F0A}.spk + .spk circle{fill:#C98F0A}
+.spk + .spk polyline{stroke:#F1B434}.spk + .spk circle{fill:#F1B434}
 .spk b{font-size:11.5px;font-weight:600;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
-.spk.up b{color:#1E7B46}.spk.dn b{color:#A6192E}
+.spk.up b{color:#0E8A5F}.spk.dn b{color:#A6192E}
 body.dark .spk polyline{stroke:#6FB1EA}body.dark .spk circle{fill:#6FB1EA}
 body.dark .spk + .spk polyline{stroke:#F1B434}body.dark .spk + .spk circle{fill:#F1B434}
 body.dark .spk.up b{color:#7FD3A2}body.dark .spk.dn b{color:#F08A98}
@@ -197,8 +197,8 @@ body.dark .spk.up b{color:#7FD3A2}body.dark .spk.dn b{color:#F08A98}
 .qviews .vlab{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
 #myviews{display:contents}
 .qv{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;border:0;background:var(--fill,#F1F4F8);color:var(--text);font:500 13px/1 Poppins,sans-serif;text-decoration:none!important;cursor:pointer;transition:background .15s}
-.qv:hover{background:#E6F0FA}
-.qv.on{background:#E6F0FA;color:#0066B3;box-shadow:inset 0 0 0 1px #B9D3EE}
+.qv:hover{background:#E0EDF6}
+.qv.on{background:#E0EDF6;color:#0066B3;box-shadow:inset 0 0 0 1px #B9D3EE}
 .qv .n{font-size:11px;background:var(--card,#fff);border-radius:999px;padding:2px 7px;color:var(--muted);line-height:1.2}
 .qv.on .n{color:#0066B3}
 .qv .x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:14px;line-height:1;color:var(--muted);opacity:0;transition:opacity .15s}
@@ -210,13 +210,13 @@ body.dark .qv.on .n{color:#fff;background:#1F3A5E}
 body.dark .qv.save{color:#9CC8F2;box-shadow:inset 0 0 0 1px #3D5F8C}
 
 /* ---- row hover actions ---- */
-#ordtable tbody tr.hov td{background:#F4F8FD}
+#ordtable tbody tr.hov td{background:#F5F7F8}
 body.dark #ordtable tbody tr.hov td{background:#2B3850}
 .racts{position:fixed;transform:translateY(-50%) scale(.96);display:flex;align-items:center;gap:2px;padding:4px;background:var(--card,#fff);border-radius:999px;box-shadow:0 8px 24px rgba(16,24,40,.16),0 1px 3px rgba(16,24,40,.08);z-index:60;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s}
 .racts.show{opacity:1;pointer-events:auto;transform:translateY(-50%) scale(1)}
-.racts a,.racts button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:32px;height:32px;padding:0;border:0;border-radius:999px;background:transparent;font:600 12.5px/1 Poppins,sans-serif;color:var(--navy,#123A63);text-decoration:none!important;cursor:pointer}
-.racts a:hover,.racts button:hover{background:#E6F0FA;color:#0066B3}
-.racts button.on{color:#C98F0A}
+.racts a,.racts button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:32px;height:32px;padding:0;border:0;border-radius:999px;background:transparent;font:600 12.5px/1 Poppins,sans-serif;color:var(--navy,#002D58);text-decoration:none!important;cursor:pointer}
+.racts a:hover,.racts button:hover{background:#E0EDF6;color:#0066B3}
+.racts button.on{color:#F1B434}
 .racts [hidden]{display:none}
 .racts svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body.dark .racts{background:#222D3F;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -228,7 +228,7 @@ body.dark .racts a:hover,body.dark .racts button:hover{background:#2B4A75;color:
 #ordtable thead th{position:sticky;top:0;z-index:6;background:var(--th-bg)}
 #ordtable tbody td.clientcell,#ordtable thead th.clienth{position:sticky;left:0;z-index:5;background:var(--card,#fff)}
 #ordtable thead th.clienth{z-index:7;background:var(--th-bg)}
-#ordtable tbody tr.hov td.clientcell{background:#F4F8FD}
+#ordtable tbody tr.hov td.clientcell{background:#F5F7F8}
 #ordscroll.sideways #ordtable td.clientcell,#ordscroll.sideways #ordtable thead th.clienth{box-shadow:8px 0 10px -8px rgba(16,24,40,.28)}
 body.dark #ordtable tbody td.clientcell{background:#222D3F}
 body.dark #ordtable tbody tr.hov td.clientcell{background:#2B3850}
@@ -278,3 +278,35 @@ table.detailgrid thead tr:not(.addhead) th{letter-spacing:.02em}
 table.detailgrid td.num,table.detailgrid th.num{text-align:right!important}
 /* kiri 12/22 "looks a bit off": +$ shows as a small line under the CPM box, like CTR under Served */
 table.detailgrid td > .hctag{position:static!important;transform:none!important;display:block;width:max-content;margin:2px 0 0 auto!important;padding:0!important;background:none!important;box-shadow:none!important;font-size:10.5px!important;line-height:13px!important;font-weight:600;color:var(--blue)}
+/* kiri 1/2 "weird spacing": on a wide screen every column gets its share instead of a few taking it all, and the top row starts at the left */
+#orders .statsrow .ordtabs{margin-left:0!important;margin-right:0!important}
+#orders .statsrow{justify-content:flex-start}
+@media (min-width:1500px){
+#ordtable.ordertable th.rowacts.rowacts{width:2%!important}
+#ordtable.ordertable th.clienth.clienth{width:21%!important}
+#ordtable.ordertable th.prodh.prodh{width:17%!important}
+#ordtable.ordertable th.team.team{width:6%!important}
+#ordtable.ordertable th.flighth.flighth{width:11%!important}
+#ordtable.ordertable th.meterhead.meterhead{width:14%!important}
+#ordtable.ordertable th.trendhead.trendhead{width:11%!important}
+#ordtable.ordertable th.grp.grp{width:12%!important}
+#ordtable.ordertable th.dayslefth.dayslefth{width:6%!important}
+#ordtable.ordertable td.pillcell{max-width:none!important}
+}
+@media (min-width:1900px){#ordtable .mtrack{flex-basis:84px;width:84px}}
+
+/* Main button and links per the style guide: navy outline pill, navy fill on hover; links are blue */
+.btn,.cardfoot .btn,.btn.save{background:var(--card);color:var(--ink,#002D58);border:1px solid currentColor;border-radius:999px;padding:8px 18px}
+.btn:hover{background:#002D58;color:#fff;border-color:#002D58}
+.tabbody a.detlink{color:var(--adt-blue,#0066B3);text-decoration:none}
+/* Budgeting: products that aren't live, folded to one line */
+.foldprod{border:1px solid var(--line);border-radius:12px;margin-top:10px;background:var(--card)}
+.foldprod>summary{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;list-style:none;font-size:12.5px}
+.foldprod>summary::-webkit-details-marker{display:none}
+.foldprod>summary::before{content:"\25B8";color:var(--muted);font-size:11px}
+.foldprod[open]>summary::before{transform:rotate(90deg)}
+.foldprod>summary i{font-style:normal;color:var(--muted)}
+.foldbody{padding:0 14px 12px}
+.prodcell .pill-prod,.foldprod .pill-prod{background:color-mix(in srgb,var(--pc) 15%,var(--card));color:color-mix(in srgb,var(--pc) 85%,#000)}
+html.dark .prodcell .pill-prod,html.dark .foldprod .pill-prod{background:color-mix(in srgb,var(--pc) 55%,var(--card));color:#fff}
+html.dark .pacetxt.under{color:#FF9C9C}html.dark .pacetxt.over{color:#F1B434}html.dark .pacetxt.on-pace{color:#5FD3A6}
