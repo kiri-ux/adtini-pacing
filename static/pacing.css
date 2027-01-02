@@ -1054,9 +1054,9 @@ table.overview .ctrchg.down{color:#A6192E}
 .recerr{color:#8E2A1F;font-size:12px}
 table.satable td.pushcell{text-align:right}
 table.satable td.donecell{text-align:left;white-space:normal;min-width:340px}
-button.recpush{background:#03294D;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer}
-button.recpush:hover{background:#1C4A7A}
-button.recpush:disabled{background:#5B7896;cursor:default}
+button.recpush{background:var(--card);color:var(--ink,#002D58);border:1px solid currentColor;border-radius:999px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer}
+button.recpush:hover{background:#002D58;color:#fff;border-color:#002D58}
+button.recpush:disabled{background:var(--fill);color:var(--muted);cursor:default}
 button.recdrop{background:none;color:var(--text,#03294D);border:1px solid var(--line,#C9D3DE);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
 button.recdrop:hover{background:var(--fill-2,#F2F5F9)}
 button.recdrop:disabled{color:#8A9BB0;cursor:default}
