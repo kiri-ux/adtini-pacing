@@ -78,7 +78,8 @@
   });
 })();
 
-/* "Add note" on the order list lands on the Notes drawer. */
+/* "Add note" on the order list opens the note box. */
 (function () {
-  if (location.hash === '#notesdrawer') { var nd = document.getElementById('notesdrawer'); if (nd) { nd.open = true; setTimeout(function () { nd.scrollIntoView({ block: 'start' }); var f = nd.querySelector('textarea, input[type=text]'); if (f) f.focus(); }, 50); } }
+  var button = document.getElementById("notebtn");
+  if (button && location.hash === "#notesdrawer") setTimeout(function () { button.click(); }, 50);
 })();

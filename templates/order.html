@@ -5,6 +5,11 @@
 {% set t = v.total %}
 {# The card describes the products running now, same as the table's default. #}
 {% set h = v.goal_total if (v.goal_total and v.goal_total.total_target) else v.total %}
+{# One product: it's all in the card, so there's no table under it. #}
+{% set one = v.rows[0] if v.rows|length == 1 and v.rows[0].line_item else none %}
+{% set oid = one.line_item.external_id if one and one.line_item.external_id and one.line_item.external_id.isdigit() else none %}
+{% set starts = (one and one.start_date) or o.start_date %}{% set ends = (one and one.end_date) or o.end_date %}
+{% set live_rows = [] %}{% for r in v.rows if 'live' in (r.status or '')|lower %}{% set _ = live_rows.append(r) %}{% endfor %}
 {% block title %} — {{ v.client.name }}{% endblock %}
 {% block heading %}Order Details - {{ o.external_order_id or o.id }} - {{ v.client.name }}{% endblock %}
 
@@ -31,18 +36,26 @@
 {% endif %}
 
 <div class="infocard">
+  {% if one %}
+  <div><small>Product</small><b><a class="detlink" href="{{ url_for('details_page', order_id=o.id, line_item_id=one.line_item_id) }}">{{ one.line_item.product or one.label }}</a></b>
+    <i>{% if oid %}<span class="crumbc" data-line="{{ oid }}"><a class="detlink" href="https://www.reporting.zone/client/iotool/dist/#/items/viewLineItem/{{ oid }}" target="_blank" rel="noopener" title="Open in RZ">{{ oid }}</a></span>{% endif %}
+      {%- if one.status and one.status != o.status %} {{ one.status }}{% endif %}{% if one.needs_setup %} <span class="setupflag">no goal set</span>{% endif %}</i></div>
+  {% endif %}
   <div><small>Buyer</small><b>{{ o.buyer or '—' }}</b></div>
+  <div><small>Partner</small><b>{{ v.client.market or '—' }}</b></div>
   <div><small>{{ 'Spend' if h.is_money else 'Impressions' }}</small><b>{{ h.total_target|metric(h) if h.total_target else '—' }}</b></div>
   <div><small>Budget</small><b>{{ h.total_budget|money if h.total_budget else '—' }}</b></div>
-  <div><small>Start Date</small><b>{{ o.start_date.strftime('%-m/%-d/%Y') if o.start_date else '—' }}</b></div>
-  <div><small>End Date</small><b>{{ o.end_date.strftime('%-m/%-d/%Y') if o.end_date else '—' }}</b></div>
-  <div><small>Order Name</small><b>{{ o.name }}</b></div>
-  <div><small>Monthly Pacing</small><b><span class="pace {{ h.month_pacing_pct|paceclass }}">{{ h.month_pacing_pct|pct }}</span></b></div>
+  {% if one and starts and ends %}<div><small>Flight</small><b>{{ starts.strftime('%-m/%-d/%y') }} - {{ ends.strftime('%-m/%-d/%y') }}</b></div>{% else %}
+  <div><small>Start Date</small><b>{{ starts.strftime('%-m/%-d/%Y') if starts else '—' }}</b></div>
+  <div><small>End Date</small><b>{{ ends.strftime('%-m/%-d/%Y') if ends else '—' }}</b></div>
+  {% endif %}
+  <div><small>Monthly Pacing</small><b><span class="pace {{ h.month_pacing_pct|paceclass }}">{{ h.month_pacing_pct|pct }}</span></b>
+    {% if h.month_goal %}<i>{{ h.month_to_date|metric(h) }} / {{ h.month_goal|metric(h) }}</i>{% endif %}</div>
   <div class="totalpace"><small>Total Pacing</small><b><span class="pace {{ h.pacing_pct|paceclass }}">{{ h.pacing_pct|pct }}</span></b></div>
   <div><small>Served</small><b>{{ h.to_date|metric(h) }}</b></div>
   <div><small>Left</small><b>{{ h.remaining|metric(h) if h.total_target else '—' }}</b></div>
   <div><small>CTR</small><b>{{ h.ctr|pct }}</b></div>
-  <div><small>Partner</small><b>{{ v.client.market or '—' }}</b></div>
+  {% if (v.client.name|lower) not in o.name|lower %}<div><small>Order Name</small><b>{{ o.name }}</b></div>{% endif %}
 </div>
 
 {% with show_line=true %}{% include "_saalerts.html" %}{% endwith %}
@@ -51,17 +64,19 @@
 <span hidden data-push-sync="{{ url_for('note_sync_pushes', order_id=o.id) }}"></span>
 <script src="{{ url_for('static', filename='pushnotes.js') }}" defer></script>
 
+{% if not one %}
 <div class="tablecard">
   <div class="cardhead">
     <h3>Products</h3>
+    {% if live_rows|length != v.rows|length %}
     <div class="scopetabs" id="scopetabs" role="tablist">
-      <button type="button" class="scopetab{% if v.default_scope == 'open' %} on{% endif %}" data-scope="open">Current</button>
-      <button type="button" class="scopetab{% if v.default_scope != 'open' %} on{% endif %}" data-scope="all">All</button>
-      <button type="button" class="scopetab" id="liveonly" aria-pressed="false" title="Only IO Live products">Live only</button>
+      <button type="button" class="scopetab{% if live_rows %} on{% endif %}" data-scope="live">Live</button>
+      <button type="button" class="scopetab{% if not live_rows %} on{% endif %}" data-scope="all">All</button>
     </div>
+    {% endif %}
   </div>
   <div class="scroller">
-    <table class="overview elements breakout show-{{ 'open' if v.default_scope == 'open' else 'all' }}" id="elements">
+    <table class="overview elements breakout show-{{ 'live' if live_rows else 'all' }}" id="elements">
       <thead><tr>
         <th>Product ID</th><th>Item Status</th><th>Product</th>
         <th class="num">Monthly Serve / Goal</th><th class="meterhead">Monthly Pacing</th>
@@ -91,6 +106,7 @@
     </table>
   </div>
 </div>
+{% endif %}
 
 <details class="drawer" id="budgetdrawer" open>
   <summary><b>Budgeting</b>
@@ -109,10 +125,10 @@
   </div>
 </details>
 
-<details class="drawer notesdrawer" id="notesdrawer"{% if notes %} open{% endif %}>
-  <summary><b>Notes</b>{% if notes %}<span class="dsub">{{ notes|length }}</span>{% endif %}</summary>
+{% if notes %}
+<details class="drawer notesdrawer" id="notesdrawer" open>
+  <summary><b>Notes</b><span class="dsub">{{ notes|length }}</span></summary>
   <div class="drawerbody">
-  {% if notes %}
   <table class="elements notestable">
     <thead><tr><th>Date</th><th>Product</th><th>Note</th><th>By</th><th></th></tr></thead>
     <tbody>
@@ -129,13 +145,11 @@
     {% endfor %}
     </tbody>
   </table>
-  {% else %}
-  <p class="empty">No notes</p>
-  {% endif %}
   </div>
 </details>
+{% endif %}
 
-<details class="drawer linkcard">
+<details class="drawer linkcard{% if not linking.unmatched_count %} small{% endif %}">
   <summary><b>Campaign links</b>
     {% if linking.unmatched_count %}<i class="tabflag">{{ linking.unmatched_count }} unmatched</i>{% endif %}
   </summary>

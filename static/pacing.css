@@ -582,11 +582,7 @@ button.rangepick{border:0;cursor:pointer;font-family:inherit}
 .scopetab.on{background:var(--navbg,#002D58);border-color:var(--ink,var(--navy));color:#FFFFFF}
 .scopetab .scopen{opacity:.72;margin-left:5px;font-variant-numeric:tabular-nums}
 
-table.elements.show-open tbody tr[data-state="ended"],
-table.elements.show-open tbody tr[data-state="cancelled"],
-table.elements.show-open [data-total="closed"],
-table.elements.show-closed tbody tr[data-state="running"],
-table.elements.show-closed [data-total="open"]{display:none}
+table.elements.show-live tbody tr[data-live="0"]{display:none}
 
 
 
@@ -759,7 +755,14 @@ table.elements.show-all tbody tr{display:table-row}
 .tabbody details.drawer > summary::before{color:#fff}
 .tabbody .drawerbody{background:var(--card,#fff);border-top:0;padding:12px}
 .tabbody .prodgrid{margin-bottom:14px}
-.tabbody .gridsave{display:flex;justify-content:flex-end;margin:0 0 12px}
+.tabbody .gridsave{display:none;justify-content:flex-end;margin:0 0 12px}
+.tabbody .dirty > .gridsave{display:flex}
+.budgetgrids:not(.allcols) .colx{display:none}
+.morecols{margin-left:auto}.morecols::before{content:"More columns"}.allcols .morecols::before{content:"Fewer columns"}
+.infocard i{display:block;margin-top:4px;font-size:12.5px;font-style:normal;color:var(--muted)}
+.tabbody details.drawer.small:not([open]){background:none;box-shadow:none!important}
+.tabbody details.drawer.small:not([open]) > summary{background:none!important;border:0;padding:4px 22px!important}
+.tabbody details.drawer.small:not([open]) > summary b{font-size:13px!important;font-weight:500!important;color:var(--muted)!important}
 .tabbody .buildsplit{margin:0 0 12px}
 .cardhead .prodpick{margin:0 0 0 auto}
 .cardhead .inlineform{margin-left:auto}
@@ -945,7 +948,6 @@ table.detailgrid td:has(> input) .clicksub{text-align:right}
 
 /* Live only: products whose status is not IO Live are hidden, in the
    products table and the budgeting grid both. */
-.liveonly table.elements tbody tr[data-live="0"]{display:none}
 .pausedflag{position:relative;display:inline-flex;vertical-align:-2px;margin-left:4px;cursor:help}
 .pausedflag .tipbox{display:none;position:absolute;left:18px;top:-4px;z-index:20;white-space:nowrap;
   background:var(--navbg,#002D58);color:#fff;font-size:11.5px;font-weight:500;padding:5px 8px;border-radius:6px}

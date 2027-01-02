@@ -878,11 +878,6 @@ class OrderView:
         return [r for r in self.rows if not r.is_open]
 
     @property
-    def default_scope(self) -> str:
-        """Which tab opens. Running, unless nothing is."""
-        return "open" if self.open_rows else "closed"
-
-    @property
     def health(self) -> str:
         return health(self.total.month_pacing_pct)
 

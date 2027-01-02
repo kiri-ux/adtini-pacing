@@ -17,23 +17,23 @@
   <div class="scroller detailscroll">
     <table class="daily pinned detailgrid">
       <thead><tr class="addhead">
-        <th class="pin0"></th><th class="pin"></th><th colspan="12" class="sep"></th>
+        <th class="pin0"></th><th class="pin"></th><th colspan="5" class="colx"></th><th colspan="7" class="sep"></th>
         {% for day in dates %}<th class="dayadd"><button type="button" class="dayplus" data-day="{{ day.isoformat() }}" data-label="{{ day.strftime('%-d %b %Y') }}" title="Add a check or note for {{ day.strftime('%-d %b') }}">+</button></th>{% endfor %}
       </tr><tr>
         <th class="pin0">Product</th><th class="pin colsize">Campaign Elements<span class="colgrip" title="Drag to resize"></span></th>
         <th class="num">%</th>
         {% if mixed %}
-        <th class="num">Mon. Goal</th><th class="num">Tot. Goal</th><th class="num">CPM/CPC</th>
+        <th class="num">Mon. Goal</th><th class="num colx">Tot. Goal</th><th class="num">CPM/CPC</th>
         {% else %}
         <th class="num">{{ 'Mon. Spend' if g0.is_money else 'Mon. Impr.' }}</th>
-        <th class="num">{{ 'Tot. Spend' if g0.is_money else 'Tot. Impr.' }}</th>
+        <th class="num colx">{{ 'Tot. Spend' if g0.is_money else 'Tot. Impr.' }}</th>
         <th class="num">{{ 'CPC' if g0.is_money else 'CPM' }}</th>
         {% endif %}
         <th class="num">{{ 'Run. CPM/CPC' if mixed else ('Run. CPC' if g0.is_money else 'Run. CPM') }}</th>
-        <th class="num">Day Budg.</th>
-        <th class="num">Mon. Budg.</th>
-        <th class="num">Media Spent</th>
-        <th class="num">Total Budg.</th>
+        <th class="num colx">Day Budg.</th>
+        <th class="num colx">Mon. Budg.</th>
+        <th class="num colx">Media Spent</th>
+        <th class="num colx">Total Budg.</th>
         <th class="num">Served</th>
         <th class="num">Left</th>
         <th class="num sep">Pacing</th>
@@ -42,7 +42,7 @@
       {% for d in gs %}<tbody>{{ section(d, dates, pacecell, linked) }}</tbody>{% endfor %}
       <tbody>
         <tr class="cumrow first noterow">
-          <th class="pin0"></th><th class="pin">Notes</th><td colspan="12" class="sep"></td>
+          <th class="pin0"></th><th class="pin">Notes</th><td colspan="5" class="colx"></td><td colspan="7" class="sep"></td>
           {% for day in dates %}
             {% set ns = [] %}
             {% for d in gs %}{% for n in d.notes_by_date.get(day, []) %}{% if n not in ns %}{% set _ = ns.append(n) %}{% endif %}{% endfor %}{% endfor %}
@@ -211,7 +211,7 @@
             value="{{ '%.1f'|format(mine / base * 100) if (mine and base) else '' }}"></td>
           {% endif %}
           <td class="num"><input form="splitform" type="text" name="st-{{ e.strategy_id }}-monthly" value="{{ e.monthly|entry(not money) }}"></td>
-          <td class="num"><input form="splitform" type="text" name="st-{{ e.strategy_id }}-total" value="{{ e.total|entry(not money) }}"></td>
+          <td class="num colx"><input form="splitform" type="text" name="st-{{ e.strategy_id }}-total" value="{{ e.total|entry(not money) }}"></td>
           <td class="num"><input form="splitform" type="text" name="st-{{ e.strategy_id }}-rate" value="{{ e.rate|entry }}"
             {%- if not money %} data-cpm-old="{{ e.rate or '' }}" data-served="{{ e.to_date or 0 }}" data-total="{{ e.total or '' }}" data-group="li-{{ d.item.id }}" data-name="{{ d.short_label(d.selected_option(e.label) or e.label) }}"{% endif %}>{% if e.hc %}<span class="hctag" tabindex="0">+{{ e.hc.add|money }}<span class="tipbox">+1 High CTR strategy line live since {{ e.hc.on.strftime('%-m/%-d') }}.{% if e.hc.budget %} Group budget +${{ e.hc.budget }}.{% endif %}</span></span>{% endif %}</td>
           {% elif e.monthly or e.total %}
@@ -219,17 +219,17 @@
           {% set mine = e.monthly if r.monthly_target else e.total %}
           <td class="num">{{ '%.1f'|format(mine / base * 100) if (mine and base) else '—' }}</td>
           <td class="num">{{ val(d, e.monthly) }}</td>
-          <td class="num">{{ val(d, e.total) }}</td>
+          <td class="num colx">{{ val(d, e.total) }}</td>
           <td class="num">{{ e.rate|money if e.rate else '—' }}{% if e.hc %}<span class="hctag" tabindex="0">+{{ e.hc.add|money }}<span class="tipbox">+1 High CTR strategy line live since {{ e.hc.on.strftime('%-m/%-d') }}.{% if e.hc.budget %} Group budget +${{ e.hc.budget }}.{% endif %}</span></span>{% endif %}</td>
           {% else %}
-          <td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td>
+          <td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num colx">&mdash;</td><td class="num">&mdash;</td>
           {% endif %}
           {{ runcpm(d, e.run_cpm) }}
-          <td class="num" title="Total budget {{ e.total_budget|money if e.total_budget is not none else '—' }}">{{ e.daily_budget|money if e.daily_budget is not none else '—' }}</td>
+          <td class="num colx" title="Total budget {{ e.total_budget|money if e.total_budget is not none else '—' }}">{{ e.daily_budget|money if e.daily_budget is not none else '—' }}</td>
           {% set mb = e.monthly if money else (e.monthly * e.budget_cpm / 1000 if (e.monthly and e.rate) else none) %}
-          <td class="num">{{ mb|money if mb else '—' }}</td>
-          <td class="num">{{ e.media_spent|money if e.media_spent else '—' }}</td>
-          <td class="num">{{ e.media_budget|money if e.media_budget else '—' }}</td>
+          <td class="num colx">{{ mb|money if mb else '—' }}</td>
+          <td class="num colx">{{ e.media_spent|money if e.media_spent else '—' }}</td>
+          <td class="num colx">{{ e.media_budget|money if e.media_budget else '—' }}</td>
           <td class="num">{{ val(d, e.to_date) }}{% if money %}<div class="clicksub">{{ e.clicks|num }} clicks</div>{% elif e.to_date %}<div class="clicksub" data-tip="{{ (e.clicks or 0)|num }} clicks">{{ '%.2f%%'|format((e.clicks or 0) / e.to_date * 100) }} CTR</div>{% endif %}</td>
           <td class="num">{{ val(d, e.remaining) }}</td>
           <td class="num sep"><span class="pace {{ e.pacing_pct|paceclass }}" title="{{ val(d, e.to_date) }} of {{ val(d, e.on_pace) }}">{{ e.pacing_pct|pct if e.on_pace else '—' }}</span></td>
@@ -243,7 +243,7 @@
         </tr>
       {% else %}
         <tr class="prodstart">{{ prodcell() }}<th class="pin muted">No strategies yet</th>
-          <td class="num sep" colspan="12"></td>
+          <td colspan="5" class="colx"></td><td class="num sep" colspan="7"></td>
           {% for day in dates %}<td></td>{% endfor %}</tr>
       {% endfor %}
 
@@ -263,15 +263,15 @@
             <button type="button" class="pctfix" data-li="{{ d.item.id }}" title="{{ 'Match serving' if d.live_shares else 'Recalculate to 100%' }}">&#8635;</button>
             {%- endif -%}</td>
           <td class="num">{{ val(d, r.monthly_target or none) }}</td>
-          <td class="num">{{ val(d, r.total_target or none) }}</td>
+          <td class="num colx">{{ val(d, r.total_target or none) }}</td>
           <td class="num">{{ r.unit_cost|money if r.unit_cost else '—' }}</td>
           {{ runcpm(d, d.run_cpm) }}
-          <td class="num" title="Total budget {{ r.total_budget|money if r.total_budget else '—' }}">{{ d.day_budget|money if d.day_budget else '—' }}</td>
+          <td class="num colx" title="Total budget {{ r.total_budget|money if r.total_budget else '—' }}">{{ d.day_budget|money if d.day_budget else '—' }}</td>
           {% set priced = d.elements|selectattr('sold')|selectattr('rate')|list %}
           {% set mb = r.monthly_target if money else ((priced|map(attribute='monthly_budget')|sum) if priced else (r.monthly_target * r.unit_cost / 1000 if (r.monthly_target and r.unit_cost) else none)) %}
-          <td class="num">{{ mb|money if mb else '—' }}</td>
-          <td class="num">{{ d.media_spent|money if d.media_spent else '—' }}</td>
-          <td class="num">{{ d.media_budget|money if d.media_budget else '—' }}</td>
+          <td class="num colx">{{ mb|money if mb else '—' }}</td>
+          <td class="num colx">{{ d.media_spent|money if d.media_spent else '—' }}</td>
+          <td class="num colx">{{ d.media_budget|money if d.media_budget else '—' }}</td>
           {% set ti = d.impressions_by_date.values()|sum %}{% set tc = d.clicks_by_date.values()|sum %}
           <td class="num">{{ val(d, r.to_date) }}
             {%- if money %}<div class="clicksub">{{ tc|num }} clicks</div>
@@ -291,21 +291,21 @@
           {% endfor %}
         </tr>
         <tr class="ontrack">
-          <th class="pin">Daily goal</th><td colspan="12" class="sep"></td>
+          <th class="pin">Daily goal</th><td colspan="5" class="colx"></td><td colspan="7" class="sep"></td>
           {% for day in dates %}<td class="num{% if day.day == 1 %} mstart{% endif %}">{{ val(d, d.day_target.get(day)) }}</td>{% endfor %}
         </tr>
         <tr class="cumrow first">
-          <th class="pin">Month pacing</th><td colspan="12" class="sep"></td>
+          <th class="pin">Month pacing</th><td colspan="5" class="colx"></td><td colspan="7" class="sep"></td>
           {% for day in dates %}{{ pacecell(d, d.month_actual.get(day), d.month_target.get(day), day) }}{% endfor %}
         </tr>
         <tr class="cumrow">
-          <th class="pin">Total pacing</th><td colspan="12" class="sep"></td>
+          <th class="pin">Total pacing</th><td colspan="5" class="colx"></td><td colspan="7" class="sep"></td>
           {% for day in dates %}{{ pacecell(d, d.td_actual.get(day), d.td_target.get(day), day) }}{% endfor %}
         </tr>
         {%- if d.by_events %}
         <tr class="cumrow perfrow">
           {% set ev = d.events_by_date.values()|sum %}
-          <th class="pin">Events</th><td colspan="12" class="sep perftot">{{ ev|num if ev else '' }}</td>
+          <th class="pin">Events</th><td colspan="5" class="colx"></td><td colspan="7" class="sep perftot">{{ ev|num if ev else '' }}</td>
           {% for day in dates %}{% set x = d.events_by_date.get(day) %}<td class="num{% if day.day == 1 %} mstart{% endif %}">{{ x|num if x else ('—' if not d.is_future(day) else '') }}</td>{% endfor %}
         </tr>
         {%- endif %}

@@ -3,7 +3,8 @@
  * It starts open (kiri, Nov 2026), but a grid per product is the heaviest
  * thing on the order page, so the page is served without it and the grids
  * come in right after. A product that isn't live is folded, and its grid
- * loads when it is opened (kiri 1/2).
+ * loads when it is opened (kiri 1/2). Save split shows once something changed;
+ * More shows the budget and total columns, remembered per browser.
  */
 (function () {
   "use strict";
@@ -16,13 +17,29 @@
     into.dataset.loaded = "1";
     fetch(src + (query ? (src.indexOf("?") < 0 ? "?" : "&") + query : ""), { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
-      .then(function (html) { into.innerHTML = html; into.style.opacity = ""; })
+      .then(function (html) { into.innerHTML = html; into.style.opacity = ""; into.classList.remove("dirty"); })
       .catch(function () {
         delete into.dataset.loaded;
         into.style.opacity = "";
         into.innerHTML = '<p class="empty">Could not load. Close and open again.</p>';
       });
   }
+  function wide(on) { box.classList.toggle("allcols", on); }
+  try { wide(localStorage.getItem("pacing.allcols") === "1"); } catch (e) {}
+  box.addEventListener("click", function (event) {
+    if (!event.target.closest(".morecols")) return;
+    var on = !box.classList.contains("allcols");
+    wide(on);
+    try { localStorage.setItem("pacing.allcols", on ? "1" : "0"); } catch (e) {}
+  });
+  function touched(event) {
+    var el = event.target;
+    if (el.closest('.pctfix, .pctin, [form="splitform"]')) (el.closest(".foldbody") || box).classList.add("dirty");
+  }
+  box.addEventListener("input", touched);
+  box.addEventListener("change", touched);
+  box.addEventListener("click", function (event) { if (event.target.closest(".pctfix")) touched(event); });
+
   function load() {
     if (drawer.open && !box.dataset.loaded) fill(box, box.dataset.src);
   }
