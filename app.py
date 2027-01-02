@@ -571,8 +571,8 @@ def _start_warmer():
 
 def _warm_paths(full: bool = True) -> list[str]:
     """What the warmer builds whenever data lands or the day turns: the
-    pacing table, Home, and the pilot buyers' My Day for every weekday."""
-    paths = ["/", url_for("home")] + [
+    pacing table and the pilot buyers' My Day for every weekday."""
+    paths = ["/"] + [
         url_for("my_day", buyer=b, day=d)
         for b in settings.pilot_buyers for d in range(5)
     ]
@@ -1597,27 +1597,12 @@ def campaign_unlink(order_id: int, line_item_id: int):
 
 
 # --------------------------------------------------------------------------
-# Home and My Day
+# My Day
 # --------------------------------------------------------------------------
-@app.route("/home")
+@app.route("/home")  # old bookmarks
 @login_required
 def home():
-    weekday = schedule.today_weekday()
-    with session_scope() as db:
-        schedule.seed_if_empty(db)
-        today = schedule.by_day(db, weekday)
-        as_of = views.latest_delivery_date(db)
-    if _warmer_started:
-        # Each name here is a click away; build their pages behind this one.
-        pagecache.prefetch([url_for("my_day", buyer=b, day=weekday) for b in today])
-    return render_template(
-        "home.html",
-        nav="home",
-        weekday=weekday,
-        day_name=schedule.WEEKDAYS[weekday],
-        today=today,
-        as_of=as_of,
-    )
+    return redirect(url_for("my_day"))
 
 
 MY_DAY_COOKIE = "my_day_buyer"

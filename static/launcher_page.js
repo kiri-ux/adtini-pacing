@@ -37,8 +37,18 @@ window.PacingPages = (() => {
     // (the launcher's own padding) stays the body's, except dark mode's colors
     .replace(/\b(?:html|body)((?:\.[\w-]+)+)(?=(\s*)([^\s]))/g, (all, cls, gap, next) =>
       /[{,]/.test(next) && cls !== ".dark" ? all : `body${cls} :where(:scope)`);
+  // a deploy restarts pacing or the launcher for a moment: ask again on its own before giving up
+  const WAITS = [1, 2, 4, 8, 15, 20];
+  const steady = async (url, how, live = () => true) => {
+    for (let n = 0; ; n++) {
+      const r = await fetch(url, how).catch(e => e);
+      const down = r instanceof Error || [502, 503, 504].includes(r.status);
+      if (!down || n === WAITS.length || !live()) { if (r instanceof Error) throw r; return r; }
+      await new Promise(done => setTimeout(done, WAITS[n] * 1000));
+    }
+  };
   const styles = (async () => {
-    const own = await Promise.all(["adtini", "pacing", "look"].map(n => fetch(`${BASE}/static/${n}.css`).then(r => { if (!r.ok) throw new Error(n); return r.text(); })));
+    const own = await Promise.all(["adtini", "pacing", "look"].map(n => steady(`${BASE}/static/${n}.css`).then(r => { if (!r.ok) throw new Error(n); return r.text(); })));
     const launcher = [...document.head.querySelectorAll("style")].map(x => x.textContent).join("\n");
     const el = document.createElement("style");
     el.textContent = `@scope (#pcview, .pccard) {\n${scoped([own[0], own[1], launcher, own[2]].join("\n"))}\n}\nbody.dark #sub-pacing a.on{background:#2B4A75;border-color:#2B4A75;color:#fff}\n.pccard.pccard.pccard{background:none!important;padding:0}\n.tolaunch{display:inline-flex;vertical-align:middle;margin-left:6px;color:#0066B3;cursor:pointer}.tolaunch svg{width:16px;height:16px;fill:currentColor}body.dark .tolaunch{color:#8FC1F2}`;
@@ -48,7 +58,7 @@ window.PacingPages = (() => {
 
   // ---- a page's scripts ----
   const code = {};
-  const script = url => code[url] ||= fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.text(); }).catch(e => { delete code[url]; throw e; });
+  const script = url => code[url] ||= steady(url).then(r => { if (!r.ok) throw new Error(url); return r.text(); }).catch(e => { delete code[url]; throw e; });
   let off = null;  // ends the listeners of the page on screen
   const find = id => view.querySelector(`[id="${CSS.escape(id)}"],[id="pc-${CSS.escape(id)}"]`);
   const pick = s => s.replace(new RegExp(`#(${IDS})(?![\\w-])`, "g"), "#pc-$1");
@@ -113,7 +123,7 @@ window.PacingPages = (() => {
     if (!shown) body.innerHTML = `<section class="panel card">${[96, 90, 94, 88, 95, 91, 93].map(w => ROW.replace("W", w)).join("")}</section>`;
     if (!quiet) view.classList.add("pcbusy");
     try {
-      const [r] = await Promise.all([fetch(BASE + bare(path), { credentials: "same-origin" }), styles]);
+      const [r] = await Promise.all([steady(BASE + bare(path), { credentials: "same-origin" }, () => mine === turn), styles]);
       const text = await r.text(), doc = new DOMParser().parseFromString(text, "text/html"), got = doc.querySelector(".pwrap");
       if (mine !== turn) return;
       if (!r.ok || !got || !doc.querySelector("nav.rail")) throw new Error(r.status);

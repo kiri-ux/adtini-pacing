@@ -127,12 +127,10 @@ def test_my_day_remembers_the_buyer(site):
     assert "buyer=Mallory" in response.headers["Location"]
 
 
-def test_home_lists_todays_buyers_and_the_rail_goes_there(site):
+def test_an_old_home_link_opens_my_day(site):
     client = site.app.test_client()
-    body = client.get("/home").get_data(as_text=True)
-    assert "My Day" in body
-    overview = client.get("/").get_data(as_text=True)
-    assert 'href="/home"' in overview and '>Home</span>' in overview
+    assert client.get("/home").headers["Location"].endswith("/my-day")
+    assert ">Home</span>" not in client.get("/").get_data(as_text=True)
 
 
 def test_the_schedule_can_be_replaced_from_the_data_page(site):
@@ -183,7 +181,7 @@ def test_seeding_reads_back_in_the_same_session(site):
 def test_the_warmer_builds_the_pilot_my_days(site):
     with site.app.test_request_context():
         paths = site._warm_paths()
-    assert "/home" in paths
+    assert "/" in paths
     assert "/my-day?buyer=Laura&day=0" in paths
     assert "/my-day?buyer=Mallory&day=4" in paths
 

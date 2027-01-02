@@ -114,7 +114,7 @@ def test_route_downloads(site):  # noqa: F811
     assert "Monthly Impressions" in r.headers["Content-Disposition"]
     assert c.get("/export/monthly-impressions.xlsx?month=nope").status_code == 400
     page = c.get("/").get_data(as_text=True)
-    assert "Monthly Impressions" in page
+    assert 'href="/monthly"' in page
 
 
 def test_rz_order_carries_ae():
