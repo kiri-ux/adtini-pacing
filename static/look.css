@@ -66,15 +66,15 @@ html.dark .mtrack{background:var(--fill)}
 .pager .perpage{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--fill)}
 .pager .perpage a{padding:4px 12px;border-radius:999px;color:var(--muted);font-weight:600;text-decoration:none}
 .pager .perpage a.on{background:var(--card);color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.05)}
-/* order page: launcher segmented tabs + light drawer heads */
-.pagetabs{background:var(--fill)!important;border-radius:999px!important;padding:4px;gap:2px;display:inline-flex!important;width:auto;margin:0 0 14px!important}
-.pagetabs button{flex:0 0 auto!important;padding:7px 18px!important;border:0!important;border-radius:999px;color:var(--muted)!important;
-  font-weight:600!important;font-size:13px!important;background:none}
-.pagetabs button.on{background:var(--card)!important;color:var(--blue)!important;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+/* order page header like adtini's Order Details (kiri 1/2): navy tab bar on top of the facts card, gold line on the open tab */
+.pagetabs{background:#002D58;border-radius:16px 16px 0 0}
+.pagetabs button{padding:11px 12px 9px;border-bottom-width:3px;border-radius:0;min-height:0}
+.pagetabs button{border-color:transparent!important}.pagetabs button.on{border-bottom-color:#F1B434!important;font-weight:600}
+html.dark .pagetabs{background:#04203D}
 .tabbody{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
-.tabbody .infocard{background:var(--card)!important;border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;padding:18px 22px!important}
-.tabbody .infocard small{color:var(--muted)!important;font-size:11.5px!important;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
-.tabbody .infocard b{font-size:17px!important;font-weight:700!important}
+.tabbody .infocard{background:var(--card)!important;border:0!important;border-radius:0 0 16px 16px!important;box-shadow:var(--shadow)!important;padding:16px 20px 18px!important;gap:16px 18px}
+.tabbody .infocard small{font-size:13px;margin-bottom:2px}
+.tabbody .infocard b{font-size:16px;color:var(--navy,#002D58)}html.dark .tabbody .infocard b{color:#fff}
 .tabbody details.drawer{border:0!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--card);margin:16px 0 0}
 .tabbody details.drawer > summary{background:var(--card)!important;padding:16px 22px!important;border-bottom:1px solid var(--row-line)}
 .tabbody details.drawer > summary b,.tabbody details.drawer > summary:hover b{color:var(--text)!important;font-size:15px!important;font-weight:700!important}

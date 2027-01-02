@@ -120,6 +120,9 @@ window.PacingPages = (() => {
       // an order opened by its number ends up at its own address
       const real = ours(r.url);
       if (/^.orders./.test(path) && real && real !== bare(path)) { path = real; history.replaceState(null, "", hashOf(path)); }
+      // an order's page is titled like adtini's: Order Details - 26760 - Client
+      const h = document.getElementById("pagetitle"), ord = /^.orders./.test(path);
+      if (h && !view.hidden) { h.textContent = h.title = ord ? doc.querySelector("nav.sub a").textContent.trim() : "Pacing"; h.style.cssText = ord ? "font-size:26px;line-height:34px;overflow:hidden;text-overflow:ellipsis" : ""; }
       // a page still being built asks to be loaded again
       const meta = got.querySelector("meta[http-equiv=refresh]"); clearTimeout(again);
       if (meta) { again = setTimeout(() => { if (!view.hidden && shown === path) draw(path, true); }, parseInt(meta.content, 10) * 1000); meta.remove(); }
@@ -260,6 +263,7 @@ window.PacingPages = (() => {
   }
 
   OrderTable.rows(view, view);
+  addEventListener("hashchange", () => { const h = document.getElementById("pagetitle"); if (h) { h.style.cssText = ""; h.removeAttribute("title"); } });
   addEventListener("resize", fit); new ResizeObserver(fit).observe(view);
 
   return { show, go, cards };
