@@ -106,7 +106,7 @@ window.PacingPages = (() => {
     const icon = document.querySelector(".ri[data-rgo=queue] svg");
     for (const x of spots) { const id = x.dataset.line || x.textContent.trim(); if (!icon || !lines().some(o => String(o.line_item_id) === id)) continue;
       const a = document.createElement("a"); a.className = "tolaunch tip"; a.dataset.tip = "Open launcher card"; a.href = "#review/" + id; a.append(icon.cloneNode(true));
-      a.onclick = e => { e.preventDefault(); openLine(id); }; x.append(a); }
+      a.onclick = e => { e.preventDefault(); (window.openCard || openLine)(id); }; x.append(a); }
   }
   let soon = 0;
   new MutationObserver(() => { if (!soon && shown) soon = requestAnimationFrame(() => { soon = 0; if (shown) prep(); }); }).observe(body, { childList: true, subtree: true });
