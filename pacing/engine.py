@@ -107,6 +107,7 @@ class PacingRow:
     # whole months (`prorated`): then the flight's daily share times the
     # days of this month it runs.
     month_goal: float = 0.0
+    by_days_goal: float = 0.0  # the monthly report's prorated column
     months_running: float | None = None
     # The first day the feed has serve for this line.
     first_served: dt.date | None = None
@@ -506,6 +507,7 @@ def compute_row(
         w_start, w_end = window
         row.month_days = inclusive_days(w_start, w_end)
         row.month_goal = goal_in_window(row, w_start, w_end)
+        row.by_days_goal = min(row.month_goal, launch_share(row, w_start, w_end))
         # The month's goal spread over the days the flight actually covers
         # in that month, not a flat 1/30th.
         row.month_daily_target = (
@@ -643,8 +645,16 @@ def goal_in_window(row: PacingRow, first: dt.date, last: dt.date) -> float:
         return row.total_target
     if row.prorated:
         return row.daily_target * inclusive_days(first, last)
-    # A line launching on the 5th or later owes only its share of the launch
-    # month; launching on the 1st-4th it owes the full month.
+    # Sold for every month it touches, it owes the full one (Bishop Ranch
+    # 139375: 13 x 166,666 from 12/14, kiri 1/2).
+    if sold_every_month(row):
+        return row.monthly_target
+    return launch_share(row, first, last)
+
+
+def launch_share(row: PacingRow, first: dt.date, last: dt.date) -> float:
+    """The monthly goal, or its share by days in a launch month that starts on
+    the 5th or later."""
     start = row.start_date
     if start and first == start and start.day >= LATE_LAUNCH_DAY:
         days = (month_bounds(start)[1] - month_bounds(start)[0]).days + 1
@@ -653,6 +663,13 @@ def goal_in_window(row: PacingRow, first: dt.date, last: dt.date) -> float:
 
 
 LATE_LAUNCH_DAY = 5
+
+
+def sold_every_month(row: PacingRow) -> bool:
+    """The total sold covers the monthly goal in every calendar month."""
+    if not (row.start_date and row.end_date and row.total_target and row.monthly_target):
+        return False
+    return row.total_target / row.monthly_target >= months_between(row.start_date, row.end_date) - 0.01
 
 
 def month_goal_on(row: PacingRow, day: dt.date) -> float:

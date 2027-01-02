@@ -544,7 +544,7 @@ def build(found, month: dt.date, migrated: dict[str, str] | None = None,
         # The line's full monthly goal, never prorated (kiri 12/15, Laura's
         # report): mid-month starts/ends get the mid-month note instead.
         row.monthly_goal += line.monthly_target or line.month_goal or 0
-        row.prorated_goal += line.month_goal or 0
+        row.prorated_goal += line.by_days_goal or 0
         # The calendar month only: a one-month flight that runs Oct 6 - Nov 3
         # serves its October days in October's report, not November's.
         row.monthly_serve += _calendar(line, "month_to_date")
