@@ -7,7 +7,7 @@ import pytest
 
 from models import LineItem, Order
 from pacing.calendar import elapsed_days, inclusive_days, month_window
-from pacing.engine import DailyPoint, compute_row, health, total_row
+from pacing.engine import DailyPoint, PacingRow, compute_row, goal_in_window, health, total_row
 
 
 def days(start, end, per_day, metric="impressions"):
@@ -656,10 +656,24 @@ def _launch(start, as_of):
     return compute_row(item, order, days(start, as_of, 4_700), as_of)
 
 
-def test_a_line_launching_the_5th_or_later_owes_part_of_its_launch_month():
-    # 139578: launched 11/9, so November owes 22 of 30 days of 142,857.
+def test_a_line_sold_for_every_month_owes_its_full_launch_month():
+    # kiri 1/2: separate monthly flights. 12 x 142,857 sold over 12 months.
     row = _launch(dt.date(2026, 11, 9), dt.date(2026, 11, 21))
-    assert round(row.month_goal) == round(142_857 * 22 / 30)
+    assert row.month_goal == 142_857
+
+
+def test_bishop_ranch_december_is_the_full_month():
+    row = PacingRow(line_item_id=1, label="Bishop Ranch", pacing_type="impression",
+                    start_date=dt.date(2026, 12, 14), end_date=dt.date(2027, 12, 31))
+    row.monthly_target, row.total_target = 166_666, 2_166_658
+    assert goal_in_window(row, dt.date(2026, 12, 14), dt.date(2026, 12, 31)) == 166_666
+
+
+def test_a_late_launch_sold_for_fewer_months_owes_part_of_its_launch_month():
+    row = PacingRow(line_item_id=1, label="x", pacing_type="impression",
+                    start_date=dt.date(2026, 11, 9), end_date=dt.date(2027, 10, 30))
+    row.monthly_target, row.total_target = 142_857, 1_600_000
+    assert round(goal_in_window(row, dt.date(2026, 11, 9), dt.date(2026, 11, 30))) == round(142_857 * 22 / 30)
 
 
 def test_a_line_launching_the_1st_to_4th_owes_the_full_month():

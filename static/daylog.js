@@ -31,6 +31,13 @@
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && !panel.hidden) show(false);
     });
+    // starts under the order's header card, as the Checks and Settings buttons do
+    var place = function () {
+      var card = document.querySelector(".infocard"), box = wrap.offsetParent;
+      if (card && box) wrap.style.top = Math.round(card.getBoundingClientRect().bottom - box.getBoundingClientRect().top + 14) + "px";
+    };
+    place();
+    window.addEventListener("resize", place);
     // Land here after saving a note.
     if (window.location.hash === "#daylog") show(true);
   }

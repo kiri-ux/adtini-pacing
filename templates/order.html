@@ -125,30 +125,6 @@
   </div>
 </details>
 
-{% if notes %}
-<details class="drawer notesdrawer" id="notesdrawer" open>
-  <summary><b>Notes</b><span class="dsub">{{ notes|length }}</span></summary>
-  <div class="drawerbody">
-  <table class="elements notestable">
-    <thead><tr><th>Date</th><th>Product</th><th>Note</th><th>By</th><th></th></tr></thead>
-    <tbody>
-    {% for n in notes|sort(attribute='date', reverse=true) %}
-      <tr>
-        <td class="nowrap">{{ n.date.strftime('%-m/%-d/%Y') }}</td>
-        <td>{{ lineitem_names.get(n.line_item_id, '') if n.line_item_id else 'Whole order' }}</td>
-        <td class="notebody">{{ n.body }}</td>
-        <td>{{ n.author or '' }}</td>
-        <td><form method="post" class="inlineform"
-            action="{{ url_for('note_delete', order_id=o.id, note_id=n.id) }}">
-            <button class="x" type="submit" title="Remove">&times;</button></form></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</details>
-{% endif %}
-
 <details class="drawer linkcard{% if not linking.unmatched_count %} small{% endif %}">
   <summary><b>Campaign links</b>
     {% if linking.unmatched_count %}<i class="tabflag">{{ linking.unmatched_count }} unmatched</i>{% endif %}
@@ -165,12 +141,12 @@
         <th>Match</th><th>Line Item ID</th><th>Product</th>
         <th>Start</th><th>End</th>
         <th>Campaign</th>
-        <th>Ops verified</th><th>Validated by</th><th></th>
+        <th></th>
       </tr></thead>
       <tbody>
       {% for r in linking.rows %}
         <tr class="state-{{ r.state }}">
-          <td><span class="linkstate {{ r.state }}">
+          <td><span class="linkstate {{ r.state }}"{% if r.linked_by %} data-tip="Validated by {{ r.linked_by }}"{% endif %}>
             {%- if r.state == 'verified' %}Verified
             {%- elif r.state == 'linked' %}Linked
             {%- elif r.state == 'matched' %}Matched
@@ -203,8 +179,6 @@
               <span class="muted">—</span>
             {%- endif -%}
           </td>
-          <td>{{ '✓' if r.state == 'verified' else '' }}</td>
-          <td class="muted">{{ r.linked_by or '—' }}</td>
           <td class="linkact">
             <button type="button" class="btn2 linkbtn"
               data-li="{{ r.line_item.id }}"
@@ -214,7 +188,7 @@
               data-campaigns="{{ r.linked_keys }}"
               data-verified="{{ '1' if r.state == 'verified' else '' }}"
               data-by="{{ r.linked_by or '' }}">
-              {{ 'Edit links' if r.links else 'Link…' }}</button>
+              {{ 'Edit' if r.links or r.matched_campaigns else 'Link' }}</button>
             {% if r.links %}
             <form method="post" class="inlineform"
               action="{{ url_for('campaign_unlink', order_id=o.id, line_item_id=r.line_item.id) }}">
@@ -307,10 +281,10 @@
   {%- endfor %}
   <option value="">Whole order</option>
 {%- endmacro %}
-<div class="logwrap floating">
+<div class="logwrap floating"><div class="logfab">
   <button type="button" id="notebtn" class="notebtn" aria-expanded="false"
-    aria-controls="daylog" title="Day log">
-    <span class="noteicon">&#9998;</span>{% if notes %}
+    aria-controls="daylog" data-tip="Notes" aria-label="Notes">
+    <svg class="noteicon" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4L16 5l3 3L8.500 18.500zM13.500 7.500l3 3"/></svg>{% if notes %}
     <span class="notecount">{{ notes|length }}</span>{% endif %}</button>
 
   <div id="daylog" class="daylog" hidden>
@@ -332,11 +306,11 @@
     </form>
 
     <div class="dllist">
-      {% for n in notes %}
+      {% for n in notes|sort(attribute='date', reverse=true) %}
       <div class="dlnote">
-        <div class="dlmeta"><b>{{ n.date.strftime('%-d %b') }}</b>
+        <div class="dlmeta"><b>{{ n.date.strftime('%-m/%-d/%y') }}</b>
           {% if n.line_item_id %}<span class="dltag">{{ lineitem_names.get(n.line_item_id, '') }}</span>{% endif %}
-          {% if n.author %}<span class="muted">{{ n.author }}</span>{% endif %}
+          {% if n.by %}<span class="muted">{{ n.by }}</span>{% endif %}
           <form method="post" class="inlineform"
             action="{{ url_for('note_delete', order_id=o.id, note_id=n.id) }}">
             <button class="x" type="submit" title="Remove">&times;</button>
@@ -349,6 +323,8 @@
       {% endfor %}
     </div>
   </div>
+</div>
+
 </div>
 
 <dialog class="daydlg" id="daydlg">

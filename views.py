@@ -32,6 +32,7 @@ import products
 import rollups
 import timing
 import sheets
+from monthly import is_test_client
 import team as team_sheet
 from orderbook import PACEABLE_ORDER_TYPE, line_item_label
 from pacing.calendar import inclusive_days, month_bounds, month_through, month_window
@@ -982,7 +983,7 @@ def order_view(
     total = total_row(rows, order.pacing_type)
     open_total = total_row([r for r in rows if r.is_open], order.pacing_type)
     # The header's figures: live, paused and completed, as My Day counts.
-    goal_total = goal_total_row(rows, order.pacing_type, covers_from)
+    goal_total = header_total(rows, order.pacing_type, covers_from)
     closed_total = total_row([r for r in rows if not r.is_open], order.pacing_type)
 
     # The daily grid runs the length of the flight, so a buyer can see which
@@ -1173,12 +1174,27 @@ def goal_total_row(rows: list[PacingRow], pacing_type: str,
     rows = [r for r in rows if not unknown(r)]
     total = total_row([r for r in rows if counts_toward_goal(r)], pacing_type)
     month = total_row(
-        [r for r in rows if counts_toward_goal(r) and r.state == "running"], pacing_type
+        [r for r in rows if counts_toward_goal(r) and r.state == "running" and r.in_month], pacing_type
     )
     for attr in ("monthly_target", "month_goal", "month_daily_target", "month_to_date",
                  "month_on_pace", "month_pacing_delta", "month_pacing_pct",
                  "month_days"):
         setattr(total, attr, getattr(month, attr))
+    return total
+
+
+def header_total(rows: list[PacingRow], pacing_type: str,
+                 covers_from: dt.date | None = None) -> PacingRow:
+    """What an order shows as its own numbers. An order with nothing launched
+    yet shows what it sold, without its cancelled lines: counted, they read
+    Ask Me NC (starts 3/1/27) as 100% behind in December."""
+    total = goal_total_row(rows, pacing_type, covers_from)
+    if total.total_target:
+        return total
+    sold = [r for r in rows if r.state != "cancelled"]
+    total = total_row(sold or rows, pacing_type)
+    if sold and not any(r.in_month for r in sold):
+        total.month_goal = 0.0
     return total
 
 
@@ -1707,7 +1723,7 @@ def overview(
             if products.is_paced(li.product)
         ]
         # Nothing on it is paced (an SEO or reputation order): not a row.
-        if not line_items:
+        if not line_items or is_test_client(order.client.name, order.client.market):
             continue
         rows = [
             compute_row(
@@ -1717,10 +1733,7 @@ def overview(
         ]
         # Live, paused and completed products, as the order page's header
         # does; pending approval or launch has not started (kiri, 11/9).
-        total = total_row(rows, order.pacing_type)
-        open_total = goal_total_row(rows, order.pacing_type, covers_from)
-        if open_total.total_target:
-            total = open_total
+        total = header_total(rows, order.pacing_type, covers_from)
 
         # One pill per product, summing the line items that share it.
         chips: dict[str, ProductChip] = {}

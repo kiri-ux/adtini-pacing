@@ -376,6 +376,12 @@ class DayNote(Base):
 
     order: Mapped["Order"] = relationship(back_populates="notes_log")
 
+    @property
+    def by(self) -> str:
+        """Who the note is from, as people see it (kiri 1/2)."""
+        return "Launcher push" if self.author == "StackAdapt push" else self.author or ""
+
+
 
 class WeeklyCheck(Base):
     """One buyer's weekly look at one product, as the Updates sheet records it.

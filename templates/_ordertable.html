@@ -51,9 +51,9 @@
           {%- if tm and tm.paid_media %}<span class="ava" data-name="{{ tm.paid_media.name }}">{{ tm.paid_media.initials }}</span>{% endif -%}
           {%- if not tip %}—{% endif %}</td>
         <td class="nowrap flightcell">{{ r.order.start_date.strftime('%-m/%-d/%y') if r.order.start_date else '—' }} - {{ r.order.end_date.strftime('%-m/%-d/%y') if r.order.end_date else '—' }}</td>
-        <td class="pacecell">{{ meter(t.month_to_date, t.month_on_pace, t.month_goal,
+        <td class="pacecell">{% if not t.month_goal and not t.month_to_date %}—{% else %}{{ meter(t.month_to_date, t.month_on_pace, t.month_goal,
                      t.month_delivery_ratio, r.health, t.is_money) }}
-          <div class="msub">{{ t.month_to_date|metric(t) }} <i>of {{ t.month_goal|metric(t) }}</i></div></td>
+          <div class="msub">{{ t.month_to_date|metric(t) }} <i>of {{ t.month_goal|metric(t) }}</i></div>{% endif %}</td>
         {%- if not hide_total %}
         <td class="pacecell totalpace">{{ meter(t.to_date, t.on_pace, t.total_target,
                      t.delivery_ratio, r.total_health, t.is_money) }}
@@ -67,7 +67,7 @@
         <td class="num pair grp">{{ t.avg_daily|metric(t) }} <i>/ {{ t.daily_needed|metric(t) }}</i></td>
         <td class="num">{{ t.days_left if t.flight_days else '—' }}</td>
         {%- if last_edits is defined %}{% set le = last_edits.get(r.order.id) %}
-        <td class="num"{% if le %} data-tip="{{ le.body }}{% if le.author %} · {{ le.author }}{% endif %}"{% endif %}>{{ le.date.strftime('%-m/%-d') if le else '—' }}</td>{% endif %}
+        <td class="num"{% if le %} data-tip="{{ le.body }}{% if le.by %} · {{ le.by }}{% endif %}"{% endif %}>{{ le.date.strftime('%-m/%-d') if le else '—' }}</td>{% endif %}
       </tr>
     {% else %}
       <tr><td colspan="{{ (11 if last_edits is defined else 10) - (1 if hide_total else 0) }}" class="empty">{% if empty_text %}{{ empty_text }}{% else %}Nothing to pace yet. Load a delivery file on the
