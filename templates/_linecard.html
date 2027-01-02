@@ -10,5 +10,5 @@
   <div><small>Data through</small><span>{{ as_of.strftime('%-m/%-d') }}</span></div>
   <a class="btn2" href="{{ url_for('details_page', order_id=order_id, line_item_id=r.line_item_id) }}">Open in Pacing</a>
 </div>
-{% with line_id=line, show_line=false %}{% include "_sarecs.html" %}{% endwith %}
+{% with line_id=line, product=(r.line_item.product if r.line_item else ""), show_line=false %}{% include "_sarecs.html" %}{% endwith %}
 <script src="/static/sarecs.js" defer></script>

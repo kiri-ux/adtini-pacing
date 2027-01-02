@@ -15,8 +15,14 @@ document.querySelectorAll('.sarecs').forEach(function (card) {
     .then(function (j) {
       if (!j) return;
       if (!j.groups || !j.groups.length) {
-        // Past the minimum with no recs (CTV, audio): nothing to show.
-        if (j.impressions == null || j.impressions >= (j.min_impr || 10000)) return;
+        if (j.impressions == null) return;
+        // kiri 1/2 (order 49442): a line with no recs says so, or it looks left out
+        if (j.impressions >= (j.min_impr || 10000)) {
+          sub.textContent = (card.dataset.product || '') + ' · ' + (/CTV|Connected TV|Audio|DOOH/i.test(card.dataset.product) ? 'No recs. They come from CTR, and this product has no CTR goal' : 'No recs right now');
+          card.querySelector('.recchev').remove();
+          card.hidden = false;
+          return;
+        }
         sub.textContent = 'StackAdapt, last 30 days';
         body.innerHTML = '<p class="dsub recempty">' + Math.round(j.impressions).toLocaleString() + ' impressions. Recs start at ' + num(j.min_impr || 10000) + '.</p>';
         card.hidden = false;
